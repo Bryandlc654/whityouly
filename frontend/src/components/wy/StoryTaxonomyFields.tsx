@@ -5,6 +5,7 @@ import Icon from './Icon';
 import type { IconName } from './icons';
 import type { TaxonomyCatalog } from '@/lib/taxonomy';
 import type { StoryVisibility } from '@/lib/stories';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 /** Emoji por emoción del catálogo, para reconocerlas de un vistazo. */
 export const EMOTION_EMOJI: Record<string, string> = {
@@ -37,10 +38,10 @@ export const CATEGORY_EMOJI: Record<string, string> = {
   Trabajo: '💼',
 };
 
-const VISIBILITY_OPTIONS: { value: StoryVisibility; label: string; icon: IconName; hint: string }[] = [
-  { value: 'PUBLIC', label: 'Público', icon: 'globe', hint: 'Lo ve toda la comunidad.' },
-  { value: 'FOLLOWERS', label: 'Seguidores', icon: 'users', hint: 'Solo quienes te siguen.' },
-  { value: 'PRIVATE', label: 'Privado', icon: 'lock', hint: 'Solo para ti.' },
+const VISIBILITY_OPTIONS: { value: StoryVisibility; labelKey: string; icon: IconName; hintKey: string }[] = [
+  { value: 'PUBLIC', labelKey: 'create.visibility.public', icon: 'globe', hintKey: 'create.visibility.publicHint' },
+  { value: 'FOLLOWERS', labelKey: 'create.visibility.followers', icon: 'users', hintKey: 'create.visibility.followersHint' },
+  { value: 'PRIVATE', labelKey: 'create.visibility.private', icon: 'lock', hintKey: 'create.visibility.privateHint' },
 ];
 
 function emojiFor(name: string, map: Record<string, string>, fallback: string): string {
@@ -80,6 +81,7 @@ export default function StoryTaxonomyFields({
   maxEmotions = 5,
   maxTags = 10,
 }: Props) {
+  const { t } = useI18n();
   const [showTags, setShowTags] = useState(false);
 
   const categories = catalog?.categories ?? [];
@@ -102,10 +104,10 @@ export default function StoryTaxonomyFields({
       {/* Visibilidad */}
       <div className="opt-block">
         <span className="opt-label">
-          Visibilidad
-          <span className="opt-hint">{activeVisibility?.hint}</span>
+          {t('create.visibility.title')}
+          <span className="opt-hint">{activeVisibility ? t(activeVisibility.hintKey) : ''}</span>
         </span>
-        <div className="segmented opt-segmented" role="group" aria-label="Visibilidad">
+        <div className="segmented opt-segmented" role="group" aria-label={t('create.visibility.title')}>
           {VISIBILITY_OPTIONS.map((option) => (
             <button
               key={option.value}
@@ -114,7 +116,7 @@ export default function StoryTaxonomyFields({
               aria-pressed={visibility === option.value}
               onClick={() => onVisibility(option.value)}
             >
-              <Icon name={option.icon} /> {option.label}
+              <Icon name={option.icon} /> {t(option.labelKey)}
             </button>
           ))}
         </div>
@@ -123,17 +125,17 @@ export default function StoryTaxonomyFields({
       {/* Categoría */}
       {categories.length > 0 ? (
         <div className="opt-block">
-          <span className="opt-label">Categoría</span>
+          <span className="opt-label">{t('create.category')}</span>
           <div className="opt-select">
             <span className="opt-select-emoji" aria-hidden>
               {category ? emojiFor(category, CATEGORY_EMOJI, '🏷️') : '🏷️'}
             </span>
             <select
               value={category ?? ''}
-              aria-label="Categoría"
+              aria-label={t('create.category')}
               onChange={(event) => onCategory(event.target.value || null)}
             >
-              <option value="">Elige una categoría…</option>
+              <option value="">{t('create.categoryEmpty')}</option>
               {categories.map((item) => (
                 <option key={item.id} value={item.name}>
                   {emojiFor(item.name, CATEGORY_EMOJI, '🏷️')} {item.name}
@@ -149,12 +151,12 @@ export default function StoryTaxonomyFields({
       {emotionOptions.length > 0 ? (
         <div className="opt-block">
           <span className="opt-label">
-            Emociones
+            {t('create.emotions')}
             <span className="opt-count">
               {emotions.length}/{maxEmotions}
             </span>
           </span>
-          <div className="emoji-chips" role="group" aria-label="Emociones">
+          <div className="emoji-chips" role="group" aria-label={t('create.emotions')}>
             {emotionOptions.map((item) => {
               const on = emotions.includes(item.name);
               return (
@@ -186,7 +188,7 @@ export default function StoryTaxonomyFields({
             aria-expanded={showTags}
             onClick={() => setShowTags((value) => !value)}
           >
-            <span className="opt-collapse-label">Etiquetas</span>
+            <span className="opt-collapse-label">{t('create.tags')}</span>
             <span className="opt-count">
               {tags.length}/{maxTags}
             </span>
@@ -204,7 +206,7 @@ export default function StoryTaxonomyFields({
           ) : null}
 
           {showTags ? (
-            <div className="chip-row" style={{ marginTop: 10 }} role="group" aria-label="Etiquetas">
+            <div className="chip-row" style={{ marginTop: 10 }} role="group" aria-label={t('create.tags')}>
               {tagOptions.map((item) => (
                 <button
                   key={item.id}

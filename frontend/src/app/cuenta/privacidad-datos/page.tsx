@@ -5,12 +5,15 @@ import PrivacySection from '@/components/account/PrivacySection';
 import DataExportSection from '@/components/account/DataExportSection';
 import FilesSection from '@/components/account/FilesSection';
 import DeleteAccountSection from '@/components/account/DeleteAccountSection';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 export default function PrivacyDataPage() {
+  const { t } = useI18n();
+
   return (
     <SettingsPage
-      title="Privacidad y mis datos"
-      copy="Decide qué conservar, descargar o eliminar."
+      title={t('settings.privacyData')}
+      copy={t('account.privacyDataCopy')}
     >
       {(account, character, reload) => (
         <>

@@ -223,10 +223,10 @@ export default function PostCard({
               <span className="support-heart" aria-hidden="true">
                 <Icon name="heart" />
               </span>
-              <span>{t('post.supportCount', { count: support })}</span>
+              <span>{t(support === 1 ? 'post.supportOne' : 'post.supportCount', { count: support })}</span>
             </span>
             <button type="button" onClick={onComment} hidden={!story.comments}>
-              {t('post.commentCount', { count: story.comments })}
+              {t(story.comments === 1 ? 'post.commentOne' : 'post.commentCount', { count: story.comments })}
             </button>
           </div>
         );

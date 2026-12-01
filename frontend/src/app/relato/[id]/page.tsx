@@ -358,8 +358,8 @@ export default function StoryPage() {
               </h1>
   
               <div className="story-page-meta">
-                <span>{t('post.supportCount', { count: supportCount })}</span>
-                <span>{t('post.commentCount', { count: story.commentCount })}</span>
+                <span>{t(supportCount === 1 ? 'post.supportOne' : 'post.supportCount', { count: supportCount })}</span>
+                <span>{t(story.commentCount === 1 ? 'post.commentOne' : 'post.commentCount', { count: story.commentCount })}</span>
               </div>
   
               <div className="post-actions story-page-actions">

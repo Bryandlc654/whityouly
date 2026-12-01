@@ -3,6 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Avatar from './Avatar';
 import Icon from './Icon';
+import { useI18n } from '@/components/providers/I18nProvider';
+
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
 export interface ShareStoryData {
   id: string;
@@ -39,23 +42,23 @@ interface CardOptions {
   logo: HTMLImageElement | null;
 }
 
-const TEMPLATES: Record<CardTemplate, { label: string; from: string; to: string; ink: string; soft: string }> = {
-  violet: { label: 'Violeta', from: '#6246f5', to: '#7942cc', ink: '#ffffff', soft: 'rgba(255,255,255,.17)' },
-  hope: { label: 'Esperanza', from: '#23704f', to: '#2d7d56', ink: '#ffffff', soft: 'rgba(255,255,255,.18)' },
-  calm: { label: 'Calma', from: '#146b78', to: '#187a7b', ink: '#ffffff', soft: 'rgba(255,255,255,.18)' },
-  dawn: { label: 'Amanecer', from: '#fff0de', to: '#efb2c4', ink: '#38283f', soft: 'rgba(255,255,255,.4)' },
-  night: { label: 'Noche', from: '#171f46', to: '#4d3d87', ink: '#ffffff', soft: 'rgba(255,255,255,.13)' },
-  custom: { label: 'Personalizado', from: '#6246f5', to: '#ef7fb0', ink: '#ffffff', soft: 'rgba(255,255,255,.17)' },
+const TEMPLATES: Record<CardTemplate, { labelKey: string; from: string; to: string; ink: string; soft: string }> = {
+  violet: { labelKey: 'share.template.violet', from: '#6246f5', to: '#7942cc', ink: '#ffffff', soft: 'rgba(255,255,255,.17)' },
+  hope: { labelKey: 'share.template.hope', from: '#23704f', to: '#2d7d56', ink: '#ffffff', soft: 'rgba(255,255,255,.18)' },
+  calm: { labelKey: 'share.template.calm', from: '#146b78', to: '#187a7b', ink: '#ffffff', soft: 'rgba(255,255,255,.18)' },
+  dawn: { labelKey: 'share.template.dawn', from: '#fff0de', to: '#efb2c4', ink: '#38283f', soft: 'rgba(255,255,255,.4)' },
+  night: { labelKey: 'share.template.night', from: '#171f46', to: '#4d3d87', ink: '#ffffff', soft: 'rgba(255,255,255,.13)' },
+  custom: { labelKey: 'share.template.custom', from: '#6246f5', to: '#ef7fb0', ink: '#ffffff', soft: 'rgba(255,255,255,.17)' },
 };
 
-const PATTERNS: { id: CardPattern; label: string }[] = [
-  { id: 'none', label: 'Sin patrón' },
-  { id: 'dots', label: 'Puntos' },
-  { id: 'waves', label: 'Ondas' },
-  { id: 'grid', label: 'Cuadrícula' },
-  { id: 'lines', label: 'Líneas' },
-  { id: 'hearts', label: 'Corazones' },
-  { id: 'sparkles', label: 'Destellos' },
+const PATTERNS: { id: CardPattern; labelKey: string }[] = [
+  { id: 'none', labelKey: 'share.pattern.none' },
+  { id: 'dots', labelKey: 'share.pattern.dots' },
+  { id: 'waves', labelKey: 'share.pattern.waves' },
+  { id: 'grid', labelKey: 'share.pattern.grid' },
+  { id: 'lines', labelKey: 'share.pattern.lines' },
+  { id: 'hearts', labelKey: 'share.pattern.hearts' },
+  { id: 'sparkles', labelKey: 'share.pattern.sparkles' },
 ];
 
 /** Luminancia relativa (WCAG) de un color #rrggbb. */
@@ -196,10 +199,10 @@ function drawLogo(
   ctx.drawImage(tinted, x, y);
 }
 
-const FORMATS: Record<CardFormat, { label: string; size: string; w: number; h: number; ratio: string }> = {
-  post: { label: 'Publicación', size: '1080 × 1350', w: 1080, h: 1350, ratio: '4 / 5' },
-  story: { label: 'Historia', size: '1080 × 1920', w: 1080, h: 1920, ratio: '9 / 16' },
-  square: { label: 'Cuadrado', size: '1080 × 1080', w: 1080, h: 1080, ratio: '1 / 1' },
+const FORMATS: Record<CardFormat, { labelKey: string; size: string; w: number; h: number; ratio: string }> = {
+  post: { labelKey: 'share.format.post', size: '1080 × 1350', w: 1080, h: 1350, ratio: '4 / 5' },
+  story: { labelKey: 'share.format.story', size: '1080 × 1920', w: 1080, h: 1920, ratio: '9 / 16' },
+  square: { labelKey: 'share.format.square', size: '1080 × 1080', w: 1080, h: 1080, ratio: '1 / 1' },
 };
 
 function defaultExcerpt(text: string): string {
@@ -283,6 +286,7 @@ function buildCardCanvas(
   alias: boolean,
   includeLink: boolean,
   host: string,
+  t: Translate,
   target?: HTMLCanvasElement,
 ): HTMLCanvasElement {
   const { colors } = options;
@@ -355,12 +359,12 @@ function buildCardCanvas(
   ctx.globalAlpha = 1;
 
   ctx.font = `700 ${Math.round(size.w * 0.028)}px system-ui, sans-serif`;
-  const author = alias ? story.author : 'Compartido de forma anónima';
+  const author = alias ? story.author : t('share.anonymous');
   ctx.fillText(wrappedCanvasLines(ctx, author, width, 1)[0] ?? '', pad, footerText);
 
   if (includeLink) {
     ctx.font = `400 ${Math.round(size.w * 0.023)}px system-ui, sans-serif`;
-    ctx.fillText(wrappedCanvasLines(ctx, `Lee el relato completo · ${host}`, width, 1)[0] ?? '', pad, footerText + 48);
+    ctx.fillText(wrappedCanvasLines(ctx, t('share.readFull', { host }), width, 1)[0] ?? '', pad, footerText + 48);
   }
 
   return canvas;
@@ -422,6 +426,7 @@ function PatternSwatch({ pattern, colors }: { pattern: CardPattern; colors: Card
 }
 
 export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
+  const { t } = useI18n();
   const [template, setTemplate] = useState<CardTemplate>('violet');
   const [format, setFormat] = useState<CardFormat>('post');
   const [alias, setAlias] = useState(true);
@@ -446,6 +451,15 @@ export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
     setLink(`${window.location.origin}/relato/${encodeURIComponent(story.id)}`);
   }, [story.id]);
 
+  // Escape cierra el modal, como en el resto de capas (Overlays.tsx).
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   const host = useMemo(() => {
     try {
       return new URL(link).hostname;
@@ -464,14 +478,14 @@ export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
   // La vista previa usa el mismo dibujo que la imagen descargada.
   useEffect(() => {
     if (view !== 'customize' || !previewRef.current) return;
-    buildCardCanvas(story, cardOptions, format, excerpt, alias, includeLink, host, previewRef.current);
-  }, [view, story, cardOptions, format, excerpt, alias, includeLink, host]);
+    buildCardCanvas(story, cardOptions, format, excerpt, alias, includeLink, host, t, previewRef.current);
+  }, [view, story, cardOptions, format, excerpt, alias, includeLink, host, t]);
 
   const copyLink = async () => {
     setBusy('copy');
     const copied = await copyText(link);
     setBusy(null);
-    onNotify(copied ? 'Enlace copiado para compartir.' : 'No se pudo copiar el enlace.');
+    onNotify(copied ? t('share.toast.copied') : t('share.toast.copyFailed'));
   };
 
   const shareLink = async () => {
@@ -480,11 +494,11 @@ export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
       try {
         await navigator.share({
           title: story.title,
-          text: `Un relato de ${story.author} en Withyouly`,
+          text: t('share.nativeText', { author: story.author }),
           url: link,
         });
         setBusy(null);
-        onNotify('Opciones para compartir abiertas.');
+        onNotify(t('share.toast.shareOpened'));
         return;
       } catch (error) {
         if ((error as Error)?.name === 'AbortError') {
@@ -495,25 +509,25 @@ export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
     }
     const copied = await copyText(link);
     setBusy(null);
-    onNotify(copied ? 'Enlace copiado para compartir.' : 'No se pudo compartir el enlace.');
+    onNotify(copied ? t('share.toast.copied') : t('share.toast.shareFailed'));
   };
 
   const exportCard = async (share: boolean) => {
     setBusy(share ? 'share' : 'download');
-    const canvas = buildCardCanvas(story, cardOptions, format, excerpt, alias, includeLink, host);
+    const canvas = buildCardCanvas(story, cardOptions, format, excerpt, alias, includeLink, host, t);
     const blob = await canvasBlob(canvas);
     if (!blob) {
       setBusy(null);
-      onNotify('No pudimos generar la tarjeta.');
+      onNotify(t('share.toast.cardFailed'));
       return;
     }
 
     const file = new File([blob], `withyouly-${story.id}.png`, { type: 'image/png' });
     if (share && navigator.share && navigator.canShare?.({ files: [file] })) {
       try {
-        await navigator.share({ title: story.title, text: 'Un relato compartido desde Withyouly', files: [file] });
+        await navigator.share({ title: story.title, text: t('share.nativeTextCard'), files: [file] });
         setBusy(null);
-        onNotify('Tarjeta lista para compartir.');
+        onNotify(t('share.toast.cardReady'));
         return;
       } catch (error) {
         if ((error as Error)?.name === 'AbortError') {
@@ -525,7 +539,7 @@ export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
 
     downloadBlob(blob, story.id, format);
     setBusy(null);
-    onNotify(share ? 'Tu dispositivo descargó la tarjeta para compartirla.' : 'Tarjeta descargada en formato PNG.');
+    onNotify(share ? t('share.toast.cardDownloadedShare') : t('share.toast.cardDownloaded'));
   };
 
   return (
@@ -533,21 +547,21 @@ export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
       className={`modal ${view === 'options' ? 'share-hub-modal' : 'share-builder-modal'}`}
       role="dialog"
       aria-modal="true"
-      aria-label={view === 'options' ? 'Compartir relato' : 'Personalizar imagen para compartir'}
+      aria-label={view === 'options' ? t('share.title') : t('share.ariaDialogCustomize')}
     >
       <div className="modal-head">
         <div>
           <span className="micro-label">
-            {view === 'options' ? 'COMPARTIR SIN EXPONER TU IDENTIDAD' : 'IMAGEN PARA COMPARTIR'}
+            {view === 'options' ? t('share.microOptions') : t('share.microCustomize')}
           </span>
-          <h2>{view === 'options' ? 'Compartir relato' : 'Personaliza tu imagen'}</h2>
+          <h2>{view === 'options' ? t('share.title') : t('share.customizeTitle')}</h2>
           <p>
             {view === 'options'
-              ? 'Compártelo como enlace o como imagen. Tú eliges el formato.'
-              : 'Cambia el color, el patrón, el formato y el extracto antes de compartir.'}
+              ? t('share.optionsSubtitle')
+              : t('share.customizeSubtitle')}
           </p>
         </div>
-        <button className="close" type="button" onClick={onClose} aria-label="Cerrar">
+        <button className="close" type="button" onClick={onClose} aria-label={t('common.close')}>
           <Icon name="x" />
         </button>
       </div>
@@ -555,28 +569,27 @@ export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
       {view === 'options' ? (
         <>
           <div className="share-story-context">
-            <Avatar initials={story.initials} size="sm" alt={`Avatar de ${story.author}`} />
+            <Avatar initials={story.initials} size="sm" alt={t('share.avatarAlt', { name: story.author })} />
             <div className="share-story-meta">
               <small>
-                {story.category ?? 'Relato'} · {story.format ?? 'Relato escrito'}
+                {story.category ?? t('share.fallbackCategory')} · {story.format ?? t('share.fallbackFormat')}
               </small>
               <b>{story.title}</b>
-              <span>por {story.author}</span>
+              <span>{t('share.byAuthor', { name: story.author })}</span>
             </div>
           </div>
 
           <div className="share-privacy-note">
             <Icon name="shield" />
             <span>
-              <b>Revisa el contenido antes de compartir.</b> Un enlace o una imagen pueden circular fuera de
-              Withyouly. Nunca añadimos tu correo ni tu nombre real.
+              <b>{t('share.privacyTitle')}</b> {t('share.privacyCopy')}
             </span>
           </div>
 
           {story.externalShare === false ? (
             <div className="privacy-share-block">
               <Icon name="lock" />
-              Este relato está disponible en la comunidad, pero su autor desactivó la distribución externa.
+              {t('share.externalDisabled')}
             </div>
           ) : (
           <div className="share-choice-list">
@@ -584,12 +597,12 @@ export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
               type="button"
               onClick={() => void shareLink()}
               disabled={busy !== null}
-              aria-label="Compartir como enlace"
+              aria-label={t('share.ariaShareLink')}
             >
               <Icon name="share" />
               <span>
-                <b>{busy === 'link' ? 'Abriendo opciones…' : 'Compartir enlace'}</b>
-                <small>Abre WhatsApp, mensajes u otra aplicación compatible.</small>
+                <b>{busy === 'link' ? t('share.shareLinkOpening') : t('share.shareLink')}</b>
+                <small>{t('share.shareLinkHint')}</small>
               </span>
               <Icon name="chevron" />
             </button>
@@ -599,12 +612,12 @@ export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
               type="button"
               onClick={() => void exportCard(true)}
               disabled={busy !== null}
-              aria-label="Compartir como imagen"
+              aria-label={t('share.ariaShareImage')}
             >
               <Icon name="image" />
               <span>
-                <b>{busy === 'share' ? 'Preparando imagen…' : 'Compartir imagen'}</b>
-                <small>Envía directamente la tarjeta visual desde tu dispositivo.</small>
+                <b>{busy === 'share' ? t('share.shareImagePreparing') : t('share.shareImage')}</b>
+                <small>{t('share.shareImageHint')}</small>
               </span>
               <Icon name="chevron" />
             </button>
@@ -613,12 +626,12 @@ export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
               type="button"
               onClick={() => void exportCard(false)}
               disabled={busy !== null}
-              aria-label="Descargar imagen"
+              aria-label={t('share.ariaDownload')}
             >
               <Icon name="download" />
               <span>
-                <b>{busy === 'download' ? 'Generando imagen…' : 'Descargar imagen'}</b>
-                <small>Guarda la tarjeta en formato PNG para usarla cuando quieras.</small>
+                <b>{busy === 'download' ? t('share.downloadImageGenerating') : t('share.downloadImage')}</b>
+                <small>{t('share.downloadImageHint')}</small>
               </span>
               <Icon name="chevron" />
             </button>
@@ -627,12 +640,12 @@ export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
               type="button"
               onClick={() => void copyLink()}
               disabled={busy !== null}
-              aria-label="Copiar enlace"
+              aria-label={t('share.ariaCopy')}
             >
               <Icon name="link" />
               <span>
-                <b>{busy === 'copy' ? 'Copiando enlace…' : 'Copiar enlace'}</b>
-                <small>Copia el acceso al relato completo.</small>
+                <b>{busy === 'copy' ? t('share.copyLinkCopying') : t('share.copyLink')}</b>
+                <small>{t('share.copyLinkHint')}</small>
               </span>
               <Icon name="chevron" />
             </button>
@@ -642,12 +655,12 @@ export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
               type="button"
               onClick={() => setView('customize')}
               disabled={busy !== null}
-              aria-label="Personalizar imagen"
+              aria-label={t('share.ariaCustomize')}
             >
               <Icon name="sparkle" />
               <span>
-                <b>Personalizar imagen</b>
-                <small>Cambia el color, el patrón, el formato y el extracto.</small>
+                <b>{t('share.customizeAction')}</b>
+                <small>{t('share.customizeActionHint')}</small>
               </span>
               <Icon name="chevron" />
             </button>
@@ -657,20 +670,20 @@ export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
       ) : (
         <>
           <div className="share-story-context">
-            <Avatar initials={story.initials} size="sm" alt={`Avatar de ${story.author}`} />
+            <Avatar initials={story.initials} size="sm" alt={t('share.avatarAlt', { name: story.author })} />
             <div className="share-story-meta">
               <small>
-                {story.category ?? 'Relato'} · {story.format ?? 'Relato escrito'}
+                {story.category ?? t('share.fallbackCategory')} · {story.format ?? t('share.fallbackFormat')}
               </small>
               <b>{story.title}</b>
-              <span>por {story.author}</span>
+              <span>{t('share.byAuthor', { name: story.author })}</span>
             </div>
           </div>
 
           <div className="share-builder-layout">
             <section className="share-builder-controls">
               <div className="share-builder-section">
-                <h3>1. Elige el fondo</h3>
+                <h3>{t('share.step.background')}</h3>
                 <div className="share-template-grid">
                   {(Object.entries(TEMPLATES) as [CardTemplate, (typeof TEMPLATES)[CardTemplate]][]).map(([key, item]) => (
                     <button
@@ -688,7 +701,7 @@ export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
                               : `linear-gradient(135deg, ${item.from}, ${item.to})`,
                         }}
                       />
-                      <span>{item.label}</span>
+                      <span>{t(item.labelKey)}</span>
                     </button>
                   ))}
                 </div>
@@ -696,19 +709,19 @@ export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
                   <div className="share-custom-colors">
                     <label>
                       <input type="color" value={customFrom} onChange={(event) => setCustomFrom(event.target.value)} />
-                      <span>Color inicial</span>
+                      <span>{t('share.colorFrom')}</span>
                     </label>
                     <label>
                       <input type="color" value={customTo} onChange={(event) => setCustomTo(event.target.value)} />
-                      <span>Color final</span>
+                      <span>{t('share.colorTo')}</span>
                     </label>
-                    <small className="share-builder-hint">El color del texto y del logo se ajusta solo para que se lea bien.</small>
+                    <small className="share-builder-hint">{t('share.colorsHint')}</small>
                   </div>
                 ) : null}
               </div>
 
               <div className="share-builder-section">
-                <h3>2. Añade un patrón</h3>
+                <h3>{t('share.step.pattern')}</h3>
                 <div className="share-pattern-grid">
                   {PATTERNS.map((item) => (
                     <button
@@ -719,14 +732,14 @@ export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
                       onClick={() => setPattern(item.id)}
                     >
                       <PatternSwatch pattern={item.id} colors={colors} />
-                      <span>{item.label}</span>
+                      <span>{t(item.labelKey)}</span>
                     </button>
                   ))}
                 </div>
               </div>
 
               <div className="share-builder-section">
-                <h3>3. Elige el formato</h3>
+                <h3>{t('share.step.format')}</h3>
                 <div className="share-format-grid">
                   {(Object.entries(FORMATS) as [CardFormat, (typeof FORMATS)[CardFormat]][]).map(([key, item]) => (
                     <button
@@ -736,7 +749,7 @@ export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
                       aria-pressed={format === key}
                       onClick={() => setFormat(key)}
                     >
-                      <b>{item.label}</b>
+                      <b>{t(item.labelKey)}</b>
                       <small>{item.size}</small>
                     </button>
                   ))}
@@ -745,7 +758,7 @@ export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
 
               <div className="share-builder-section">
                 <label htmlFor="shareExcerpt">
-                  <h3>4. Revisa el extracto</h3>
+                  <h3>{t('share.step.excerpt')}</h3>
                 </label>
                 <textarea
                   id="shareExcerpt"
@@ -754,22 +767,22 @@ export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
                   onChange={(event) => setExcerpt(event.target.value)}
                 />
                 <small className="share-builder-hint">
-                  Evita nombres, lugares o datos que puedan identificarte. Máximo 500 caracteres.
+                  {t('share.excerptHint')}
                 </small>
               </div>
 
               <div className="share-toggles">
                 <label>
                   <span>
-                    <b>Mostrar seudónimo</b>
-                    <small>Nunca se muestra el nombre real.</small>
+                    <b>{t('share.showAlias')}</b>
+                    <small>{t('share.showAliasHint')}</small>
                   </span>
                   <input type="checkbox" checked={alias} onChange={(event) => setAlias(event.target.checked)} />
                 </label>
                 <label>
                   <span>
-                    <b>Invitar a leer el relato completo</b>
-                    <small>Incluye el enlace en la tarjeta.</small>
+                    <b>{t('share.inviteRead')}</b>
+                    <small>{t('share.inviteReadHint')}</small>
                   </span>
                   <input
                     type="checkbox"
@@ -782,7 +795,7 @@ export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
 
             <section className="share-preview-pane">
               <div className="share-preview-label">
-                <span>Vista previa</span>
+                <span>{t('share.previewLabel')}</span>
                 <small>{size.size}px</small>
               </div>
               <canvas
@@ -790,26 +803,25 @@ export default function ShareStoryModal({ story, onClose, onNotify }: Props) {
                 className="share-card-canvas"
                 style={{ aspectRatio: size.ratio }}
                 role="img"
-                aria-label={`Vista previa de la imagen: ${story.title}`}
+                aria-label={t('share.previewAria', { title: story.title })}
               />
             </section>
           </div>
 
           <div className="share-export-note">
             <Icon name="lock" />
-            La imagen contiene solo el logo, el extracto, la categoría y el seudónimo que ves arriba. Mi diario, las
-            cápsulas y los borradores no se comparten desde aquí.
+            {t('share.exportNote')}
           </div>
 
           <div className="modal-actions share-builder-actions">
             <button className="ghost" type="button" onClick={() => setView('options')} disabled={busy !== null}>
-              <Icon name="chevron" /> Volver
+              <Icon name="chevron" /> {t('share.back')}
             </button>
             <button className="secondary" type="button" onClick={() => void exportCard(false)} disabled={busy !== null}>
-              <Icon name="download" /> {busy === 'download' ? 'Generando…' : 'Descargar imagen'}
+              <Icon name="download" /> {busy === 'download' ? t('share.generating') : t('share.downloadImage')}
             </button>
             <button className="primary" type="button" onClick={() => void exportCard(true)} disabled={busy !== null}>
-              <Icon name="image" /> {busy === 'share' ? 'Preparando…' : 'Compartir imagen'}
+              <Icon name="image" /> {busy === 'share' ? t('share.preparing') : t('share.shareImage')}
             </button>
           </div>
         </>

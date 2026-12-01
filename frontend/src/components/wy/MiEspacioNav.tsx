@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Icon from './Icon';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 type MiEspacioSection = 'diary' | 'mood' | 'care' | 'tree' | 'capsules';
 
@@ -12,19 +13,20 @@ interface Props {
 
 const ITEMS: {
   id: MiEspacioSection;
-  label: string;
+  labelKey: string;
   icon: 'book' | 'pulse' | 'heart' | 'bonsai' | 'clock';
   href: string;
 }[] = [
-  { id: 'diary', label: 'Mi diario', icon: 'book', href: '/mi-diario' },
-  { id: 'mood', label: 'Mis emociones', icon: 'pulse', href: '/mi-estado' },
-  { id: 'care', label: 'Cuidarme', icon: 'heart', href: '/cuidarme' },
-  { id: 'tree', label: 'Mi árbol', icon: 'bonsai', href: '/mi-arbol' },
-  { id: 'capsules', label: 'Cápsulas', icon: 'clock', href: '/mis-capsulas' },
+  { id: 'diary', labelKey: 'spaceNav.diary', icon: 'book', href: '/mi-diario' },
+  { id: 'mood', labelKey: 'spaceNav.mood', icon: 'pulse', href: '/mi-estado' },
+  { id: 'care', labelKey: 'spaceNav.care', icon: 'heart', href: '/cuidarme' },
+  { id: 'tree', labelKey: 'spaceNav.tree', icon: 'bonsai', href: '/mi-arbol' },
+  { id: 'capsules', labelKey: 'spaceNav.capsules', icon: 'clock', href: '/mis-capsulas' },
 ];
 
 export default function MiEspacioNav({ active }: Props) {
   const router = useRouter();
+  const { t } = useI18n();
   const navRef = useRef<HTMLElement | null>(null);
 
   // En móvil la fila se desplaza en horizontal: la sección activa debe quedar
@@ -38,7 +40,7 @@ export default function MiEspacioNav({ active }: Props) {
     <nav
       ref={navRef}
       className="emotion-nav diary-nav mi-space-nav"
-      aria-label="Mi espacio personal"
+      aria-label={t('spaceNav.aria')}
     >
       {ITEMS.map((item) => {
         const current = active === item.id;
@@ -51,7 +53,7 @@ export default function MiEspacioNav({ active }: Props) {
             onClick={() => router.push(item.href)}
           >
             <Icon name={item.icon} />
-            <span>{item.label}</span>
+            <span>{t(item.labelKey)}</span>
           </button>
         );
       })}

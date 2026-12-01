@@ -11,6 +11,7 @@ import JoinPrompt from './JoinPrompt';
 import { Sheet, type SheetRow } from './Overlays';
 import StoryViewer from './StoryViewer';
 import { unreadNotificationsCount } from '@/lib/notifications';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 function initialsOf(name?: string | null) {
   if (!name) return '?';
@@ -37,6 +38,7 @@ export default function ProfileShell({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const { t } = useI18n();
   // En páginas públicas no se enseña el rail personal hasta saber si hay sesión.
   const [session, setSession] = useState<'checking' | 'guest' | 'member'>(
     publicPage ? 'checking' : 'member',
@@ -83,16 +85,16 @@ export default function ProfileShell({
 
   const openAccount = () => {
     setSheet({
-      title: 'Tu cuenta',
+      title: t('nav.account'),
       rows: [
-        { label: 'Ir al Feed', icon: 'home', onClick: () => router.push('/feed') },
-        { label: 'Mis relatos', icon: 'book', onClick: () => router.push('/mis-relatos') },
-        { label: 'Lo que sigo', icon: 'users', onClick: () => router.push('/siguiendo') },
-        { label: 'Editar perfil', icon: 'edit', onClick: () => router.push('/perfil/editar') },
-        { label: 'Mis reportes', icon: 'flag', onClick: () => router.push('/mis-reportes') },
-        { label: 'Ayuda y soporte', icon: 'mail', onClick: () => router.push('/soporte') },
-        { label: 'Configuración de la cuenta', icon: 'settings', onClick: () => router.push('/cuenta/configuracion') },
-        { label: 'Cerrar sesión', icon: 'user', danger: true, onClick: () => void logout() },
+        { label: t('accountMenu.goToFeed'), icon: 'home', onClick: () => router.push('/feed') },
+        { label: t('nav.myStories'), icon: 'book', onClick: () => router.push('/mis-relatos') },
+        { label: t('accountMenu.whatIFollow'), icon: 'users', onClick: () => router.push('/siguiendo') },
+        { label: t('accountMenu.editProfile'), icon: 'edit', onClick: () => router.push('/perfil/editar') },
+        { label: t('accountMenu.myReports'), icon: 'flag', onClick: () => router.push('/mis-reportes') },
+        { label: t('accountMenu.helpSupport'), icon: 'mail', onClick: () => router.push('/soporte') },
+        { label: t('nav.settings'), icon: 'settings', onClick: () => router.push('/cuenta/configuracion') },
+        { label: t('nav.logout'), icon: 'user', danger: true, onClick: () => void logout() },
       ],
     });
   };
@@ -132,7 +134,7 @@ export default function ProfileShell({
         router.push('/ayuda');
         break;
       default:
-        notify('Esta sección llega con los próximos módulos.');
+        notify(t('common.comingSoon'));
     }
   };
 
@@ -170,7 +172,7 @@ export default function ProfileShell({
         <JoinPrompt
           variant="card"
           returnTo={pathname || '/'}
-          reason="Crea tu cuenta para acompañar a esta persona"
+          reason={t('account.joinCompanion')}
         />
       ) : null}
       {children}

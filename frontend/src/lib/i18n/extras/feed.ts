@@ -51,6 +51,46 @@ export const feedEs: Record<string, string> = {
   'story.toast.followed': 'Te avisaremos cuando continúe.',
   'story.toast.unfollowed': 'Ya no sigues esta historia.',
 
+  // Cuenta y Mi espacio
+  'account.securityCopy': 'Administra el acceso sin exponer tu identidad pública.',
+  'account.privacyDataCopy': 'Decide qué conservar, descargar o eliminar.',
+  'account.contentCopy': 'Ajusta el feed sin afectar a otras personas.',
+  'account.readingCopy':
+    'Elige cómo prefieres leer relatos y comentarios. Los menús y botones mantienen su tamaño.',
+  'account.blockedCopy':
+    'Estas acciones son privadas; la otra persona no recibe una notificación.',
+  'account.backToSettings': '← Configuración',
+  'account.loadingSettings': 'Cargando tus ajustes…',
+  'account.loadError': 'No se pudo cargar tu perfil.',
+  'account.superadminPanel': 'Panel de superadministración',
+  'account.moderationPanel': 'Panel de moderación',
+  'account.avatarAlt': 'Tu avatar',
+  'account.yourAlias': 'Tu seudónimo',
+  'account.viewPublicProfile': 'Ver mi perfil público',
+  'account.stats.companionships': 'Personas contigo',
+  'account.viewFollowers': 'Ver seguidores',
+  'account.treeProgress.one':
+    'Solo para ti · {trees} árbol completado · {drops} de {goal} gotas en el actual',
+  'account.treeProgress.many':
+    'Solo para ti · {trees} árboles completados · {drops} de {goal} gotas en el actual',
+  'account.rows.myStoriesCopy': 'Publicaciones, borradores y guardados',
+  'account.rows.diaryCopy': 'Notas, emociones y actividades privadas',
+  'account.rows.capsules': 'Mis cápsulas',
+  'account.rows.capsulesCopy': 'Mensajes privados para tu yo futuro',
+  'account.rows.settingsCopy': 'Cuenta, seudónimo y notificaciones',
+  'account.rows.helpCopy': 'Reportes y recursos de apoyo',
+  'account.rows.adminCopy': 'Cuentas, catálogo, archivos y soporte',
+  'account.rows.moderationCopy': 'Reportes, apelaciones e historial',
+  'account.joinCompanion': 'Crea tu cuenta para acompañar a esta persona',
+
+  // Navegación de Mi espacio
+  'spaceNav.aria': 'Mi espacio personal',
+  'spaceNav.diary': 'Mi diario',
+  'spaceNav.mood': 'Mis emociones',
+  'spaceNav.care': 'Cuidarme',
+  'spaceNav.tree': 'Mi árbol',
+  'spaceNav.capsules': 'Cápsulas',
+
   // Menú de cuenta
   'accountMenu.editProfile': 'Editar perfil',
   'accountMenu.myReports': 'Mis reportes',
@@ -190,6 +230,46 @@ export const feedEn: Record<string, string> = {
   'story.join.community': 'This story is only available to the community',
   'story.toast.followed': 'We’ll let you know when it continues.',
   'story.toast.unfollowed': 'You no longer follow this story.',
+
+  // Cuenta y Mi espacio
+  'account.securityCopy': 'Manage access without exposing your public identity.',
+  'account.privacyDataCopy': 'Decide what to keep, download or delete.',
+  'account.contentCopy': 'Adjust your feed without affecting other people.',
+  'account.readingCopy':
+    'Choose how you prefer to read stories and comments. Menus and buttons keep their size.',
+  'account.blockedCopy':
+    'These actions are private; the other person is not notified.',
+  'account.backToSettings': '← Settings',
+  'account.loadingSettings': 'Loading your settings…',
+  'account.loadError': 'We couldn’t load your profile.',
+  'account.superadminPanel': 'Superadmin panel',
+  'account.moderationPanel': 'Moderation panel',
+  'account.avatarAlt': 'Your avatar',
+  'account.yourAlias': 'Your alias',
+  'account.viewPublicProfile': 'View my public profile',
+  'account.stats.companionships': 'People with you',
+  'account.viewFollowers': 'View followers',
+  'account.treeProgress.one':
+    'Just for you · {trees} tree completed · {drops} of {goal} drops in the current one',
+  'account.treeProgress.many':
+    'Just for you · {trees} trees completed · {drops} of {goal} drops in the current one',
+  'account.rows.myStoriesCopy': 'Posts, drafts and saved stories',
+  'account.rows.diaryCopy': 'Notes, emotions and private activities',
+  'account.rows.capsules': 'My capsules',
+  'account.rows.capsulesCopy': 'Private messages for your future self',
+  'account.rows.settingsCopy': 'Account, alias and notifications',
+  'account.rows.helpCopy': 'Reports and support resources',
+  'account.rows.adminCopy': 'Accounts, catalog, files and support',
+  'account.rows.moderationCopy': 'Reports, appeals and history',
+  'account.joinCompanion': 'Create your account to support this person',
+
+  // Navegación de Mi espacio
+  'spaceNav.aria': 'My personal space',
+  'spaceNav.diary': 'My diary',
+  'spaceNav.mood': 'My emotions',
+  'spaceNav.care': 'Self-care',
+  'spaceNav.tree': 'My tree',
+  'spaceNav.capsules': 'Capsules',
 
   // Menú de cuenta
   'accountMenu.editProfile': 'Edit profile',

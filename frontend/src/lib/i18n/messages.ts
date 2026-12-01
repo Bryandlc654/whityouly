@@ -161,6 +161,7 @@ const esBase: Messages = {
   'auth.forgot.back': 'Volver a iniciar sesión',
   'auth.error': 'No se pudo completar la solicitud.',
   'auth.sessionExpired': 'Tu sesión expiró. Inicia sesión de nuevo para continuar.',
+  'auth.bootLoading': 'Cargando tu sesión…',
   'session.kicker': 'SESIÓN',
   'session.expiredTitle': 'Tu sesión expiró',
   'session.expiredCopy':
@@ -277,7 +278,9 @@ const esBase: Messages = {
   'post.fullHistory': 'Ver historia completa ({count} partes)',
   'post.transcript': 'Ver transcripción del audio',
   'post.supportCount': '{count} personas están contigo',
+  'post.supportOne': '1 persona está contigo',
   'post.commentCount': '{count} comentarios',
+  'post.commentOne': '1 comentario',
   'post.withYou': 'Estoy contigo',
   'post.comment': 'Comentar',
   'post.save': 'Guardar',
@@ -834,6 +837,7 @@ const enBase: Messages = {
   'auth.forgot.back': 'Back to sign in',
   'auth.error': 'The request could not be completed.',
   'auth.sessionExpired': 'Your session expired. Sign in again to continue.',
+  'auth.bootLoading': 'Loading your session…',
   'session.kicker': 'SESSION',
   'session.expiredTitle': 'Your session expired',
   'session.expiredCopy':
@@ -950,7 +954,9 @@ const enBase: Messages = {
   'post.fullHistory': 'View full history ({count} parts)',
   'post.transcript': 'View audio transcript',
   'post.supportCount': '{count} people are with you',
+  'post.supportOne': '1 person is with you',
   'post.commentCount': '{count} comments',
+  'post.commentOne': '1 comment',
   'post.withYou': 'I’m with you',
   'post.comment': 'Comment',
   'post.save': 'Save',
@@ -1359,9 +1365,11 @@ export function translate(language: Language, key: string, vars?: Record<string,
   const table = messages[language] ?? messages.es;
   let value = table[key] ?? messages.es[key] ?? key;
   if (vars) {
-    for (const [name, replacement] of Object.entries(vars)) {
-      value = value.replace(new RegExp(`\\{${name}\\}`, 'g'), String(replacement));
-    }
+    // Una sola pasada: evita que el texto de un valor (por ejemplo un título
+    // con "$&" o "{otraClave}") se interprete como patrón de reemplazo.
+    value = value.replace(/\{(\w+)\}/g, (match, name: string) =>
+      Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : match,
+    );
   }
   return value;
 }

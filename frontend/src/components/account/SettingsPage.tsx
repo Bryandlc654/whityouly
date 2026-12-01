@@ -8,6 +8,7 @@ import { authFetch, ensureAccessToken, tokenStorage } from '@/lib/auth';
 import type { CharacterSummary } from '@/components/feed/types';
 import WyFrame, { type WyRoute } from '@/components/wy/Shell';
 import RightRail from '@/components/wy/RightRail';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 interface SettingsPageProps {
   title: string;
@@ -27,6 +28,7 @@ function initialsOf(name?: string | null) {
 
 export default function SettingsPage({ title, copy, showBack = true, children }: SettingsPageProps) {
   const router = useRouter();
+  const { t } = useI18n();
   const [account, setAccount] = useState<Account | null>(null);
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -127,7 +129,7 @@ export default function SettingsPage({ title, copy, showBack = true, children }:
         {showBack ? (
           <div className="screen-back">
             <button className="ghost" type="button" onClick={() => router.push('/cuenta/configuracion')}>
-              {'\u2190 Configuraci\u00f3n'}
+              {t('account.backToSettings')}
             </button>
             <div>
               <h1>{title}</h1>
@@ -143,13 +145,13 @@ export default function SettingsPage({ title, copy, showBack = true, children }:
           </div>
         )}
 
-        {loading ? <p className="muted small">Cargando tus ajustes…</p> : null}
+        {loading ? <p className="muted small">{t('account.loadingSettings')}</p> : null}
 
         {!loading && error && !account ? (
           <div className="auth-error" role="alert">
             {error}
             <button className="text-link" type="button" style={{ marginLeft: 8 }} onClick={() => void reload()}>
-              Reintentar
+              {t('common.retry')}
             </button>
           </div>
         ) : null}

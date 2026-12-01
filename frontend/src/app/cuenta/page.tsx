@@ -15,6 +15,7 @@ import { fetchPublicProfile } from '@/lib/characters';
 import { listFollowersOf, listFollowingOf } from '@/lib/follows';
 import { listMyStories } from '@/lib/stories';
 import { getTree, type TreeView } from '@/lib/tree';
+import { useI18n } from '@/components/providers/I18nProvider';
 import PageSkeleton from '@/components/wy/PageSkeleton';
 
 interface ProfileStats {
@@ -38,6 +39,7 @@ function initialsOf(name?: string | null) {
 
 export default function ProfilePage() {
   const router = useRouter();
+  const { t } = useI18n();
   const [account, setAccount] = useState<Account | null>(null);
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
   const [stats, setStats] = useState<ProfileStats>(EMPTY_STATS);
@@ -51,7 +53,14 @@ export default function ProfilePage() {
 
   const completedTrees = tree?.cycle.completed ?? 0;
   const cycleDrops = tree?.cycle.drops ?? 0;
-  const treeCopy = `Solo para ti · ${completedTrees} ${completedTrees === 1 ? 'árbol completado' : 'árboles completados'} · ${Math.max(0, cycleDrops)} de ${tree?.cycle.goal ?? 300} gotas en el actual`;
+  const treeCopy = t(
+    completedTrees === 1 ? 'account.treeProgress.one' : 'account.treeProgress.many',
+    {
+      trees: completedTrees,
+      drops: Math.max(0, cycleDrops),
+      goal: tree?.cycle.goal ?? 300,
+    },
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -96,7 +105,7 @@ export default function ProfilePage() {
           return;
         }
         if (!res.ok) {
-          setError('No se pudo cargar tu perfil.');
+          setError('account.loadError');
           setLoading(false);
           return;
         }
@@ -133,7 +142,7 @@ export default function ProfilePage() {
         }
       } catch (err) {
         console.error('Error cargando el perfil', err);
-        setError('No se pudo cargar tu perfil.');
+        setError('account.loadError');
       } finally {
         setLoading(false);
       }
@@ -149,27 +158,27 @@ export default function ProfilePage() {
 
   const openAccount = () => {
     setSheet({
-      title: 'Tu cuenta',
+      title: t('nav.account'),
       rows: [
         ...(account?.role === 'SUPERADMIN'
           ? [
               {
-                label: 'Panel de superadministración',
+                label: t('account.superadminPanel'),
                 icon: 'shield' as const,
                 onClick: () => router.push('/admin'),
               },
             ]
           : []),
-        { label: 'Editar perfil', icon: 'edit', onClick: () => router.push('/perfil/editar') },
-        { label: 'Mis relatos', icon: 'book', onClick: () => router.push('/mis-relatos') },
-        { label: 'Mis reportes', icon: 'flag', onClick: () => router.push('/mis-reportes') },
-        { label: 'Ayuda y soporte', icon: 'mail', onClick: () => router.push('/soporte') },
+        { label: t('accountMenu.editProfile'), icon: 'edit', onClick: () => router.push('/perfil/editar') },
+        { label: t('nav.myStories'), icon: 'book', onClick: () => router.push('/mis-relatos') },
+        { label: t('accountMenu.myReports'), icon: 'flag', onClick: () => router.push('/mis-reportes') },
+        { label: t('accountMenu.helpSupport'), icon: 'mail', onClick: () => router.push('/soporte') },
         {
-          label: 'Privacidad y configuración',
+          label: t('settings.title'),
           icon: 'settings',
           onClick: () => router.push('/cuenta/configuracion'),
         },
-        { label: 'Cerrar sesión', icon: 'user', danger: true, onClick: () => void logout() },
+        { label: t('nav.logout'), icon: 'user', danger: true, onClick: () => void logout() },
       ],
     });
   };
@@ -206,7 +215,7 @@ export default function ProfilePage() {
         router.push('/ayuda');
         break;
       default:
-        notify('Esta sección llega con los próximos módulos.');
+        notify(t('common.comingSoon'));
     }
   };
 
@@ -245,22 +254,22 @@ export default function ProfilePage() {
               initials={initialsOf(character?.name)}
               avatarUrl={character?.avatarUrl}
               size="lg"
-              alt="Tu avatar"
+              alt={t('account.avatarAlt')}
             />
             <div className="profile-copy">
-              <h1>{name || 'Tu seudónimo'}</h1>
+              <h1>{name || t('account.yourAlias')}</h1>
               <p>@{name ? name.toLowerCase() : 'withyouly'}</p>
             </div>
             <div className="profile-actions">
               <button className="secondary" type="button" onClick={() => router.push('/perfil/editar')}>
-                Editar perfil
+                {t('accountMenu.editProfile')}
               </button>
               <button
                 className="text-link"
                 type="button"
                 onClick={() => router.push(`/personaje/${encodeURIComponent(name)}`)}
               >
-                Ver mi perfil público
+                {t('account.viewPublicProfile')}
               </button>
             </div>
           </div>
@@ -270,11 +279,11 @@ export default function ProfilePage() {
           <div className="profile-stats">
             <div>
               <b>{stats.stories}</b>
-              <small>Relatos</small>
+              <small>{t('common.stories')}</small>
             </div>
             <div>
               <b>{stats.companionships}</b>
-              <small>Personas contigo</small>
+              <small>{t('account.stats.companionships')}</small>
             </div>
             <button
               className="profile-stat"
@@ -282,7 +291,7 @@ export default function ProfilePage() {
               onClick={() => router.push(`/seguidores/${encodeURIComponent(name)}`)}
             >
               <b>{stats.followers}</b>
-              <small>Seguidores</small>
+              <small>{t('common.followers')}</small>
             </button>
             <button
               className="profile-stat"
@@ -290,7 +299,7 @@ export default function ProfilePage() {
               onClick={() => router.push(`/seguidores/${encodeURIComponent(name)}?tab=following`)}
             >
               <b>{stats.following}</b>
-              <small>Siguiendo</small>
+              <small>{t('common.following')}</small>
             </button>
           </div>
 
@@ -299,7 +308,7 @@ export default function ProfilePage() {
             type="button"
             onClick={() => router.push(`/seguidores/${encodeURIComponent(name)}`)}
           >
-            Ver seguidores
+            {t('account.viewFollowers')}
           </button>
         </section>
 
@@ -307,23 +316,23 @@ export default function ProfilePage() {
           <button className="settings-row" type="button" onClick={() => router.push('/mis-relatos')}>
             <Icon name="book" />
             <span>
-              <b>Mis relatos</b>
-              <small>Publicaciones, borradores y guardados</small>
+              <b>{t('nav.myStories')}</b>
+              <small>{t('account.rows.myStoriesCopy')}</small>
             </span>
             <Icon name="chevron" />
           </button>
           <button className="settings-row" type="button" onClick={() => router.push('/mi-diario')}>
             <Icon name="pulse" />
             <span>
-              <b>Mi diario</b>
-              <small>Notas, emociones y actividades privadas</small>
+              <b>{t('spaceNav.diary')}</b>
+              <small>{t('account.rows.diaryCopy')}</small>
             </span>
             <Icon name="chevron" />
           </button>
           <button className="settings-row" type="button" onClick={() => router.push('/mi-arbol')}>
             <Icon name="bonsai" />
             <span>
-              <b>Mi árbol</b>
+              <b>{t('spaceNav.tree')}</b>
               <small>{treeCopy}</small>
             </span>
             <Icon name="chevron" />
@@ -331,24 +340,24 @@ export default function ProfilePage() {
           <button className="settings-row" type="button" onClick={() => router.push('/mis-capsulas')}>
             <Icon name="clock" />
             <span>
-              <b>Mis cápsulas</b>
-              <small>Mensajes privados para tu yo futuro</small>
+              <b>{t('account.rows.capsules')}</b>
+              <small>{t('account.rows.capsulesCopy')}</small>
             </span>
             <Icon name="chevron" />
           </button>
           <button className="settings-row" type="button" onClick={() => router.push('/cuenta/configuracion')}>
             <Icon name="settings" />
             <span>
-              <b>Privacidad y configuración</b>
-              <small>Cuenta, seudónimo y notificaciones</small>
+              <b>{t('settings.title')}</b>
+              <small>{t('account.rows.settingsCopy')}</small>
             </span>
             <Icon name="chevron" />
           </button>
           <button className="settings-row" type="button" onClick={() => router.push('/ayuda')}>
             <Icon name="shield" />
             <span>
-              <b>Ayuda y seguridad</b>
-              <small>Reportes y recursos de apoyo</small>
+              <b>{t('settings.help')}</b>
+              <small>{t('account.rows.helpCopy')}</small>
             </span>
             <Icon name="chevron" />
           </button>
@@ -356,8 +365,8 @@ export default function ProfilePage() {
             <button className="settings-row" type="button" onClick={() => router.push('/admin')}>
               <Icon name="shield" />
               <span>
-                <b>Panel de superadministración</b>
-                <small>Cuentas, catálogo, archivos y soporte</small>
+                <b>{t('account.superadminPanel')}</b>
+                <small>{t('account.rows.adminCopy')}</small>
               </span>
               <Icon name="chevron" />
             </button>
@@ -366,8 +375,8 @@ export default function ProfilePage() {
             <button className="settings-row" type="button" onClick={() => router.push('/moderacion')}>
               <Icon name="flag" />
               <span>
-                <b>Panel de moderación</b>
-                <small>Reportes, apelaciones e historial</small>
+                <b>{t('account.moderationPanel')}</b>
+                <small>{t('account.rows.moderationCopy')}</small>
               </span>
               <Icon name="chevron" />
             </button>
@@ -376,7 +385,7 @@ export default function ProfilePage() {
 
         {error ? (
           <div className="auth-error" role="alert">
-            {error}
+            {t(error)}
           </div>
         ) : null}
       </section>

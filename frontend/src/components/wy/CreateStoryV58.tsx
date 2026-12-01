@@ -23,6 +23,7 @@ import {
   type MyStoryListItem,
 } from '@/lib/stories';
 import { LANGUAGES } from '@/lib/locales';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 /**
  * Pantalla «Comparte tu relato» con el mismo marcado final que la entrega v58
@@ -39,31 +40,34 @@ type Mode = 'classic' | 'card' | 'audio';
 type Accompaniment = '' | 'share' | 'experiences' | 'suggestions';
 type CardStyle = 'violet' | 'hope' | 'calm' | 'dawn' | 'night' | 'minimal';
 
-// SHARE_CARD_TEMPLATES de v58.
+// SHARE_CARD_TEMPLATES de v58. `label` es la clave de traducción; el id es lo
+// que se guarda en `visualCardTheme`.
 const CARD_STYLES: Record<CardStyle, { label: string; from: string; to: string; ink: string; soft: string }> = {
-  violet: { label: 'Violeta', from: '#6246F5', to: '#7942CC', ink: '#ffffff', soft: 'rgba(255,255,255,.17)' },
-  hope: { label: 'Esperanza', from: '#23704F', to: '#2D7D56', ink: '#ffffff', soft: 'rgba(255,255,255,.18)' },
-  calm: { label: 'Calma', from: '#146B78', to: '#187A7B', ink: '#ffffff', soft: 'rgba(255,255,255,.18)' },
-  dawn: { label: 'Amanecer', from: '#fff0de', to: '#efb2c4', ink: '#38283f', soft: 'rgba(255,255,255,.4)' },
-  night: { label: 'Noche', from: '#171f46', to: '#4d3d87', ink: '#ffffff', soft: 'rgba(255,255,255,.13)' },
-  minimal: { label: 'Minimal', from: '#ffffff', to: '#f3f0ff', ink: '#292432', soft: 'rgba(108,67,243,.1)' },
+  violet: { label: 'create.card.style.violet', from: '#6246F5', to: '#7942CC', ink: '#ffffff', soft: 'rgba(255,255,255,.17)' },
+  hope: { label: 'create.card.style.hope', from: '#23704F', to: '#2D7D56', ink: '#ffffff', soft: 'rgba(255,255,255,.18)' },
+  calm: { label: 'create.card.style.calm', from: '#146B78', to: '#187A7B', ink: '#ffffff', soft: 'rgba(255,255,255,.18)' },
+  dawn: { label: 'create.card.style.dawn', from: '#fff0de', to: '#efb2c4', ink: '#38283f', soft: 'rgba(255,255,255,.4)' },
+  night: { label: 'create.card.style.night', from: '#171f46', to: '#4d3d87', ink: '#ffffff', soft: 'rgba(255,255,255,.13)' },
+  minimal: { label: 'create.card.style.minimal', from: '#ffffff', to: '#f3f0ff', ink: '#292432', soft: 'rgba(108,67,243,.1)' },
 };
 const CARD_STYLE_ORDER: CardStyle[] = ['violet', 'hope', 'calm', 'dawn', 'night', 'minimal'];
 
 
-const ACCOMPANIMENT_CHOICES: { value: Accompaniment; title: string; hint?: string }[] = [
-  { value: 'share', title: 'Solo quiero compartirlo', hint: 'Que me lean y me acompañen, sin buscar consejos.' },
-  { value: 'experiences', title: 'Quiero conocer experiencias similares', hint: 'Leer cómo lo han vivido otras personas.' },
-  { value: 'suggestions', title: 'Me vienen bien sugerencias', hint: 'Recibir ideas y consejos con respeto.' },
-  { value: '', title: 'Sin preferencia' },
+const ACCOMPANIMENT_CHOICES: { value: Accompaniment; titleKey: string; hintKey?: string }[] = [
+  { value: 'share', titleKey: 'create.accompaniment.share.title', hintKey: 'create.accompaniment.share.hint' },
+  { value: 'experiences', titleKey: 'create.accompaniment.experiences.title', hintKey: 'create.accompaniment.experiences.hint' },
+  { value: 'suggestions', titleKey: 'create.accompaniment.suggestions.title', hintKey: 'create.accompaniment.suggestions.hint' },
+  { value: '', titleKey: 'create.accompaniment.none.title' },
 ];
 
+// El valor en español es lo que viaja al backend en `contentWarning`; la clave
+// solo cambia la etiqueta visible.
 const SENSITIVE_CHOICES = [
-  'Duelo o pérdida',
-  'Violencia o abuso',
-  'Autolesión o crisis',
-  'Contenido sexual sensible',
-  'Otro tema difícil',
+  { value: 'Duelo o pérdida', key: 'create.warning.choice.grief' },
+  { value: 'Violencia o abuso', key: 'create.warning.choice.violence' },
+  { value: 'Autolesión o crisis', key: 'create.warning.choice.selfHarm' },
+  { value: 'Contenido sexual sensible', key: 'create.warning.choice.sexual' },
+  { value: 'Otro tema difícil', key: 'create.warning.choice.other' },
 ];
 
 const UPDATE_TYPES = [
@@ -79,14 +83,36 @@ const UPDATE_KIND_VALUE: Record<string, string> = {
   'Quiero cerrar este capítulo': 'Cierre que deseo compartir',
 };
 
+// Etiquetas visibles; el valor enviado sigue siendo el texto en español.
+const UPDATE_TYPE_KEYS: Record<string, string> = {
+  'Hubo una conversación': 'create.update.conversation',
+  'Tomé una decisión o algo cambió': 'create.update.decision',
+  'Nueva reflexión': 'create.update.reflection',
+  'Quiero cerrar este capítulo': 'create.update.close',
+  'Sin clasificación': 'create.update.none',
+};
+
 const WAVE = Array.from({ length: 28 }, (_, i) => 8 + ((i * 7) % 24));
+
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
+
+function sensitiveLabel(value: string, t: Translate) {
+  const choice = SENSITIVE_CHOICES.find((item) => item.value === value);
+  return choice ? t(choice.key) : value;
+}
+
+function patternLabel(id: string, fallback: string, t: Translate) {
+  const key = `create.card.pattern.${id}`;
+  const value = t(key);
+  return value === key ? fallback : value;
+}
 
 function clock(seconds: number) {
   return `${Math.floor(seconds / 60)}:${(seconds % 60).toString().padStart(2, '0')}`;
 }
 
-function initialsOf(name: string) {
-  return name.trim().slice(0, 2).toUpperCase() || 'TÚ';
+function initialsOf(name: string, fallback: string) {
+  return name.trim().slice(0, 2).toUpperCase() || fallback;
 }
 
 function supportedMimeType(): string | null {
@@ -101,7 +127,8 @@ interface Props {
 }
 
 export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: Props) {
-  const alias = characterName || 'tu seudónimo';
+  const { t } = useI18n();
+  const alias = characterName || t('create.aliasFallback');
 
   const [mode, setMode] = useState<Mode>('classic');
 
@@ -196,7 +223,7 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
     setDetailsOpen(true);
     void getMyStory(id).then((result) => {
       if (result.status !== 'ok') {
-        setError('No encontramos el relato que quieres continuar.');
+        setError(t('create.error.continuationNotFound'));
         return;
       }
       const story = result.data;
@@ -213,6 +240,7 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
           : [{ id: story.id, title: story.title } as MyStoryListItem, ...current],
       );
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -261,19 +289,19 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
   async function toggleRecording() {
     if (recording) {
       stopRecording();
-      notify('Grabación detenida');
+      notify(t('create.toast.recordingStopped'));
       return;
     }
     const mime = supportedMimeType();
     if (!mime || !navigator.mediaDevices?.getUserMedia) {
-      notify('Tu navegador no permite grabar. Puedes subir un archivo de audio.');
+      notify(t('create.toast.recordingUnsupported'));
       return;
     }
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      notify('No pudimos acceder al micrófono. Revisa los permisos del navegador.');
+      notify(t('create.toast.micDenied'));
       return;
     }
     const recorder = new MediaRecorder(stream, { mimeType: mime });
@@ -313,7 +341,7 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
   function toggleListen() {
     const player = playerRef.current;
     if (!audioUrl || !player) {
-      notify('Graba un audio antes de escucharlo');
+      notify(t('create.toast.noAudioToPlay'));
       return;
     }
     if (playing) {
@@ -339,12 +367,18 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
     await saveAudio(file, seconds);
   }
 
-  const recordTitle = recording ? 'Grabando…' : uploading ? 'Guardando el audio…' : audioId ? 'Audio listo para revisar' : 'Toca para comenzar';
+  const recordTitle = recording
+    ? t('create.audio.recording')
+    : uploading
+      ? t('create.audio.savingAudio')
+      : audioId
+        ? t('create.audio.ready')
+        : t('create.audio.start');
   const recordTime = recording
-    ? `${clock(elapsed)} de 2:00`
+    ? t('create.audio.elapsedOf', { time: clock(elapsed) })
     : audioId
-      ? `${clock(audioDuration)} · Puedes volver a grabarlo`
-      : 'Duración máxima: 2:00 minutos';
+      ? t('create.audio.durationRerecord', { time: clock(audioDuration) })
+      : t('create.audio.maxDuration');
 
   /* ---------- Publicación ---------- */
 
@@ -353,24 +387,24 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
     const finalTitle = title.trim();
     const body = audio ? transcript.trim() : content.trim();
     if (!continuation && finalTitle.length < 3) {
-      setError('Escribe un título de al menos 3 caracteres.');
+      setError(t('create.error.titleMin'));
       return;
     }
     if (audio && !audioId) {
-      setError('Graba o sube un audio antes de publicar.');
+      setError(t('create.error.audioRequired'));
       return;
     }
     if (!audio && !body) {
-      setError('Escribe tu relato antes de publicar.');
+      setError(t('create.error.bodyRequired'));
       return;
     }
     if (continuation && !originId) {
-      setError('Elige el relato que quieres continuar.');
+      setError(t('create.error.originRequired'));
       return;
     }
     setError('');
     setSaving(true);
-    setStatus(publish ? 'Publicando tu relato…' : 'Guardando tu borrador…');
+    setStatus(publish ? t('create.status.publishing') : t('create.status.savingDraft'));
 
     if (continuation) {
       const stage = await addStoryStage(originId, {
@@ -393,7 +427,7 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
         return;
       }
       window.sessionStorage.removeItem(DRAFT_KEY);
-      setStatus('Continuación publicada.');
+      setStatus(t('create.status.continuationPublished'));
       onCreated(parent.data, true);
       return;
     }
@@ -429,19 +463,19 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
       return;
     }
     window.sessionStorage.removeItem(DRAFT_KEY);
-    setStatus(publish ? 'Relato publicado.' : 'Borrador guardado.');
+    setStatus(publish ? t('create.status.published') : t('create.status.draftSaved'));
     onCreated(result.data, publish);
   }
 
   /* ---------- Piezas compartidas ---------- */
 
   const tabs = (
-    <div className="compose-tabs compose-tabs-three card" role="tablist" aria-label="Formato del relato">
+    <div className="compose-tabs compose-tabs-three card" role="tablist" aria-label={t('create.tabsAria')}>
       {(
         [
-          ['classic', 'edit', 'Texto'],
-          ['card', 'sparkle', 'Tarjeta visual'],
-          ['audio', 'mic', 'Audio'],
+          ['classic', 'edit', 'create.tab.text'],
+          ['card', 'sparkle', 'create.tab.card'],
+          ['audio', 'mic', 'create.tab.audio'],
         ] as const
       ).map(([value, icon, label]) => (
         <button
@@ -457,7 +491,7 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
         >
           <Icon name={icon} />
           <span>
-            <b>{label}</b>
+            <b>{t(label)}</b>
           </span>
         </button>
       ))}
@@ -467,17 +501,17 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
   const badge = (
     <>
       <div className="privacy-badge">
-        <Icon name="lock" /> Publicarás como {alias}
+        <Icon name="lock" /> {t('create.publishingAs', { alias })}
       </div>
       {sensitive ? (
         <div className="sensitive-banner">
           <Icon name="shield" />
           <div>
-            <b>Aviso añadido: {sensitive}</b>
-            <small>Las personas verán una advertencia antes de abrir el relato.</small>
+            <b>{t('create.warning.added', { warning: sensitiveLabel(sensitive, t) })}</b>
+            <small>{t('create.warning.hint')}</small>
           </div>
           <button type="button" className="text-link" onClick={() => setModal('sensitive')}>
-            Cambiar
+            {t('create.change')}
           </button>
         </div>
       ) : null}
@@ -488,12 +522,13 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
   const accompanimentField = (
     <fieldset className="accompaniment-options" aria-describedby={`${prefix}AccompanimentHelp ${prefix}AccompanimentContext`}>
       <legend>
-        ¿Qué te gustaría recibir al compartir? <span className="field-optional">(opcional)</span>
+        {t('create.accompaniment.title')}{' '}
+        <span className="field-optional">{t('create.optional')}</span>
       </legend>
-      <p id={`${prefix}AccompanimentHelp`}>Dile a la comunidad qué te vendría bien. Puedes publicar sin elegir.</p>
+      <p id={`${prefix}AccompanimentHelp`}>{t('create.accompaniment.help')}</p>
       <div className="accompaniment-choices">
         {ACCOMPANIMENT_CHOICES.map((choice) => (
-          <label className="accompaniment-choice" key={choice.title}>
+          <label className="accompaniment-choice" key={choice.titleKey}>
             <input
               type="radio"
               name={`${prefix}AccompanimentChoice`}
@@ -502,14 +537,14 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
               onChange={() => setAccompaniment(choice.value)}
             />
             <span>
-              <b>{choice.title}</b>
-              {choice.hint ? <small>{choice.hint}</small> : null}
+              <b>{t(choice.titleKey)}</b>
+              {choice.hintKey ? <small>{t(choice.hintKey)}</small> : null}
             </span>
           </label>
         ))}
       </div>
       <p className="accompaniment-context" id={`${prefix}AccompanimentContext`}>
-        Tu elección se mostrará junto a los comentarios para orientar las respuestas.
+        {t('create.accompaniment.context')}
       </p>
     </fieldset>
   );
@@ -518,10 +553,11 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
     <div className="metadata-fields">
       <div>
         <label htmlFor={`${prefix}Category`}>
-          Tema <span className="field-optional">(opcional)</span>
+          {t('create.topic')}{' '}
+          <span className="field-optional">{t('create.optional')}</span>
         </label>
         <select id={`${prefix}Category`} value={category} onChange={(event) => setCategory(event.target.value)}>
-          <option value="">Sin elegir tema</option>
+          <option value="">{t('create.topicNone')}</option>
           {V58_TOPIC_NAMES.map((name) => (
             <option key={name} value={name}>
               {name}
@@ -531,10 +567,11 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
       </div>
       <div>
         <label htmlFor={`${prefix}Emotion`}>
-          Emoción o estado <span className="field-optional">(opcional)</span>
+          {t('create.emotion')}{' '}
+          <span className="field-optional">{t('create.optional')}</span>
         </label>
         <select id={`${prefix}Emotion`} value={emotion} onChange={(event) => setEmotion(event.target.value)}>
-          <option value="">Sin elegir emoción</option>
+          <option value="">{t('create.emotionNone')}</option>
           {V58_EMOTIONS.map((name) => (
             <option key={name} value={name}>
               {name}
@@ -547,7 +584,7 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
 
   const originOptions =
     ownStories.length === 0 ? (
-      <option value="">No tienes relatos publicados</option>
+      <option value="">{t('create.origin.none')}</option>
     ) : (
       ownStories.map((story) => (
         <option key={story.id} value={story.id}>
@@ -558,38 +595,38 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
 
   const draftAction = (
     <div className="compose-draft-action">
-      <span>Puedes continuar más tarde.</span>
+      <span>{t('create.draft.continueLater')}</span>
       <button type="button" className="ghost" onClick={() => void submit(false)} disabled={continuation}>
-        Guardar borrador
+        {t('create.draft.save')}
       </button>
     </div>
   );
 
   const languageField = (
     <div className="story-language-field">
-      <label htmlFor="storyLanguage">Idioma del relato</label>
+      <label htmlFor="storyLanguage">{t('create.language.label')}</label>
       <select id="storyLanguage" value={language} onChange={(event) => setLanguage(event.target.value)}>
-        <option value="">Detectar al publicar</option>
+        <option value="">{t('create.language.auto')}</option>
         {LANGUAGES.map((item) => (
           <option key={item.code} value={item.code}>
             {item.label}
           </option>
         ))}
       </select>
-      <small>Puedes indicar el idioma si la sugerencia no es correcta.</small>
+      <small>{t('create.language.hint')}</small>
     </div>
   );
 
   // updateMetadataSummary() de v58: «Tema · Emoción · Continuación».
   const detailsSummary =
-    [category, emotion, continuation ? 'Continuación' : ''].filter(Boolean).join(' · ') ||
-    'Tema, emoción, continuación y más';
+    [category, emotion, continuation ? t('create.continuation') : ''].filter(Boolean).join(' · ') ||
+    t('create.detailsSummaryEmpty');
 
   const summary = (
     <summary>
       <span>
         <b>
-          Detalles del relato <small>(opcional)</small>
+          {t('create.details')} <small>{t('create.optional')}</small>
         </b>
         <span data-compose-details-summary="">{detailsSummary}</span>
       </span>
@@ -613,7 +650,7 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
       ? (() => {
           const ink = readableInk(customFrom, customTo);
           return {
-            label: 'Personalizado',
+            label: 'create.card.custom',
             from: customFrom,
             to: customTo,
             ink,
@@ -622,9 +659,9 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
         })()
       : CARD_STYLES[cardStyle];
   const cardPatternImage = patternImage(cardPattern, style.ink);
-  const cardSource = content.trim() || 'El inicio de tu relato aparecerá aquí.';
+  const cardSource = content.trim() || t('create.card.excerptPlaceholder');
   const cardExcerpt = cardSource.length > 260 ? `${cardSource.slice(0, 257).trim()}…` : cardSource;
-  const cardTitle = title.trim() || 'Tu título aparecerá aquí';
+  const cardTitle = title.trim() || t('create.card.titlePlaceholder');
 
   /* ---------- Render ---------- */
 
@@ -632,17 +669,15 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
     <section className="screen">
       <div className="screen-heading">
         <div>
-          <h1>Comparte tu relato</h1>
+          <h1>{t('create.title')}</h1>
           <p>
-            {audio
-              ? 'Una alegría, una experiencia o algo de tu día, con tu voz.'
-              : 'Tus alegrías, tus días difíciles y lo cotidiano tienen un lugar aquí.'}
+            {audio ? t('create.subtitleAudio') : t('create.subtitleText')}
           </p>
         </div>
         {audio ? (
           <button className="guide-btn" type="button" onClick={() => setModal('guide')}>
             <Icon name="help" />
-            <span>Guía</span>
+            <span>{t('create.guide')}</span>
           </button>
         ) : null}
       </div>
@@ -659,33 +694,34 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
           }}
         >
           {badge}
-          <label htmlFor="storyTitle">Título</label>
+          <label htmlFor="storyTitle">{t('create.titleLabel')}</label>
           <input
             id="storyTitle"
             maxLength={TITLE_MAX}
-            placeholder="Ponle un título a lo que quieres contar"
+            placeholder={t('create.titlePlaceholder')}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
           />
-          <label htmlFor="storyBody">Tu relato</label>
+          <label htmlFor="storyBody">{t('create.bodyLabel')}</label>
           <textarea
             id="storyBody"
             maxLength={CONTENT_MAX}
-            placeholder="Cuenta algo que quieras compartir: una alegría, una experiencia o un momento de tu día…"
+            placeholder={t('create.bodyPlaceholder')}
             value={content}
             onChange={(event) => setContent(event.target.value)}
           />
           <div className="char-count">
-            <span id="charCount">{content.length}</span>/5000 caracteres
+            <span id="charCount">{content.length}</span>
+            {t('create.charSuffix')}
           </div>
           <p className="draft-status" role="status">
-            Tu borrador se guarda mientras escribes.
+            {t('create.draft.autosave')}
           </p>
 
           {mode === 'card' ? (
-            <section className="compose-card-appearance" aria-label="Diseño y vista previa de tu tarjeta">
+            <section className="compose-card-appearance" aria-label={t('create.card.appearanceAria')}>
               <div className="feed-compose-preview">
-                <span>Vista previa de tu tarjeta</span>
+                <span>{t('create.card.preview')}</span>
                 <div data-compose-card-preview="">
                   <div
                     className={`feed-visual-card compose-card-preview${cardPatternImage ? ' has-pattern' : ''}`}
@@ -699,7 +735,7 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
                       } as CSSProperties
                     }
                     role="group"
-                    aria-label={`Vista previa de relato ${cardTitle}`}
+                    aria-label={t('create.card.previewAria', { title: cardTitle })}
                   >
                     <div className="feed-card-top">
                       <div className="feed-card-brand">
@@ -713,15 +749,15 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
                       <p>{cardExcerpt}</p>
                     </div>
                     <div className="feed-card-author">
-                      <span>{initialsOf(characterName)}</span>
+                      <span>{initialsOf(characterName, t('create.youInitials'))}</span>
                       <b>{alias}</b>
-                      <em>Vista previa</em>
+                      <em>{t('create.preview')}</em>
                     </div>
                   </div>
                 </div>
               </div>
               <details className="compose-card-styles">
-                <summary>Cambiar estilo de la tarjeta</summary>
+                <summary>{t('create.card.changeStyle')}</summary>
                 <div className="feed-style-picker">
                   {CARD_STYLE_ORDER.map((id) => (
                     <button
@@ -732,7 +768,7 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
                       onClick={() => setCardStyle(id)}
                     >
                       <i style={{ '--swatch-a': CARD_STYLES[id].from, '--swatch-b': CARD_STYLES[id].to } as CSSProperties} />
-                      <span>{CARD_STYLES[id].label}</span>
+                      <span>{t(CARD_STYLES[id].label)}</span>
                     </button>
                   ))}
                   <button
@@ -742,7 +778,7 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
                     onClick={() => setCardStyle('custom')}
                   >
                     <i style={{ '--swatch-a': customFrom, '--swatch-b': customTo } as CSSProperties} />
-                    <span>Personalizado</span>
+                    <span>{t('create.card.custom')}</span>
                   </button>
                 </div>
                 {cardStyle === 'custom' ? (
@@ -752,23 +788,23 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
                         type="color"
                         value={customFrom}
                         onChange={(event) => setCustomFrom(event.target.value)}
-                        aria-label="Color inicial del degradado"
+                        aria-label={t('create.card.colorFromAria')}
                       />
-                      <span>Color inicial</span>
+                      <span>{t('create.card.colorFrom')}</span>
                     </label>
                     <label>
                       <input
                         type="color"
                         value={customTo}
                         onChange={(event) => setCustomTo(event.target.value)}
-                        aria-label="Color final del degradado"
+                        aria-label={t('create.card.colorToAria')}
                       />
-                      <span>Color final</span>
+                      <span>{t('create.card.colorTo')}</span>
                     </label>
                   </div>
                 ) : null}
-                <p className="compose-card-section-title">Patrón</p>
-                <div className="compose-card-patterns" role="group" aria-label="Patrón de la tarjeta">
+                <p className="compose-card-section-title">{t('create.card.pattern')}</p>
+                <div className="compose-card-patterns" role="group" aria-label={t('create.card.patternAria')}>
                   {VISUAL_CARD_PATTERNS.map((item) => (
                     <button
                       key={item.id}
@@ -784,13 +820,13 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
                             .join(', '),
                         }}
                       />
-                      <span>{item.label}</span>
+                      <span>{patternLabel(item.id, item.label, t)}</span>
                     </button>
                   ))}
                 </div>
               </details>
               <p className="compose-excerpt-note">
-                Si tu relato es largo, la tarjeta muestra un extracto. El texto completo seguirá disponible en tu publicación.
+                {t('create.card.excerptNote')}
               </p>
             </section>
           ) : null}
@@ -807,59 +843,59 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
               {metadataFields}
               <div className="editor-grid">
                 <div>
-                  <label htmlFor="storyKind">Tipo de publicación</label>
+                  <label htmlFor="storyKind">{t('create.kind.label')}</label>
                   <select
                     id="storyKind"
                     value={kind}
                     onChange={(event) => setKind(event.target.value === 'continuation' ? 'continuation' : 'new')}
                   >
-                    <option value="new">Relato nuevo</option>
-                    <option value="continuation">Continuación de un relato</option>
+                    <option value="new">{t('create.kind.new')}</option>
+                    <option value="continuation">{t('create.kind.continuation')}</option>
                   </select>
                 </div>
                 <div className={`update-fields${continuation ? ' show' : ''}`} id="updateFields">
                   <div>
-                    <label htmlFor="originStory">Relato que continúa</label>
+                    <label htmlFor="originStory">{t('create.origin.label')}</label>
                     <select id="originStory" value={originId} onChange={(event) => setOriginId(event.target.value)}>
                       {originOptions}
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="updateType">Qué ocurrió</label>
+                    <label htmlFor="updateType">{t('create.updateType.label')}</label>
                     <select id="updateType" value={updateType} onChange={(event) => setUpdateType(event.target.value)}>
                       {UPDATE_TYPES.map((item) => (
-                        <option key={item}>{item}</option>
+                        <option key={item} value={item}>{t(UPDATE_TYPE_KEYS[item] ?? item)}</option>
                       ))}
                     </select>
                   </div>
                 </div>
               </div>
-              <label>Música opcional</label>
+              <label>{t('create.music.optional')}</label>
               <button
                 type="button"
                 className="secondary"
                 onClick={() =>
                   setSheet({
-                    title: 'Vincular una canción',
+                    title: t('create.music.link'),
                     rows: [
-                      { label: 'Buscar en Spotify', icon: 'music', onClick: () => setModal('music') },
-                      { label: 'Pegar enlace de canción', icon: 'share', onClick: () => setModal('music') },
+                      { label: t('create.music.searchSpotify'), icon: 'music', onClick: () => setModal('music') },
+                      { label: t('create.music.pasteLink'), icon: 'share', onClick: () => setModal('music') },
                     ],
                   })
                 }
               >
-                <Icon name="music" /> Vincular una canción
+                <Icon name="music" /> {t('create.music.link')}
               </button>
               <div className="publish-safety-row">
                 <button className="secondary" type="button" onClick={() => setModal('sensitive')}>
-                  <Icon name="shield" /> Añadir aviso de contenido
+                  <Icon name="shield" /> {t('create.warning.add')}
                 </button>
-                <small>Úsalo si mencionas violencia, duelo, autolesión u otro tema difícil.</small>
+                <small>{t('create.warning.addHint')}</small>
               </div>
               <details className="publish-options">
-                <summary>Opciones de privacidad al compartir</summary>
+                <summary>{t('create.privacy.title')}</summary>
                 <label className="control-toggle">
-                  <span>Permitir compartir fuera de Withyouly</span>
+                  <span>{t('create.privacy.externalShare')}</span>
                   <input
                     id="allowExternalShare"
                     type="checkbox"
@@ -868,7 +904,7 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
                   />
                 </label>
                 <label className="control-toggle">
-                  <span>Permitir lectura sin iniciar sesión</span>
+                  <span>{t('create.privacy.guestRead')}</span>
                   <input
                     id="allowGuestRead"
                     type="checkbox"
@@ -884,15 +920,15 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
 
           <div className="tip compose-privacy-hint">
             <Icon name="shield" />
-            <span>Antes de publicar, revisa que no hayas incluido datos que te identifiquen.</span>
+            <span>{t('create.privacy.tip')}</span>
           </div>
           {feedback}
           <div className="editor-actions compose-publish-bar">
             <button type="button" className="secondary" onClick={() => setModal('preview')}>
-              Vista previa
+              {t('create.preview')}
             </button>
             <button type="submit" className="primary" disabled={saving}>
-              {mode === 'card' ? 'Publicar tarjeta' : 'Publicar relato'}
+              {mode === 'card' ? t('create.publish.card') : t('create.publish.story')}
             </button>
           </div>
         </form>
@@ -903,7 +939,7 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
             <button
               type="button"
               className={`record-button${recording ? ' recording' : ''}`}
-              aria-label={recording ? 'Detener grabación' : 'Iniciar grabación'}
+              aria-label={recording ? t('create.audio.stopRecording') : t('create.audio.startRecording')}
               onClick={() => void toggleRecording()}
               disabled={uploading}
             >
@@ -918,22 +954,22 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
             </div>
             <div className="audio-review-controls">
               <button type="button" className="secondary" onClick={toggleListen}>
-                <Icon name={playing ? 'pause' : 'play'} /> {playing ? 'Pausar' : 'Escuchar'}
+                <Icon name={playing ? 'pause' : 'play'} /> {playing ? t('create.audio.pause') : t('create.audio.listen')}
               </button>
               <button
                 type="button"
                 className="secondary"
-                onClick={() => clearAudio('Audio anterior descartado. Puedes grabar de nuevo')}
+                onClick={() => clearAudio(t('create.toast.audioDiscarded'))}
               >
-                <Icon name="mic" /> Volver a grabar
+                <Icon name="mic" /> {t('create.audio.rerecord')}
               </button>
-              <button type="button" className="ghost danger-button" onClick={() => clearAudio('Grabación eliminada')}>
-                <Icon name="trash" /> Eliminar
+              <button type="button" className="ghost danger-button" onClick={() => clearAudio(t('create.toast.audioDeleted'))}>
+                <Icon name="trash" /> {t('create.audio.delete')}
               </button>
             </div>
-            <p className="audio-record-note">Puedes grabar con tu micrófono o subir un archivo de audio.</p>
+            <p className="audio-record-note">{t('create.audio.note')}</p>
             <button type="button" className="text-link" onClick={() => fileRef.current?.click()} disabled={uploading}>
-              Subir un archivo de audio
+              {t('create.audio.upload')}
             </button>
             <input
               ref={fileRef}
@@ -950,21 +986,21 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
           <div className="audio-warning">
             <Icon name="shield" />
             <div>
-              <b>Tu voz puede permitir que otras personas te reconozcan</b>
-              <p>No menciones nombres, direcciones, centros de estudio, trabajos ni otros datos identificables.</p>
+              <b>{t('create.audio.voiceWarningTitle')}</b>
+              <p>{t('create.audio.voiceWarningCopy')}</p>
             </div>
           </div>
-          <label htmlFor="audioTitle">Título del relato</label>
+          <label htmlFor="audioTitle">{t('create.audio.titleLabel')}</label>
           <input
             id="audioTitle"
             maxLength={TITLE_MAX}
-            placeholder="Ponle un título a lo que quieres contar"
-            aria-label="Título del relato"
+            placeholder={t('create.titlePlaceholder')}
+            aria-label={t('create.audio.titleLabel')}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
           />
           <p className="draft-status" role="status">
-            Tu borrador se guarda mientras escribes.
+            {t('create.draft.autosave')}
           </p>
           {accompanimentField}
           <details
@@ -975,25 +1011,25 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
             {summary}
             <div className="compose-details-body">
               {metadataFields}
-              <label htmlFor="audioKind">Tipo de publicación</label>
+              <label htmlFor="audioKind">{t('create.kind.label')}</label>
               <select
                 id="audioKind"
                 value={kind}
                 onChange={(event) => setKind(event.target.value === 'continuation' ? 'continuation' : 'new')}
               >
-                <option value="new">Relato nuevo</option>
-                <option value="continuation">Continuación de un relato</option>
+                <option value="new">{t('create.kind.new')}</option>
+                <option value="continuation">{t('create.kind.continuation')}</option>
               </select>
               <div className="audio-origin-field" hidden={!continuation}>
-                <label htmlFor="audioOrigin">Relato que continúa</label>
+                <label htmlFor="audioOrigin">{t('create.origin.label')}</label>
                 <select id="audioOrigin" value={originId} onChange={(event) => setOriginId(event.target.value)}>
                   {originOptions}
                 </select>
               </div>
               <label className="transcript-choice">
                 <span>
-                  <b>Mostrar transcripción</b>
-                  <small>Opcional. Puedes escribirla o corregirla antes de publicar.</small>
+                  <b>{t('create.audio.transcriptToggle')}</b>
+                  <small>{t('create.audio.transcriptHint')}</small>
                 </span>
                 <input
                   type="checkbox"
@@ -1005,16 +1041,16 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
               <textarea
                 id="audioTranscript"
                 maxLength={CONTENT_MAX}
-                placeholder="Transcripción opcional del relato…"
+                placeholder={t('create.audio.transcriptPlaceholder')}
                 value={transcript}
                 hidden={!showTranscript}
                 onChange={(event) => setTranscript(event.target.value)}
               />
               <div className="publish-safety-row">
                 <button className="secondary" type="button" onClick={() => setModal('sensitive')}>
-                  <Icon name="shield" /> Añadir aviso de contenido
+                  <Icon name="shield" /> {t('create.warning.add')}
                 </button>
-                <small>Opcional para temas difíciles.</small>
+                <small>{t('create.warning.addHintShort')}</small>
               </div>
               {draftAction}
             </div>
@@ -1023,10 +1059,10 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
           {feedback}
           <div className="editor-actions compose-publish-bar">
             <button type="button" className="secondary" onClick={() => setModal('preview')}>
-              Vista previa
+              {t('create.preview')}
             </button>
             <button type="button" className="primary" onClick={() => void submit(true)} disabled={saving}>
-              Publicar audio
+              {t('create.publish.audio')}
             </button>
           </div>
         </section>
@@ -1040,26 +1076,26 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
             <div className="modal" role="dialog" aria-modal="true">
               <div className="modal-head">
                 <div>
-                  <h2>Aviso de contenido</h2>
-                  <p>Ayuda a que cada persona decida si está preparada para leer o escuchar.</p>
+                  <h2>{t('create.warning.title')}</h2>
+                  <p>{t('create.warning.copy')}</p>
                 </div>
-                <button className="close" type="button" onClick={() => setModal(null)} aria-label="Cerrar">
+                <button className="close" type="button" onClick={() => setModal(null)} aria-label={t('common.close')}>
                   <Icon name="x" />
                 </button>
               </div>
               <div className="sensitive-options">
                 {SENSITIVE_CHOICES.map((choice) => (
                   <button
-                    key={choice}
+                    key={choice.value}
                     type="button"
                     onClick={() => {
-                      setSensitive(choice);
+                      setSensitive(choice.value);
                       setModal(null);
-                      notify('Aviso de contenido añadido');
+                      notify(t('create.toast.warningAdded'));
                     }}
                   >
                     <Icon name="shield" />
-                    <span>{choice}</span>
+                    <span>{t(choice.key)}</span>
                     <Icon name="chevron" />
                   </button>
                 ))}
@@ -1070,10 +1106,10 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
                 onClick={() => {
                   setSensitive('');
                   setModal(null);
-                  notify('Publicación sin aviso adicional');
+                  notify(t('create.toast.warningRemoved'));
                 }}
               >
-                Continuar sin aviso
+                {t('create.warning.skip')}
               </button>
             </div>
           ) : null}
@@ -1082,10 +1118,10 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
             <div className="modal" role="dialog" aria-modal="true">
               <div className="modal-head">
                 <div>
-                  <h2>Vincular una canción</h2>
-                  <p>La música acompaña el texto; nunca reemplaza el relato.</p>
+                  <h2>{t('create.music.link')}</h2>
+                  <p>{t('create.music.copy')}</p>
                 </div>
-                <button className="close" type="button" onClick={() => setModal(null)} aria-label="Cerrar">
+                <button className="close" type="button" onClick={() => setModal(null)} aria-label={t('common.close')}>
                   <Icon name="x" />
                 </button>
               </div>
@@ -1093,8 +1129,8 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
                 <Icon name="search" />
                 <input
                   value={musicQuery}
-                  placeholder="Canción — Artista o enlace"
-                  aria-label="Buscar canción"
+                  placeholder={t('create.music.placeholder')}
+                  aria-label={t('create.music.searchAria')}
                   maxLength={120}
                   onChange={(event) => setMusicQuery(event.target.value)}
                 />
@@ -1107,7 +1143,7 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
                     onClick={() => {
                       setMusic(musicQuery.trim());
                       setModal(null);
-                      notify('Canción vinculada al relato');
+                      notify(t('create.music.toastLinked'));
                     }}
                   >
                     <span>
@@ -1115,7 +1151,7 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
                     </span>
                     <span>
                       <b>{musicQuery.trim()}</b>
-                      <small>Vincular esta canción</small>
+                      <small>{t('create.music.linkThis')}</small>
                     </span>
                     <span>
                       <Icon name="plus" />
@@ -1130,7 +1166,7 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
                       setMusic('');
                       setMusicQuery('');
                       setModal(null);
-                      notify('Canción quitada del relato');
+                      notify(t('create.music.toastRemoved'));
                     }}
                   >
                     <span>
@@ -1138,7 +1174,7 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
                     </span>
                     <span>
                       <b>{music}</b>
-                      <small>Canción vinculada · Quitar</small>
+                      <small>{t('create.music.linkedRemove')}</small>
                     </span>
                     <span>
                       <Icon name="x" />
@@ -1153,38 +1189,42 @@ export default function CreateStoryV58({ characterName, avatarUrl, onCreated }: 
             <div className="modal preview-modal" role="dialog" aria-modal="true">
               <div className="modal-head">
                 <div>
-                  <span className="micro-label">VISTA PREVIA</span>
-                  <h2>Así lo verá la comunidad</h2>
+                  <span className="micro-label">{t('create.previewKicker')}</span>
+                  <h2>{t('create.preview.title')}</h2>
                 </div>
-                <button className="close" type="button" onClick={() => setModal(null)} aria-label="Cerrar">
+                <button className="close" type="button" onClick={() => setModal(null)} aria-label={t('common.close')}>
                   <Icon name="x" />
                 </button>
               </div>
               <article className="preview-post">
                 <div className="comment-head">
-                  <Avatar initials={initialsOf(characterName)} avatarUrl={avatarUrl} />
+                  <Avatar initials={initialsOf(characterName, t('create.youInitials'))} avatarUrl={avatarUrl} />
                   <div>
                     <b>{alias}</b>
-                    <div className="post-time">Ahora · Seudónimo único</div>
+                    <div className="post-time">{t('create.preview.nowAlias')}</div>
                   </div>
                 </div>
-                <h3>{title.trim() || 'Tu relato sin título'}</h3>
+                <h3>{title.trim() || t('create.preview.untitled')}</h3>
                 <p>
                   {audio
                     ? audioId
-                      ? `Vista previa del audio · ${clock(audioDuration)} minutos`
-                      : 'Todavía no has grabado tu audio.'
-                    : content.trim() || 'Aquí aparecerá el texto de tu relato.'}
+                      ? t('create.preview.audio', { time: clock(audioDuration) })
+                      : t('create.preview.noAudio')
+                    : content.trim() || t('create.preview.bodyPlaceholder')}
                 </p>
                 {audio && audioUrl ? (
                   // eslint-disable-next-line jsx-a11y/media-has-caption
                   <audio controls src={audioUrl} className="post-audio" />
                 ) : null}
-                {sensitive ? <span className="status-pill review">Aviso: {sensitive}</span> : null}
+                {sensitive ? (
+                  <span className="status-pill review">
+                    {t('create.preview.warning', { warning: sensitiveLabel(sensitive, t) })}
+                  </span>
+                ) : null}
               </article>
               <div className="modal-actions">
                 <button className="secondary" type="button" onClick={() => setModal(null)}>
-                  Seguir editando
+                  {t('create.preview.keepEditing')}
                 </button>
               </div>
             </div>

@@ -51,7 +51,8 @@ export function I18nProvider({
     } catch {
       /* storage is optional */
     }
-    document.cookie = `${COOKIE_KEY}=${language}; path=/; max-age=31536000; samesite=lax`;
+    const secure = window.location.protocol === 'https:' ? '; secure' : '';
+    document.cookie = `${COOKIE_KEY}=${language}; path=/; max-age=31536000; samesite=lax${secure}`;
   }, [language]);
 
   const setLanguage = useCallback((next: Language) => {
