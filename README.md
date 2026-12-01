@@ -114,7 +114,7 @@ las variables viven en el entorno del servicio, nunca en el repositorio.
 | `npx prisma migrate deploy` | Aplicar migraciones (usa URL directa) |
 | `npm run seed` | Catálogos base (idempotente) |
 
-**Tests:** 509 tests en 53 archivos, todos en verde. El E2E actual solo cubre
+**Tests:** 510 tests en 53 archivos, todos en verde. El E2E actual solo cubre
 `GET /`; no lo ejecutes contra producción.
 
 `start:prod` ejecuta migraciones y seed en cada arranque. En producción es
@@ -161,7 +161,7 @@ se han compartido entre desarrollo y producción.
 | Autenticación | Registro, verificación por correo/código, login, refresh con rotación, sesiones por dispositivo, MFA TOTP, recuperación, cambio de correo y baja reversible |
 | Personajes | Creación, perfil público, seudónimo, intereses, avatar (WebP), privacidad básica |
 | Relatos | Crear, editar, borrar, publicar/retirar, borradores, visibilidad, etapas evolutivas, imagen y audio por etapa, categorías/emociones/etiquetas |
-| Feed y descubrimiento | Feed personalizado, seguidos, tendencias, destacados curados, personajes recomendados y exploración |
+| Feed y descubrimiento | Feed personalizado: el último relato propio reciente se fija arriba y después se muestran recomendaciones, seguidos y novedades; tendencias, destacados y personajes recomendados |
 | Social | Comentarios y respuestas, acompañamiento, seguimiento de personajes/relatos, guardados privados y notificaciones en tiempo real (SSE) |
 | Espacio personal | Mapa emocional, diario, árbol, cápsulas, actividades de cuidado y pulso comunitario |
 | Moderación | Reportes, cola de moderación, acciones sobre contenido, apelaciones, soporte y auditoría |

@@ -16,7 +16,7 @@ Producto desplegado y operativo en producción:
 - Frontend: Next.js 16 (App Router) + React 19.
 - Medios: almacenamiento local en la VM (`STORAGE_DRIVER=local`); S3/R2 + CDN
   sigue pendiente.
-- Tests: **509 tests backend en 53 archivos, en verde**. El E2E actual solo
+- Tests: **510 tests backend en 53 archivos, en verde**. El E2E actual solo
   cubre `GET /`.
 - Lint: backend `oxlint` sin errores; frontend ESLint sin errores (quedan
   avisos de reglas de React 19).
@@ -84,7 +84,7 @@ El runbook completo está en [`docs/OPERATIONS.md`](docs/OPERATIONS.md). Resumen
 Es idempotente, pero para producción se recomienda migrar/sembrar en el release
 y arrancar solo `node dist/main.js`.
 
-**Despliegue realizado:** 1 de diciembre de 2026, commit `bede145`, con
+**Despliegue realizado:** 1 de diciembre de 2026, commit `cfa8bf3`, con
 migración `20261201120000_session_revoked_reason` aplicada y health 200.
 
 ## 4. Respaldos
@@ -193,8 +193,9 @@ Recomendado antes de abrir al público:
 
 | Prueba | Resultado |
 |---|---|
-| Backend build + tests | 509/509 en 53 archivos |
+| Backend build + tests | 510/510 en 53 archivos |
 | Frontend build + lint | 0 errores (81 warnings) |
+| Feed propio | El último relato propio reciente aparece primero con etiqueta «Reciente»; después, recomendaciones |
 | Rutas escritorio/móvil | 37 × 2, 0 incidencias, 0 desbordes |
 | Notificaciones SSE | Seguir, comentar, acompañar, etapa y respuesta en 200–260 ms sin recargar |
 | PWA / acceso directo | `/` y `/login` con cookie → `/feed`; sin cookie → `/login`; manifiesto e iconos 200 |
