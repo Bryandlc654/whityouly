@@ -20,16 +20,17 @@ import { followStory, listSupportedStoryIds, supportStory, unfollowStory, unsupp
 import { whatIFollow } from '@/lib/follows';
 import { rememberReturnTo } from '@/lib/returnTo';
 import { useI18n } from '@/components/providers/I18nProvider';
+import { localeFor } from '@/lib/i18n/format';
 
 function initialsOf(name?: string | null) {
   if (!name) return '?';
   return name.trim().slice(0, 2).toUpperCase();
 }
 
-function formatDate(value: string) {
+function formatDate(value: string, locale: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('es-ES', {
+  return new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -74,7 +75,7 @@ export default function StoryPage() {
 
   const loadStory = useCallback(async () => {
     if (!storyId) {
-      setError('No encontramos ese relato.');
+      setError('story.notFound');
       setStoryLoading(false);
       return;
     }
@@ -146,15 +147,15 @@ export default function StoryPage() {
 
   const openAccount = () => {
     setSheet({
-      title: 'Tu cuenta',
+      title: t('nav.account'),
       rows: [
-        { label: 'Ir al Feed', icon: 'home', onClick: () => router.push('/feed') },
-        { label: 'Mis relatos', icon: 'book', onClick: () => router.push('/mis-relatos') },
-        { label: 'Editar perfil', icon: 'edit', onClick: () => router.push('/perfil/editar') },
-        { label: 'Mis reportes', icon: 'flag', onClick: () => router.push('/mis-reportes') },
-        { label: 'Ayuda y soporte', icon: 'mail', onClick: () => router.push('/soporte') },
-        { label: 'Configuración de la cuenta', icon: 'settings', onClick: () => router.push('/cuenta/configuracion') },
-        { label: 'Cerrar sesión', icon: 'user', danger: true, onClick: () => void logout() },
+        { label: t('accountMenu.goToFeed'), icon: 'home', onClick: () => router.push('/feed') },
+        { label: t('nav.myStories'), icon: 'book', onClick: () => router.push('/mis-relatos') },
+        { label: t('accountMenu.editProfile'), icon: 'edit', onClick: () => router.push('/perfil/editar') },
+        { label: t('accountMenu.myReports'), icon: 'flag', onClick: () => router.push('/mis-reportes') },
+        { label: t('accountMenu.helpSupport'), icon: 'mail', onClick: () => router.push('/soporte') },
+        { label: t('nav.settings'), icon: 'settings', onClick: () => router.push('/cuenta/configuracion') },
+        { label: t('nav.logout'), icon: 'user', danger: true, onClick: () => void logout() },
       ],
     });
   };
@@ -192,7 +193,7 @@ export default function StoryPage() {
         router.push('/notificaciones');
         break;
       default:
-        notify('Esta sección llega con los próximos módulos.');
+        notify(t('common.comingSoon'));
     }
   };
 
@@ -201,7 +202,7 @@ export default function StoryPage() {
   const askToJoin = (reason: string) => setJoinReason(reason);
 
   const toggleSupport = async () => {
-    if (guest) return askToJoin('Inicia sesión para decir «Estoy contigo»');
+    if (guest) return askToJoin(t('story.join.support'));
     if (!story || busyAction) return;
     setBusyAction(true);
     const result = supported ? await unsupportStory(story.id) : await supportStory(story.id);
@@ -215,21 +216,21 @@ export default function StoryPage() {
   };
 
   const toggleFollowStory = async () => {
-    if (guest) return askToJoin('Inicia sesión para seguir esta historia');
+    if (guest) return askToJoin(t('story.join.follow'));
     if (!story || busyAction) return;
     setBusyAction(true);
     const result = followingStory ? await unfollowStory(story.id) : await followStory(story.id);
     setBusyAction(false);
     if (result.status === 'ok') {
       setFollowingStory(result.data.following);
-      notify(result.data.following ? 'Te avisaremos cuando continúe.' : 'Ya no sigues esta historia.');
+      notify(result.data.following ? t('story.toast.followed') : t('story.toast.unfollowed'));
       return;
     }
     notify(result.message);
   };
 
   const scrollToComments = () => {
-    if (guest) return askToJoin('Inicia sesión para leer y escribir comentarios');
+    if (guest) return askToJoin(t('story.join.comments'));
     document.querySelector('.story-reader-comments')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
@@ -245,10 +246,10 @@ export default function StoryPage() {
       externalShare: story.externalShare,
       guestReadable: story.guestReadable,
       format: story.updates[0]?.audioUrl
-        ? 'Audio con transcripción'
+        ? t('share.format.audio')
         : story.visualCardTheme
-          ? 'Tarjeta visual'
-          : 'Relato escrito',
+          ? t('share.format.visualCard')
+          : t('share.format.written'),
     });
   };
 
@@ -291,7 +292,7 @@ export default function StoryPage() {
               type="button"
               onClick={() => (window.history.length > 1 ? router.back() : router.push('/feed'))}
             >
-              <Icon name="chevron" /> Volver
+              <Icon name="chevron" /> {t('common.back')}
             </button>
           ) : null}
   
@@ -301,15 +302,15 @@ export default function StoryPage() {
             <JoinPrompt
               variant="card"
               returnTo={returnTo}
-              reason="Este relato solo está disponible para la comunidad"
+              reason={t('story.join.community')}
             />
           ) : null}
   
           {!storyLoading && error && !guest ? (
             <div className="auth-error" role="alert">
-              {error}
+              {t(error)}
               <button className="text-link" type="button" onClick={() => void loadStory()} style={{ marginLeft: 8 }}>
-                Reintentar
+                {t('common.retry')}
               </button>
             </div>
           ) : null}
@@ -324,11 +325,14 @@ export default function StoryPage() {
                 />
                 <div>
                   <div className="post-author">
-                    <span className="author-name">{story.author?.name ?? 'Autor desconocido'}</span>
+                    <span className="author-name">{story.author?.name ?? t('story.unknownAuthor')}</span>
                   </div>
                   <div className="post-time">
-                    {formatDate(story.createdAt)} · {story.updates.length}{' '}
-                    {story.updates.length === 1 ? 'etapa' : 'etapas'} · {languageLabel(story.language)}
+                    {formatDate(story.createdAt, localeFor(language))} ·{' '}
+                    {t(story.updates.length === 1 ? 'story.stages.one' : 'story.stages.many', {
+                      count: story.updates.length,
+                    })}{' '}
+                    · {languageLabel(story.language)}
                     {story.countryCode ? ` · ${countryLabel(story.countryCode)}` : ''}
                   </div>
                 </div>
@@ -354,12 +358,8 @@ export default function StoryPage() {
               </h1>
   
               <div className="story-page-meta">
-                <span>
-                  {supportCount} {supportCount === 1 ? 'persona está' : 'personas están'} contigo
-                </span>
-                <span>
-                  {story.commentCount} {story.commentCount === 1 ? 'comentario' : 'comentarios'}
-                </span>
+                <span>{t('post.supportCount', { count: supportCount })}</span>
+                <span>{t('post.commentCount', { count: story.commentCount })}</span>
               </div>
   
               <div className="post-actions story-page-actions">
@@ -370,11 +370,11 @@ export default function StoryPage() {
                   onClick={() => void toggleSupport()}
                 >
                   <Icon name="heart" />
-                  <span className="action-label">Estoy contigo</span>
+                  <span className="action-label">{t('post.withYou')}</span>
                 </button>
                 <button type="button" onClick={scrollToComments}>
                   <Icon name="message" />
-                  <span className="action-label">Comentar</span>
+                  <span className="action-label">{t('post.comment')}</span>
                 </button>
                 <button
                   type="button"
@@ -383,11 +383,13 @@ export default function StoryPage() {
                   onClick={() => void toggleFollowStory()}
                 >
                   <Icon name="trend" />
-                  <span className="action-label">{followingStory ? 'Siguiendo' : 'Seguir relato'}</span>
+                  <span className="action-label">
+                    {followingStory ? t('post.followingStory') : t('post.followStory')}
+                  </span>
                 </button>
                 <button type="button" onClick={openShare}>
                   <Icon name="share" />
-                  <span className="action-label">Compartir</span>
+                  <span className="action-label">{t('post.share')}</span>
                 </button>
               </div>
   
@@ -410,22 +412,22 @@ export default function StoryPage() {
       <div className="wy feed-reference guest-story">
         <header className="topbar">
           <div className="topbar-inner">
-            <button className="brand" type="button" onClick={() => router.push('/')} aria-label="Ir a Withyouly">
+            <button className="brand" type="button" onClick={() => router.push('/')} aria-label={t('story.goHomeAria')}>
               <span className="brand-crop" role="img" aria-label="Withyouly" />
             </button>
             <div className="guest-story-actions">
               <button className="ghost" type="button" onClick={() => goAuth('/login')}>
-                Iniciar sesión
+                {t('auth.login.submit')}
               </button>
               <button className="primary" type="button" onClick={() => goAuth('/register')}>
-                Crear cuenta
+                {t('auth.login.create')}
               </button>
             </div>
           </div>
         </header>
         <main className="guest-story-main" id="main">
           <p className="guest-story-note">
-            <Icon name="lock" /> Estás leyendo un relato compartido. Únete para acompañar, comentar o seguir historias.
+            <Icon name="lock" /> {t('story.guestNote')}
           </p>
           {content}
         </main>

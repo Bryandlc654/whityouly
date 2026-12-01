@@ -93,29 +93,29 @@ export default function PostCard({
               {story.author}
             </button>
             {isOwn ? (
-              statusLabel !== 'PUBLISHED' ? <span className="tag update">Borrador</span> : null
+              statusLabel !== 'PUBLISHED' ? <span className="tag update">{t('common.draft')}</span> : null
             ) : (
               <button
                 type="button"
                 aria-pressed={followingAuthor}
-                title="Ver sus nuevos relatos en Siguiendo"
+                title={t('post.followAuthorHint')}
                 onClick={onFollowAuthor}
               >
-                {followingAuthor ? 'Siguiendo' : '+ Seguir autor'}
+                {followingAuthor ? t('common.following') : t('post.followAuthor')}
               </button>
             )}
           </div>
           <div className="post-time">{story.time}</div>
         </div>
-        <button className="more-btn" type="button" onClick={onOpenMenu} aria-label="Más opciones del relato">
+        <button className="more-btn" type="button" onClick={onOpenMenu} aria-label={t('post.moreOptions')}>
           <Icon name="more" />
         </button>
       </div>
 
       <div className="post-tags">
         <span className="tag">{story.category}</span>
-        {recent ? <span className="tag update">Reciente</span> : null}
-        {story.updateKind && story.updateKind !== 'Relato' ? (
+        {recent ? <span className="tag update">{t('post.recent')}</span> : null}
+        {story.updateKind && story.updateKind !== t('post.story') ? (
           <span className="tag update">{story.updateKind}</span>
         ) : null}
         {story.translation ? (
@@ -123,7 +123,7 @@ export default function PostCard({
             {translated ? t('post.viewOriginal') : t('post.viewTranslation')}
           </button>
         ) : null}
-        {followingStory ? <span className="tag hope">Siguiendo relato</span> : null}
+        {followingStory ? <span className="tag hope">{t('post.followingStoryTag')}</span> : null}
       </div>
 
       {story.contentWarning && !warningRevealed ? (
@@ -175,7 +175,7 @@ export default function PostCard({
               </p>
               {!expanded && textOverflows && (
                 <button className="post-more" type="button" onClick={() => setExpanded(true)}>
-                  Leer relato completo
+                  {t('post.readMore')}
                 </button>
               )}
             </>
@@ -197,7 +197,7 @@ export default function PostCard({
       ) : null}
       {story.transcript ? (
         <details className="story-transcript">
-          <summary>Ver transcripción del audio</summary>
+          <summary>{t('post.transcript')}</summary>
           <p>{story.transcript}</p>
         </details>
       ) : null}
@@ -209,7 +209,7 @@ export default function PostCard({
           </button>
           <div>
             <b>{story.musicLabel ?? story.music}</b>
-            <small>Canción vinculada por el autor · Vista previa</small>
+            <small>{t('post.musicPreview')}</small>
           </div>
         </div>
       ) : null}

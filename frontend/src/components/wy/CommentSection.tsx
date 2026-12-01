@@ -16,6 +16,8 @@ import {
   type ReportReason,
   type StoryComment,
 } from '@/lib/comments';
+import { useI18n } from '@/components/providers/I18nProvider';
+import { timeAgo } from '@/lib/i18n/format';
 
 interface Props {
   storyId: string;
@@ -24,26 +26,13 @@ interface Props {
   commentsPaused?: boolean;
 }
 
-function relativeTime(value: string): string {
-  const time = new Date(value).getTime();
-  if (Number.isNaN(time)) return '';
-  const diff = Date.now() - time;
-  const minutes = Math.round(diff / 60_000);
-  if (minutes < 1) return 'Ahora mismo';
-  if (minutes < 60) return `Hace ${minutes} min`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `Hace ${hours} h`;
-  const days = Math.round(hours / 24);
-  if (days < 30) return `Hace ${days} d`;
-  return new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' }).format(new Date(time));
-}
-
 export default function CommentSection({
   storyId,
   updateId,
   onNotify,
   commentsPaused = false,
 }: Props) {
+  const { t } = useI18n();
   const [comments, setComments] = useState<StoryComment[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [commentCount, setCommentCount] = useState(0);
@@ -135,7 +124,7 @@ export default function CommentSection({
       setReplyDraft('');
       setReplyingTo(null);
       await load(true);
-      notify('Comentario publicado.');
+      notify(t('comments.toast.published'));
       return;
     }
     setError(result.message);
@@ -151,7 +140,7 @@ export default function CommentSection({
     if (result.status === 'ok') {
       setEditingId(null);
       await load(true);
-      notify('Comentario editado.');
+      notify(t('comments.toast.edited'));
       return;
     }
     setError(result.message);
@@ -165,7 +154,7 @@ export default function CommentSection({
 
     if (result.status === 'ok') {
       await load(true);
-      notify('Comentario eliminado.');
+      notify(t('comments.toast.deleted'));
       return;
     }
     setError(result.message);
@@ -179,7 +168,7 @@ export default function CommentSection({
 
     setReportFor(null);
     if (result.status === 'ok') {
-      notify('Reporte enviado a revisión.');
+      notify(t('comments.toast.reported'));
       return;
     }
     setError(result.message);
@@ -199,7 +188,7 @@ export default function CommentSection({
             : item,
         ),
       );
-      notify(result.data.helpful ? 'Marcado como «Me ayudó».' : 'Marca retirada.');
+      notify(result.data.helpful ? t('comments.helpfulMarked') : t('comments.helpfulRemoved'));
       return;
     }
     setError(result.message);
@@ -225,8 +214,8 @@ export default function CommentSection({
           <Avatar initials={comment.author.name.trim().slice(0, 2).toUpperCase()} avatarUrl={comment.author.avatarUrl} size="sm" />
           <div>
             <b>{comment.author.name}</b>
-            <span className="hint">{relativeTime(comment.createdAt)}</span>
-            {comment.isOwn ? <span className="tag update">Tú</span> : null}
+            <span className="hint">{timeAgo(t, comment.createdAt)}</span>
+            {comment.isOwn ? <span className="tag update">{t('common.you')}</span> : null}
           </div>
         </div>
 
@@ -240,15 +229,15 @@ export default function CommentSection({
             />
             <div className="modal-actions" style={{ marginTop: 6 }}>
               <button className="ghost" type="button" onClick={() => setEditingId(null)} disabled={busy}>
-                Cancelar
+                {t('common.cancel')}
               </button>
               <button className="primary sm" type="button" onClick={() => void saveEdit(comment.id)} disabled={busy || editDraft.trim().length === 0}>
-                Guardar
+                {t('common.save')}
               </button>
             </div>
           </div>
         ) : comment.deleted ? (
-          <p className="comment-deleted">Comentario eliminado</p>
+          <p className="comment-deleted">{t('comments.deleted')}</p>
         ) : (
           <p className="comment-body">{comment.content}</p>
         )}
@@ -264,7 +253,7 @@ export default function CommentSection({
                   setReportFor(null);
                 }}
               >
-                <Icon name="message" /> Responder
+                <Icon name="message" /> {t('comments.reply')}
               </button>
             ) : null}
             {comment.isOwn ? (
@@ -278,10 +267,10 @@ export default function CommentSection({
                   }}
                   disabled={busy}
                 >
-                  <Icon name="edit" /> Editar
+                  <Icon name="edit" /> {t('comments.edit')}
                 </button>
                 <button type="button" className="action-link danger" onClick={() => void remove(comment.id)} disabled={busy}>
-                  <Icon name="trash" /> Eliminar
+                  <Icon name="trash" /> {t('comments.delete')}
                 </button>
               </>
             ) : (
@@ -293,7 +282,7 @@ export default function CommentSection({
                   disabled={busy}
                   aria-pressed={comment.helpfulByMe}
                 >
-                  <Icon name={comment.helpfulByMe ? 'heart' : 'sparkle'} /> Me ayudó
+                  <Icon name={comment.helpfulByMe ? 'heart' : 'sparkle'} /> {t('comments.helpful')}
                   {comment.helpfulCount > 0 ? ` · ${comment.helpfulCount}` : ''}
                 </button>
                 <button
@@ -301,7 +290,7 @@ export default function CommentSection({
                   className="action-link danger"
                   onClick={() => setReportFor(reporting ? null : comment.id)}
                 >
-                  <Icon name="flag" /> Reportar
+                  <Icon name="flag" /> {t('comments.report')}
                 </button>
               </>
             )}
@@ -314,12 +303,12 @@ export default function CommentSection({
               className="field"
               value={replyDraft}
               maxLength={2000}
-              placeholder="Escribe tu respuesta…"
+              placeholder={t('comments.replyPlaceholder')}
               onChange={(event) => setReplyDraft(event.target.value)}
             />
             <div className="modal-actions" style={{ marginTop: 6 }}>
               <button className="ghost" type="button" onClick={() => setReplyingTo(null)} disabled={busy}>
-                Cancelar
+                {t('common.cancel')}
               </button>
               <button
                 className="primary sm"
@@ -327,7 +316,7 @@ export default function CommentSection({
                 onClick={() => void submit(replyDraft, comment.id)}
                 disabled={busy || replyDraft.trim().length === 0}
               >
-                Responder
+                {t('comments.reply')}
               </button>
             </div>
           </div>
@@ -335,11 +324,11 @@ export default function CommentSection({
 
         {reporting ? (
           <div className="report-reasons">
-            <span className="hint">¿Por qué lo reportas?</span>
+            <span className="hint">{t('comments.reportWhy')}</span>
             <div className="chip-row">
               {REPORT_REASONS.map((reason) => (
                 <button key={reason} type="button" className="chip" onClick={() => void report(comment.id, reason)} disabled={busy}>
-                  {reason.toLowerCase()}
+                  {t(`report.reason.${reason}`)}
                 </button>
               ))}
             </div>
@@ -356,10 +345,12 @@ export default function CommentSection({
   };
 
   return (
-    <section className="comments" aria-label="Comentarios">
+    <section className="comments" aria-label={t('common.comments')}>
       <div className="comments-head">
         <h3 className="comments-title">
-          {commentCount} {commentCount === 1 ? 'comentario' : 'comentarios'}
+          {commentCount === 1
+            ? t('comments.countOne', { count: commentCount })
+            : t('comments.countMany', { count: commentCount })}
         </h3>
       </div>
 
@@ -372,9 +363,8 @@ export default function CommentSection({
 
       {commentsPaused ? (
         <div className="moderation-context" role="status">
-          <Icon name="lock" /> El autor pausó los comentarios. Los que ya existen siguen
-          visibles.
-          {draft.trim() ? ' Tu borrador se conserva para cuando se reabran.' : ''}
+          <Icon name="lock" /> {t('comments.paused')}
+          {draft.trim() ? t('comments.pausedDraft') : ''}
         </div>
       ) : (
         <div className="comment-composer">
@@ -384,8 +374,8 @@ export default function CommentSection({
             maxLength={2000}
             placeholder={
               draftReady
-                ? 'Comparte una palabra de apoyo o lo que sientas.'
-                : 'Cargando tu borrador…'
+                ? t('comments.composePlaceholder')
+                : t('comments.draftLoading')
             }
             onChange={(event) => setDraft(event.target.value)}
             disabled={!draftReady}
@@ -396,26 +386,26 @@ export default function CommentSection({
             onClick={() => void submit(draft)}
             disabled={busy || !draftReady || draft.trim().length === 0}
           >
-            <Icon name="send" /> Comentar
+            <Icon name="send" /> {t('post.comment')}
           </button>
         </div>
       )}
 
-      {loading ? <p className="hint">Cargando comentarios…</p> : null}
+      {loading ? <p className="hint">{t('comments.loading')}</p> : null}
 
       <div className="comment-list">
         {topLevel.length > 0 ? topLevel.map(renderComment) : !loading && !error ? (
           <p className="hint" style={{ padding: '8px 0' }}>
             {commentsPaused
-              ? 'Todavía no hay comentarios en este relato.'
-              : 'Sé la primera persona en comentar.'}
+              ? t('comments.emptyPaused')
+              : t('comments.emptyFirst')}
           </p>
         ) : null}
       </div>
 
       {nextCursor ? (
         <button className="btn-outline" type="button" disabled={busy} onClick={() => void load(false)}>
-          Ver más comentarios
+          {t('comments.loadMore')}
         </button>
       ) : null}
     </section>

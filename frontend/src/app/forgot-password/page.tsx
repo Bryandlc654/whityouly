@@ -73,7 +73,7 @@ export default function ForgotPasswordPage() {
             id="forgotEmail"
             name="email"
             type="email"
-            placeholder="tu@correo.com"
+            placeholder={t('auth.emailPlaceholder')}
             autoComplete="email"
             required
             value={email}

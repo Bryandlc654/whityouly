@@ -5,18 +5,19 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { confirmEmailChange } from '@/lib/account';
 import AuthCard from '@/components/wy/AuthCard';
 import Icon from '@/components/wy/Icon';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 function ConfirmEmailLogic() {
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
-  const [message, setMessage] = useState('Confirmando tu nuevo correo…');
+  const [message, setMessage] = useState('');
 
   const token = useSearchParams().get('token');
   const router = useRouter();
+  const { t } = useI18n();
 
   useEffect(() => {
     if (!token) {
       setStatus('error');
-      setMessage('El enlace es inválido o no existe.');
       return;
     }
 
@@ -41,7 +42,7 @@ function ConfirmEmailLogic() {
       {status === 'loading' && (
         <>
           <span className="spin" />
-          <p className="auth-note">{message}</p>
+          <p className="auth-note">{t('emailConfirm.checking')}</p>
         </>
       )}
 
@@ -50,10 +51,10 @@ function ConfirmEmailLogic() {
           <div className="status-icon ok">
             <Icon name="check" />
           </div>
-          <h1>¡Correo actualizado!</h1>
+          <h1>{t('emailConfirm.successTitle')}</h1>
           <p className="auth-note">{message}</p>
           <button className="primary" type="button" onClick={() => router.push('/login')}>
-            Iniciar sesión
+            {t('session.expiredCta')}
           </button>
         </>
       )}
@@ -63,10 +64,10 @@ function ConfirmEmailLogic() {
           <div className="status-icon err">
             <Icon name="x" />
           </div>
-          <h1>No se pudo confirmar</h1>
-          <p className="auth-note">{message}</p>
+          <h1>{t('emailConfirm.errorTitle')}</h1>
+          <p className="auth-note">{message || t('emailConfirm.invalidLink')}</p>
           <button className="primary" type="button" onClick={() => router.push('/cuenta')}>
-            Volver a mi cuenta
+            {t('emailConfirm.backToAccount')}
           </button>
         </>
       )}
@@ -75,9 +76,11 @@ function ConfirmEmailLogic() {
 }
 
 export default function ConfirmEmailPage() {
+  const { t } = useI18n();
+
   return (
     <AuthCard>
-      <Suspense fallback={<p className="auth-note">Cargando…</p>}>
+      <Suspense fallback={<p className="auth-note">{t('common.loading')}</p>}>
         <ConfirmEmailLogic />
       </Suspense>
     </AuthCard>

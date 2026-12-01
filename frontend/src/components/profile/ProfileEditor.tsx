@@ -14,6 +14,7 @@ import {
 } from '@/lib/avatar-creator';
 import { checkNameAvailability, listInterests, type OwnerCharacter } from '@/lib/characters';
 import type { PrivacySettings } from '@/components/feed/types';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 const NAME_MIN = 3;
 const NAME_MAX = 30;
@@ -64,17 +65,19 @@ function normalizeName(value: string) {
   return value.normalize('NFKC').replace(/\s+/g, ' ').trim();
 }
 
-function validateName(value: string): string | null {
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
+
+function validateName(value: string, t: Translate): string | null {
   const name = normalizeName(value);
 
   if (name.length < NAME_MIN) {
-    return `El seudónimo debe tener al menos ${NAME_MIN} caracteres.`;
+    return t('onboarding.nameTooShort', { min: NAME_MIN });
   }
   if (name.length > NAME_MAX) {
-    return `El seudónimo no puede superar los ${NAME_MAX} caracteres.`;
+    return t('onboarding.nameTooLong', { max: NAME_MAX });
   }
   if (!NAME_PATTERN.test(name)) {
-    return 'Usa solo letras, números, espacios, guiones, puntos o guion bajo.';
+    return t('onboarding.nameInvalid');
   }
   return null;
 }
@@ -94,6 +97,7 @@ export default function ProfileEditor({
   onSubmit,
   onCancel,
 }: Props) {
+  const { t } = useI18n();
   const [name, setName] = useState(initial?.name ?? '');
   const [tagline, setTagline] = useState(initial?.tagline ?? '');
   const [bio, setBio] = useState(initial?.bio ?? '');
@@ -155,14 +159,14 @@ export default function ProfileEditor({
   useEffect(() => {
     if (mode !== 'create') return;
 
-    const invalid = validateName(name);
+    const invalid = validateName(name, t);
     if (invalid) {
       setNameStatus({ state: 'idle', message: invalid });
       return;
     }
 
     let cancelled = false;
-    setNameStatus({ state: 'checking', message: 'Comprobando disponibilidad…' });
+    setNameStatus({ state: 'checking', message: t('onboarding.nameChecking') });
 
     const timer = setTimeout(() => {
       void checkNameAvailability(name).then((result) => {
@@ -175,10 +179,10 @@ export default function ProfileEditor({
 
         setNameStatus(
           result.data.available
-            ? { state: 'available', message: 'Seudónimo disponible.' }
+            ? { state: 'available', message: t('onboarding.nameAvailable') }
             : {
                 state: 'unavailable',
-                message: result.data.reason ?? 'Ese seudónimo ya está en uso.',
+                message: result.data.reason ?? t('onboarding.nameTaken'),
               },
         );
       });
@@ -188,6 +192,7 @@ export default function ProfileEditor({
       cancelled = true;
       clearTimeout(timer);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name, mode]);
 
   const interestOptions = useMemo(() => {
@@ -281,25 +286,25 @@ export default function ProfileEditor({
     setLocalError('');
 
     if (mode === 'create') {
-      const nameError = validateName(name);
+      const nameError = validateName(name, t);
       if (nameError) {
         setLocalError(nameError);
         return;
       }
 
       if (nameStatus.state === 'checking') {
-        setLocalError('Espera a que terminemos de comprobar el seudónimo.');
+        setLocalError(t('onboarding.nameWait'));
         return;
       }
 
       if (nameStatus.state !== 'available' && nameStatus.state !== 'error') {
-        setLocalError(nameStatus.message || 'Elige un seudónimo disponible.');
+        setLocalError(nameStatus.message || t('onboarding.nameChoose'));
         return;
       }
     }
 
     if (bio.length > BIO_MAX) {
-      setLocalError(`La biografía no puede superar los ${BIO_MAX} caracteres.`);
+      setLocalError(t('profile.bioTooLong', { max: BIO_MAX }));
       return;
     }
 
@@ -339,7 +344,7 @@ export default function ProfileEditor({
           initials={initialsOf(name)}
           avatarUrl={avatarPreview}
           size="lg"
-          alt="Vista previa de tu avatar"
+          alt={t('profile.avatar.previewAlt')}
         />
         <button
           type="button"
@@ -348,7 +353,7 @@ export default function ProfileEditor({
           aria-expanded={avatarPanelOpen}
           disabled={busy}
         >
-          Cambiar avatar
+          {t('profile.avatar.change')}
         </button>
       </div>
 
@@ -362,16 +367,15 @@ export default function ProfileEditor({
             disabled={busy}
             aria-expanded={creatorOpen}
           >
-            <Icon name="sparkle" /> Crear avatar
+            <Icon name="sparkle" /> {t('profile.avatar.create')}
           </button>
           {avatarPreview ? (
             <button className="ghost" type="button" onClick={clearAvatar} disabled={busy}>
-              Quitar
+              {t('profile.avatar.remove')}
             </button>
           ) : null}
           <p className="hint" style={{ margin: '6px 0 0' }}>
-            Crea tu personaje con piel, pelo, ropa y fondo, o elige uno de los avatares de personas o
-            animales. No necesitas mostrar tu rostro.
+            {t('profile.avatar.hint')}
           </p>
         </div>
 
@@ -386,15 +390,17 @@ export default function ProfileEditor({
         />
       ) : null}
 
-      <label>Avatares de personas</label>
-      <div className="avatar-presets" role="group" aria-label="Avatares de personas">
+      <label>{t('profile.avatar.people')}</label>
+      <div className="avatar-presets" role="group" aria-label={t('profile.avatar.people')}>
         {AVATAR_PRESETS.map((url) => (
           <button
             key={url}
             type="button"
             className={`avatar-preset${selectedAvatarUrl === url ? ' active' : ''}`}
             aria-pressed={selectedAvatarUrl === url}
-            aria-label={`Elegir avatar ${url.slice('/avatars/'.length, -4)}`}
+            aria-label={t('profile.avatar.choosePreset', {
+              name: url.slice('/avatars/'.length, -4),
+            })}
             onClick={() => choosePreset(url)}
             disabled={busy}
           >
@@ -404,15 +410,15 @@ export default function ProfileEditor({
         ))}
       </div>
 
-      <label>Avatares de animales</label>
-      <div className="avatar-presets" role="group" aria-label="Avatares de animales">
+      <label>{t('profile.avatar.animals')}</label>
+      <div className="avatar-presets" role="group" aria-label={t('profile.avatar.animals')}>
         {ANIMAL_AVATARS.map((item) => (
           <button
             key={item.url}
             type="button"
             className={`avatar-preset${selectedAvatarUrl === item.url ? ' active' : ''}`}
             aria-pressed={selectedAvatarUrl === item.url}
-            aria-label={`Elegir avatar: ${item.label}`}
+            aria-label={t('profile.avatar.chooseAnimal', { name: item.label })}
             title={item.label}
             onClick={() => choosePreset(item.url)}
             disabled={busy}
@@ -425,7 +431,7 @@ export default function ProfileEditor({
       </div>
       ) : null}
 
-      <label htmlFor="profile-name">Seudónimo</label>
+      <label htmlFor="profile-name">{t('profile.name')}</label>
       <input
         id="profile-name"
         value={name}
@@ -448,29 +454,29 @@ export default function ProfileEditor({
       </p>
       ) : null}
 
-      <label htmlFor="profile-bio">Biografía</label>
+      <label htmlFor="profile-bio">{t('profile.bio')}</label>
       <textarea
         id="profile-bio"
         value={bio}
         onChange={(event) => setBio(event.target.value)}
         maxLength={BIO_MAX}
-        placeholder="Cuéntanos qué te trae por aquí, si quieres."
+        placeholder={t('profile.bioPlaceholder')}
         disabled={busy}
       />
 
-      <label>Temas que quieres ver</label>
+      <label>{t('profile.interests.title')}</label>
       {catalogError ? (
         <p className="hint" style={{ margin: '0 0 8px' }}>
           {catalogError}{' '}
           <button className="text-link" type="button" onClick={() => void loadCatalog()}>
-            Reintentar
+            {t('common.retry')}
           </button>
         </p>
       ) : null}
-      <div className="profile-interests" role="group" aria-label="Temas de interés">
+      <div className="profile-interests" role="group" aria-label={t('onboarding.step3.topicsAria')}>
         {interestOptions.length === 0 ? (
           <p className="hint" style={{ margin: 0 }}>
-            Cargando temas…
+            {t('onboarding.step3.loadingTopics')}
           </p>
         ) : (
           interestOptions.map((topic) => {
@@ -500,25 +506,25 @@ export default function ProfileEditor({
           onChange={(event) => setPrivacy((prev) => ({ ...prev, showFollowing: event.target.checked }))}
           disabled={busy}
         />
-        <span>Mostrar a otras personas los autores que sigo</span>
+        <span>{t('profile.privacy.showFollowing')}</span>
       </label>
 
       <details className="publish-options profile-more-options">
-        <summary>Más opciones de privacidad del perfil</summary>
-      <label htmlFor="profile-tagline">Descripción corta</label>
+        <summary>{t('profile.moreOptions')}</summary>
+      <label htmlFor="profile-tagline">{t('profile.tagline')}</label>
       <input
         id="profile-tagline"
         value={tagline}
         onChange={(event) => setTagline(event.target.value)}
         maxLength={TAGLINE_MAX}
-        placeholder="Una frase que te describa"
+        placeholder={t('profile.taglinePlaceholder')}
         disabled={busy}
       />
       <span className="char-count">
         {tagline.length}/{TAGLINE_MAX}
       </span>
 
-      <label>Visibilidad del perfil</label>
+      <label>{t('profile.visibility.title')}</label>
       <div className="segmented">
         <button
           type="button"
@@ -527,7 +533,7 @@ export default function ProfileEditor({
           onClick={() => setPrivacy((prev) => ({ ...prev, profileVisibility: 'PUBLIC' }))}
           disabled={busy}
         >
-          Público
+          {t('common.public')}
         </button>
         <button
           type="button"
@@ -536,22 +542,22 @@ export default function ProfileEditor({
           onClick={() => setPrivacy((prev) => ({ ...prev, profileVisibility: 'PRIVATE' }))}
           disabled={busy}
         >
-          Privado
+          {t('common.private')}
         </button>
       </div>
       <p className="hint" style={{ margin: '6px 0 0' }}>
-        Un perfil privado no aparece en búsquedas ni en enlaces públicos.
+        {t('profile.visibility.hint')}
       </p>
 
-      <label>Qué muestras en tu perfil</label>
+      <label>{t('profile.shows.title')}</label>
       <div className="settings-list">
         <label className="settings-row">
           <span>
             <Icon name="user" />
           </span>
           <span>
-            <b>Mostrar mi avatar</b>
-            <small>Si lo ocultas, solo se verá tu seudónimo.</small>
+            <b>{t('profile.shows.avatar')}</b>
+            <small>{t('profile.shows.avatarHint')}</small>
           </span>
           <span>
             <input
@@ -570,8 +576,8 @@ export default function ProfileEditor({
             <Icon name="book" />
           </span>
           <span>
-            <b>Mostrar mi biografía</b>
-            <small>Oculta tu descripción, biografía e intereses.</small>
+            <b>{t('profile.shows.bio')}</b>
+            <small>{t('profile.shows.bioHint')}</small>
           </span>
           <span>
             <input
@@ -589,11 +595,11 @@ export default function ProfileEditor({
 
       </details>
 
-      {mode === 'create' ? <p className="hint">Podrás cambiarlo después desde tu cuenta.</p> : null}
+      {mode === 'create' ? <p className="hint">{t('profile.editLater')}</p> : null}
       <div className="editor-actions">
           {onCancel ? (
             <button className="ghost" type="button" onClick={onCancel} disabled={busy}>
-              Cancelar
+              {t('common.cancel')}
             </button>
           ) : null}
           <button
@@ -606,7 +612,7 @@ export default function ProfileEditor({
                 nameStatus.state !== 'error')
             }
           >
-            {busy ? 'Guardando…' : submitLabel}
+            {busy ? t('profile.saving') : submitLabel}
           </button>
       </div>
     </form>

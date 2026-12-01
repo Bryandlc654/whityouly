@@ -15,9 +15,11 @@ import ProfileShell from '@/components/wy/ProfileShell';
 import ProfileEditor, {
   type ProfileEditorValues,
 } from '@/components/profile/ProfileEditor';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 export default function EditProfilePage() {
   const router = useRouter();
+  const { t } = useI18n();
 
   const [owner, setOwner] = useState<OwnerCharacter | null>(null);
   const [loading, setLoading] = useState(true);
@@ -56,7 +58,7 @@ export default function EditProfilePage() {
         }
 
         if (!response.ok) {
-          setError('No se pudo cargar tu perfil. Inténtalo de nuevo.');
+          setError(t('profile.error.load'));
           setLoading(false);
           return;
         }
@@ -64,7 +66,7 @@ export default function EditProfilePage() {
         const parsed = parseOwnerCharacter(await response.json());
 
         if (!parsed) {
-          setError('La respuesta del servidor no se pudo leer.');
+          setError(t('profile.error.parse'));
           setLoading(false);
           return;
         }
@@ -72,7 +74,7 @@ export default function EditProfilePage() {
         setOwner(parsed);
       } catch {
         if (active) {
-          setError('No se pudo cargar tu perfil. Inténtalo de nuevo.');
+          setError(t('profile.error.load'));
         }
       } finally {
         if (active) setLoading(false);
@@ -84,6 +86,7 @@ export default function EditProfilePage() {
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router, reloadKey]);
 
   const submit = async (values: ProfileEditorValues) => {
@@ -138,11 +141,11 @@ export default function EditProfilePage() {
     setBusy(false);
 
     if (avatarError) {
-      setError(`Tus datos se guardaron, pero el avatar no: ${avatarError}`);
+      setError(t('profile.error.avatarPartial', { error: avatarError }));
       return;
     }
 
-    setNotice('Perfil actualizado.');
+    setNotice(t('profile.updated'));
   };
 
   return (
@@ -150,12 +153,12 @@ export default function EditProfilePage() {
       <section className="screen">
         <div className="screen-heading">
           <div>
-            <h1>Editar perfil seudónimo</h1>
-            <p>Tu nombre real y correo nunca se muestran.</p>
+            <h1>{t('profile.edit.title')}</h1>
+            <p>{t('profile.edit.subtitle')}</p>
           </div>
         </div>
 
-        {loading ? <p className="muted small">Cargando tu perfil…</p> : null}
+        {loading ? <p className="muted small">{t('profile.edit.loading')}</p> : null}
 
         {!loading && error && !owner ? (
           <div className="auth-error" role="alert">
@@ -166,7 +169,7 @@ export default function EditProfilePage() {
               style={{ marginLeft: 8 }}
               onClick={() => setReloadKey((value) => value + 1)}
             >
-              Reintentar
+              {t('common.retry')}
             </button>
           </div>
         ) : null}
@@ -176,7 +179,7 @@ export default function EditProfilePage() {
             key={editorKey}
             mode="edit"
             initial={owner}
-            submitLabel="Guardar cambios"
+            submitLabel={t('common.saveChanges')}
             busy={busy}
             error={error}
             notice={notice}

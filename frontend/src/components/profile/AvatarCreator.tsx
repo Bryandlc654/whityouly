@@ -13,6 +13,7 @@ import {
   avatarConfigToUrl,
   type AvatarConfig,
 } from '@/lib/avatar-creator';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 interface Props {
   config: AvatarConfig;
@@ -41,6 +42,24 @@ function OptionGroup({ label, selected, children }: OptionGroupProps) {
   );
 }
 
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
+
+/**
+ * Etiqueta visible de una opción del creador. Las claves viven en el
+ * diccionario y el `id` sigue siendo el valor guardado en la URL del avatar.
+ */
+function optionLabel<T extends readonly { id: string; label: string }[]>(
+  t: Translate,
+  group: string,
+  options: T,
+  id: string,
+): string {
+  const fallback = options.find((item) => item.id === id)?.label ?? '';
+  const key = `avatar.option.${group}.${id}`;
+  const value = t(key);
+  return value === key ? fallback : value;
+}
+
 export default function AvatarCreator({
   config,
   busy,
@@ -49,25 +68,26 @@ export default function AvatarCreator({
   onCancel,
   onRandomize,
 }: Props) {
+  const { t } = useI18n();
   const previewUrl = avatarConfigToUrl(config);
 
   return (
-    <div className="avatar-creator" aria-label="Creador de avatar">
+    <div className="avatar-creator" aria-label={t('avatar.creatorAria')}>
       <div className="avatar-creator-preview">
         <Image
           src={previewUrl}
-          alt="Vista previa de tu avatar creado"
+          alt={t('avatar.previewAlt')}
           width={112}
           height={112}
           unoptimized
         />
-        <span className="hint">Así te verán las demás personas.</span>
+        <span className="hint">{t('avatar.previewHint')}</span>
       </div>
 
       <div className="avatar-creator-controls">
         <OptionGroup
-          label="Tono de piel"
-          selected={AVATAR_SKIN_TONES.find((item) => item.id === config.skin)?.label ?? ''}
+          label={t('avatar.group.skin')}
+          selected={optionLabel(t, 'skin', AVATAR_SKIN_TONES, config.skin)}
         >
           {AVATAR_SKIN_TONES.map((tone) => (
             <button
@@ -75,9 +95,11 @@ export default function AvatarCreator({
               type="button"
               className={`avatar-swatch${config.skin === tone.id ? ' active' : ''}`}
               style={{ background: tone.color }}
-              aria-label={`Tono de piel ${tone.label}`}
+              aria-label={t('avatar.aria.skinOption', {
+                name: optionLabel(t, 'skin', AVATAR_SKIN_TONES, tone.id),
+              })}
               aria-pressed={config.skin === tone.id}
-              title={tone.label}
+              title={optionLabel(t, 'skin', AVATAR_SKIN_TONES, tone.id)}
               onClick={() => onChange({ ...config, skin: tone.id })}
               disabled={busy}
             />
@@ -85,8 +107,8 @@ export default function AvatarCreator({
         </OptionGroup>
 
         <OptionGroup
-          label="Peinado"
-          selected={AVATAR_HAIR_STYLES.find((item) => item.id === config.hair)?.label ?? ''}
+          label={t('avatar.group.hair')}
+          selected={optionLabel(t, 'hair', AVATAR_HAIR_STYLES, config.hair)}
         >
           {AVATAR_HAIR_STYLES.map((style) => (
             <button
@@ -97,16 +119,14 @@ export default function AvatarCreator({
               onClick={() => onChange({ ...config, hair: style.id })}
               disabled={busy}
             >
-              {style.label}
+              {optionLabel(t, 'hair', AVATAR_HAIR_STYLES, style.id)}
             </button>
           ))}
         </OptionGroup>
 
         <OptionGroup
-          label="Color de pelo"
-          selected={
-            AVATAR_HAIR_COLORS.find((item) => item.id === config.hairColor)?.label ?? ''
-          }
+          label={t('avatar.group.hairColor')}
+          selected={optionLabel(t, 'hairColor', AVATAR_HAIR_COLORS, config.hairColor)}
         >
           {AVATAR_HAIR_COLORS.map((tone) => (
             <button
@@ -114,9 +134,11 @@ export default function AvatarCreator({
               type="button"
               className={`avatar-swatch${config.hairColor === tone.id ? ' active' : ''}`}
               style={{ background: tone.color }}
-              aria-label={`Pelo ${tone.label}`}
+              aria-label={t('avatar.aria.hairColorOption', {
+                name: optionLabel(t, 'hairColor', AVATAR_HAIR_COLORS, tone.id),
+              })}
               aria-pressed={config.hairColor === tone.id}
-              title={tone.label}
+              title={optionLabel(t, 'hairColor', AVATAR_HAIR_COLORS, tone.id)}
               onClick={() => onChange({ ...config, hairColor: tone.id })}
               disabled={busy}
             />
@@ -124,10 +146,8 @@ export default function AvatarCreator({
         </OptionGroup>
 
         <OptionGroup
-          label="Ropa"
-          selected={
-            AVATAR_OUTFIT_STYLES.find((item) => item.id === config.outfit)?.label ?? ''
-          }
+          label={t('avatar.group.outfit')}
+          selected={optionLabel(t, 'outfit', AVATAR_OUTFIT_STYLES, config.outfit)}
         >
           {AVATAR_OUTFIT_STYLES.map((style) => (
             <button
@@ -138,16 +158,14 @@ export default function AvatarCreator({
               onClick={() => onChange({ ...config, outfit: style.id })}
               disabled={busy}
             >
-              {style.label}
+              {optionLabel(t, 'outfit', AVATAR_OUTFIT_STYLES, style.id)}
             </button>
           ))}
         </OptionGroup>
 
         <OptionGroup
-          label="Color de ropa"
-          selected={
-            AVATAR_OUTFIT_COLORS.find((item) => item.id === config.outfitColor)?.label ?? ''
-          }
+          label={t('avatar.group.outfitColor')}
+          selected={optionLabel(t, 'outfitColor', AVATAR_OUTFIT_COLORS, config.outfitColor)}
         >
           {AVATAR_OUTFIT_COLORS.map((tone) => (
             <button
@@ -155,9 +173,11 @@ export default function AvatarCreator({
               type="button"
               className={`avatar-swatch${config.outfitColor === tone.id ? ' active' : ''}`}
               style={{ background: tone.color }}
-              aria-label={`Ropa ${tone.label}`}
+              aria-label={t('avatar.aria.outfitColorOption', {
+                name: optionLabel(t, 'outfitColor', AVATAR_OUTFIT_COLORS, tone.id),
+              })}
               aria-pressed={config.outfitColor === tone.id}
-              title={tone.label}
+              title={optionLabel(t, 'outfitColor', AVATAR_OUTFIT_COLORS, tone.id)}
               onClick={() => onChange({ ...config, outfitColor: tone.id })}
               disabled={busy}
             />
@@ -165,10 +185,8 @@ export default function AvatarCreator({
         </OptionGroup>
 
         <OptionGroup
-          label="Fondo"
-          selected={
-            AVATAR_BACKGROUNDS.find((item) => item.id === config.background)?.label ?? ''
-          }
+          label={t('avatar.group.background')}
+          selected={optionLabel(t, 'background', AVATAR_BACKGROUNDS, config.background)}
         >
           {AVATAR_BACKGROUNDS.map((background) => (
             <button
@@ -178,9 +196,11 @@ export default function AvatarCreator({
               style={{
                 background: `linear-gradient(135deg, ${background.from}, ${background.to})`,
               }}
-              aria-label={`Fondo ${background.label}`}
+              aria-label={t('avatar.aria.backgroundOption', {
+                name: optionLabel(t, 'background', AVATAR_BACKGROUNDS, background.id),
+              })}
               aria-pressed={config.background === background.id}
-              title={background.label}
+              title={optionLabel(t, 'background', AVATAR_BACKGROUNDS, background.id)}
               onClick={() => onChange({ ...config, background: background.id })}
               disabled={busy}
             />
@@ -188,10 +208,8 @@ export default function AvatarCreator({
         </OptionGroup>
 
         <OptionGroup
-          label="Accesorio"
-          selected={
-            AVATAR_ACCESSORIES.find((item) => item.id === config.accessory)?.label ?? ''
-          }
+          label={t('avatar.group.accessory')}
+          selected={optionLabel(t, 'accessory', AVATAR_ACCESSORIES, config.accessory)}
         >
           {AVATAR_ACCESSORIES.map((item) => (
             <button
@@ -202,21 +220,21 @@ export default function AvatarCreator({
               onClick={() => onChange({ ...config, accessory: item.id })}
               disabled={busy}
             >
-              {item.label}
+              {optionLabel(t, 'accessory', AVATAR_ACCESSORIES, item.id)}
             </button>
           ))}
         </OptionGroup>
 
         <div className="avatar-creator-actions">
           <button className="ghost" type="button" onClick={onRandomize} disabled={busy}>
-            <Icon name="sparkle" /> Sorpréndeme
+            <Icon name="sparkle" /> {t('avatar.randomize')}
           </button>
           <div>
             <button className="ghost" type="button" onClick={onCancel} disabled={busy}>
-              Cancelar
+              {t('common.cancel')}
             </button>
             <button className="primary" type="button" onClick={onApply} disabled={busy}>
-              Usar este avatar
+              {t('avatar.apply')}
             </button>
           </div>
         </div>

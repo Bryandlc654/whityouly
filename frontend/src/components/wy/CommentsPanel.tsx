@@ -15,17 +15,8 @@ import {
   type ReportReason,
   type StoryComment,
 } from '@/lib/comments';
-
-const REASON_LABELS: Record<ReportReason, string> = {
-  SPAM: 'Spam',
-  HARASSMENT: 'Acoso',
-  OFFENSIVE: 'Ofensivo',
-  SEXUAL: 'Contenido sexual',
-  THREATS: 'Amenazas',
-  IMPERSONATION: 'Suplantación',
-  ILLEGAL: 'Ilegal',
-  OTHER: 'Otro motivo',
-};
+import { useI18n } from '@/components/providers/I18nProvider';
+import { timeAgo } from '@/lib/i18n/format';
 
 interface Props {
   storyId: string;
@@ -44,26 +35,12 @@ const initials = (name: string) => name.trim().slice(0, 2).toUpperCase();
 /** Paneles abiertos: evita que el «atrás» de un desmontaje cierre el siguiente. */
 let openCommentPanels = 0;
 
-function relativeTime(value: string): string {
-  const time = new Date(value).getTime();
-  if (Number.isNaN(time)) return '';
-  const minutes = Math.max(0, Math.round((Date.now() - time) / 60_000));
-  const unit = (n: number, one: string, many: string) => `Hace ${n} ${n === 1 ? one : many}`;
-  if (minutes < 5) return 'Hace un momento';
-  if (minutes < 60) return unit(minutes, 'minuto', 'minutos');
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return unit(hours, 'hora', 'horas');
-  const days = Math.round(hours / 24);
-  if (days < 7) return unit(days, 'día', 'días');
-  if (days < 30) return unit(Math.round(days / 7), 'semana', 'semanas');
-  return unit(Math.round(days / 30), 'mes', 'meses');
-}
-
 /**
  * Panel lateral de comentarios con el marcado de v58 (#commentsLayer):
  * fondo, encabezado, conversación con respuestas y redacción fija abajo.
  */
 export default function CommentsPanel({ storyId, title, author, viewerName, viewerAvatarUrl, accompaniment, onClose, onNotify }: Props) {
+  const { t } = useI18n();
   const preference = accompaniment ? ACCOMPANIMENT_LABELS[accompaniment as StoryAccompaniment] : undefined;
   const [comments, setComments] = useState<StoryComment[]>([]);
   const [count, setCount] = useState(0);
@@ -190,7 +167,7 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
     setText('');
     setReplyTo(null);
     setEditingId(null);
-    notify(editingId ? 'Comentario editado.' : 'Comentario publicado.');
+    notify(editingId ? t('comments.toast.edited') : t('comments.toast.published'));
     await load();
   };
 
@@ -217,14 +194,14 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
       setError(result.message);
       return;
     }
-    notify('Comentario eliminado.');
+    notify(t('comments.toast.deleted'));
     await load();
   };
 
   const report = async (id: string, reason: ReportReason) => {
     const result = await reportComment(id, reason);
     setReportFor(null);
-    if (result.status === 'ok') notify('Reporte enviado a revisión.');
+    if (result.status === 'ok') notify(t('comments.toast.reported'));
     else setError(result.message);
   };
 
@@ -243,12 +220,12 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
         <div className="conversation-copy">
           <div className="conversation-author">
             <b>{comment.author.name}</b>
-            {comment.author.name === author ? <span>Autor</span> : null}
+            {comment.author.name === author ? <span>{t('comments.authorTag')}</span> : null}
           </div>
-          <p>{comment.deleted ? 'Comentario eliminado' : comment.content}</p>
+          <p>{comment.deleted ? t('comments.deleted') : comment.content}</p>
           {!comment.deleted ? (
             <div className="conversation-meta">
-              <span>{relativeTime(comment.createdAt)}</span>
+              <span>{timeAgo(t, comment.createdAt)}</span>
               <button
                 type="button"
                 onClick={() => {
@@ -257,7 +234,7 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
                   textRef.current?.focus();
                 }}
               >
-                Responder
+                {t('comments.reply')}
               </button>
               {comment.isOwn ? (
                 <>
@@ -270,15 +247,15 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
                       textRef.current?.focus();
                     }}
                   >
-                    Editar
+                    {t('comments.edit')}
                   </button>
                   <button type="button" onClick={() => setDeleteFor(comment.id)}>
-                    Eliminar
+                    {t('comments.delete')}
                   </button>
                 </>
               ) : (
                 <button type="button" onClick={() => setReportFor(reportFor === comment.id ? null : comment.id)}>
-                  Reportar
+                  {t('comments.report')}
                 </button>
               )}
             </div>
@@ -287,7 +264,7 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
             <div className="filter-row">
               {REPORT_REASONS.map((reason) => (
                 <button key={reason} type="button" className="filter-pill" onClick={() => void report(comment.id, reason)}>
-                  {REASON_LABELS[reason]}
+                  {t(`report.reason.${reason}`)}
                 </button>
               ))}
             </div>
@@ -307,7 +284,7 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
                   })
                 }
               >
-                {openReplies.has(comment.id) ? 'Ocultar respuestas' : `Ver respuestas (${children.length})`}
+                {openReplies.has(comment.id) ? t('comments.hideReplies') : t('comments.viewReplies', { count: children.length })}
               </button>
               <div className="conversation-replies" hidden={!openReplies.has(comment.id)}>
                 {children.map((child) => renderComment(child, true))}
@@ -319,7 +296,7 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
           <button
             type="button"
             className={`conversation-like ${comment.helpfulByMe ? 'active' : ''}`}
-            aria-label="Estoy contigo en este comentario"
+            aria-label={t('comments.helpfulAria')}
             aria-pressed={comment.helpfulByMe}
             onClick={() => void like(comment)}
           >
@@ -333,19 +310,19 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
 
   return (
     <div id="commentsLayer">
-      <button className="conversation-backdrop" type="button" aria-label="Cerrar los comentarios" onClick={onClose} />
+      <button className="conversation-backdrop" type="button" aria-label={t('comments.closeAria')} onClick={onClose} />
       <section className="conversation-panel" role="dialog" aria-modal="true" aria-labelledby="conversationTitle">
         <div className="panel-handle" aria-hidden="true" />
         <header className="conversation-heading">
           <div>
             <h2 id="conversationTitle" tabIndex={-1}>
-              Comentarios <span>{count}</span>
+              {t('common.comments')} <span>{count}</span>
             </h2>
             <p>
               {author} · {title}
             </p>
           </div>
-          <button className="icon-btn" type="button" aria-label="Cerrar comentarios" onClick={onClose}>
+          <button className="icon-btn" type="button" aria-label={t('comments.closeButtonAria')} onClick={onClose}>
             <Icon name="x" />
           </button>
         </header>
@@ -354,13 +331,13 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
             <p className="accompaniment-note">
               <Icon name="message" />
               <span>
-                <b>Cómo prefiere que le acompañen</b>
+                <b>{t('comments.accompanimentTitle')}</b>
                 {preference}
               </span>
             </p>
           ) : null}
-          {loading ? <p>Cargando comentarios…</p> : null}
-          {!loading && !error && topLevel.length === 0 ? <p>Todavía no hay comentarios. Puedes acompañar con tus palabras.</p> : null}
+          {loading ? <p>{t('comments.loading')}</p> : null}
+          {!loading && !error && topLevel.length === 0 ? <p>{t('comments.empty')}</p> : null}
           {error ? (
             <p className="auth-error" role="alert">
               {error}
@@ -369,12 +346,12 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
           {topLevel.map((comment) => renderComment(comment))}
         </div>
         <div className="comment-delete-confirm" hidden={!deleteFor}>
-          <p>¿Eliminar este comentario y sus respuestas?</p>
+          <p>{t('comments.deleteConfirm')}</p>
           <button className="ghost" type="button" onClick={() => setDeleteFor(null)}>
-            Conservar
+            {t('comments.keep')}
           </button>
           <button className="ghost danger" type="button" onClick={() => void confirmDelete()} disabled={busy}>
-            Eliminar
+            {t('comments.delete')}
           </button>
         </div>
         <form
@@ -385,11 +362,11 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
           }}
         >
           <div className="reply-context" hidden={!replyTo && !editingId}>
-            <span>{editingId ? 'Editando tu comentario' : replyTo ? `Respondiendo a ${replyTo.author.name}` : ''}</span>
+            <span>{editingId ? t('comments.editing') : replyTo ? t('comments.replyingTo', { name: replyTo.author.name }) : ''}</span>
             <button
               type="button"
               className="icon-btn"
-              aria-label="Cancelar respuesta"
+              aria-label={t('comments.cancelReplyAria')}
               onClick={() => {
                 setReplyTo(null);
                 setEditingId(null);
@@ -400,18 +377,18 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
             </button>
           </div>
           <div className="conversation-field">
-            <Avatar initials={initials(viewerName ?? 'Tú')} avatarUrl={viewerAvatarUrl} size="md" />
+            <Avatar initials={initials(viewerName ?? t('common.you'))} avatarUrl={viewerAvatarUrl} size="md" />
             <textarea
               ref={textRef}
               rows={1}
               maxLength={1200}
-              placeholder="Acompaña con tus palabras…"
-              aria-label="Escribe un comentario"
+              placeholder={t('comments.placeholder')}
+              aria-label={t('comments.writeAria')}
               value={text}
               onChange={(event) => setText(event.target.value)}
             />
             <button className="text-link" type="submit" disabled={busy}>
-              Publicar
+              {t('common.publish')}
             </button>
           </div>
         </form>

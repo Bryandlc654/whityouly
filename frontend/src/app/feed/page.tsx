@@ -28,11 +28,12 @@ import {
 import { saveStory, unsaveStory } from '@/lib/bookmarks';
 import { saveAuthorPreference } from '@/lib/contentPreferences';
 import { getFeed, pauseStoryComments, reportStory, resumeStoryComments, type FollowingStory } from '@/lib/stories';
-import { REPORT_REASONS, REPORT_REASON_LABELS, type ReportReason } from '@/lib/moderation';
+import { REPORT_REASONS, type ReportReason } from '@/lib/moderation';
 import { unreadNotificationsCount } from '@/lib/notifications';
 import type { FeedStory } from '@/components/wy/feedData';
 import { createEmotionalLog, daypartToLoggedAt, getEmotionalTodayStatus } from '@/lib/emotionalMap';
 import { useI18n } from '@/components/providers/I18nProvider';
+import { timeAgo } from '@/lib/i18n/format';
 import PageSkeleton, { SkeletonList } from '@/components/wy/PageSkeleton';
 import StoryMetaModal, { type EditableStory } from '@/components/wy/StoryMetaModal';
 
@@ -61,37 +62,36 @@ const QUICK_MOODS = [
   { key: 'cansancio', name: 'Cansancio', image: '/assets/moods/cansancio.webp', color: '#B08B68' },
 ] as const;
 
-function relativeTime(value: string): string {
-  // Mismo estilo que los relatos de ejemplo de v58: «Hace 18 minutos», «Hace 4 días».
-  const time = new Date(value).getTime();
-  if (Number.isNaN(time)) return '';
-  const unit = (n: number, one: string, many: string) => `Hace ${n} ${n === 1 ? one : many}`;
-  const minutes = Math.max(0, Math.round((Date.now() - time) / 60_000));
-  if (minutes < 1) return 'Ahora mismo';
-  if (minutes < 60) return unit(minutes, 'minuto', 'minutos');
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return unit(hours, 'hora', 'horas');
-  const days = Math.round(hours / 24);
-  if (days < 7) return unit(days, 'día', 'días');
-  const weeks = Math.round(days / 7);
-  if (days < 30) return unit(weeks, 'semana', 'semanas');
-  const months = Math.round(days / 30);
-  if (months < 12) return unit(months, 'mes', 'meses');
-  return unit(Math.round(days / 365), 'año', 'años');
-}
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
-function toEntry(story: FollowingStory, authorName: string, preferredLanguage: string): FeedEntry {
+const REPORT_REASON_KEYS: Record<ReportReason, string> = {
+  SPAM: 'feed.report.reason.spam',
+  HARASSMENT: 'feed.report.reason.harassment',
+  OFFENSIVE: 'feed.report.reason.offensive',
+  SEXUAL: 'feed.report.reason.sexual',
+  THREATS: 'feed.report.reason.threats',
+  IMPERSONATION: 'feed.report.reason.impersonation',
+  ILLEGAL: 'feed.report.reason.illegal',
+  OTHER: 'feed.report.reason.other',
+};
+
+function toEntry(
+  story: FollowingStory,
+  authorName: string,
+  preferredLanguage: string,
+  t: Translate,
+): FeedEntry {
   const isOwn = story.author.name === authorName;
   return {
     id: story.id,
     author: story.author.name,
     initials: initialsOf(story.author.name),
-    time: relativeTime(story.createdAt),
-    category: story.categories[0] ?? 'Relato',
+    time: timeAgo(t, story.createdAt),
+    category: story.categories[0] ?? t('post.story'),
     updateKind:
       story.opening?.updateKind ??
-      (story.stageCount > 1 ? `Evolución · ${story.stageCount} etapas` : 'Relato'),
-    updateDate: relativeTime(story.updatedAt),
+      (story.stageCount > 1 ? t('post.evolution', { count: story.stageCount }) : t('post.story')),
+    updateDate: timeAgo(t, story.updatedAt),
     updateText: '',
     title: story.title,
     text: story.opening?.content ?? '',
@@ -233,7 +233,7 @@ export default function FeedPage() {
     }
 
     if (feed.status !== 'ok') {
-      setFeedError('No se pudo cargar el feed.');
+      setFeedError('feed.error');
       setFeedItems(null);
       setFeedLoading(false);
       return;
@@ -309,14 +309,14 @@ export default function FeedPage() {
 
   const openAccount = () => {
     setSheet({
-      title: 'Tu cuenta',
+      title: t('nav.account'),
       rows: [
-        { label: 'Mis relatos', icon: 'book', onClick: () => router.push('/mis-relatos') },
-        { label: 'Editar perfil', icon: 'edit', onClick: () => router.push('/perfil/editar') },
-        { label: 'Mis reportes', icon: 'flag', onClick: () => router.push('/mis-reportes') },
-        { label: 'Ayuda y soporte', icon: 'mail', onClick: () => router.push('/soporte') },
-        { label: 'Configuración de la cuenta', icon: 'settings', onClick: () => router.push('/cuenta/configuracion') },
-        { label: 'Cerrar sesión', icon: 'user', danger: true, onClick: () => void logout() },
+        { label: t('nav.myStories'), icon: 'book', onClick: () => router.push('/mis-relatos') },
+        { label: t('accountMenu.editProfile'), icon: 'edit', onClick: () => router.push('/perfil/editar') },
+        { label: t('accountMenu.myReports'), icon: 'flag', onClick: () => router.push('/mis-reportes') },
+        { label: t('accountMenu.helpSupport'), icon: 'mail', onClick: () => router.push('/soporte') },
+        { label: t('nav.settings'), icon: 'settings', onClick: () => router.push('/cuenta/configuracion') },
+        { label: t('nav.logout'), icon: 'user', danger: true, onClick: () => void logout() },
       ],
     });
   };
@@ -363,7 +363,7 @@ export default function FeedPage() {
     setMoodOpen(false);
     setMoodNote('');
     setMoodRegisteredToday(true);
-    notify(`${moodName} ${moodValue}/10 guardado de forma privada`);
+    notify(t('feed.toast.moodSaved', { emotion: moodName, value: moodValue }));
   };
 
   const toggleFollowAuthor = async (authorName: string) => {
@@ -381,7 +381,9 @@ export default function FeedPage() {
       else next.add(authorName);
       return next;
     });
-    notify(isFollowing ? `Dejaste de seguir a ${authorName}.` : `Ahora sigues a ${authorName}.`);
+    notify(isFollowing
+      ? t('feed.toast.authorUnfollowed', { name: authorName })
+      : t('feed.toast.authorFollowed', { name: authorName }));
 
     // El algoritmo pondera a los autores seguidos, así que se reordena el feed
     // sin bloquear la vista: los relatos de quien acabas de seguir suben solos.
@@ -417,7 +419,7 @@ export default function FeedPage() {
       setFollowStories((prev) => new Set(prev).add(storyId));
     }
 
-    notify(active ? 'Quitaste tu apoyo.' : 'Tu apoyo fue enviado.');
+    notify(active ? t('feed.toast.supportRemoved') : t('feed.toast.supportSent'));
   };
 
   const toggleFollowStory = async (storyId: string) => {
@@ -437,8 +439,8 @@ export default function FeedPage() {
     });
     notify(
       active
-        ? 'Dejaste de seguir sus actualizaciones.'
-        : 'Seguirás las actualizaciones de este relato.',
+        ? t('feed.toast.storyUnfollowed')
+        : t('feed.toast.storyFollowed'),
     );
   };
 
@@ -457,7 +459,7 @@ export default function FeedPage() {
       else next.add(storyId);
       return next;
     });
-    notify(active ? 'Relato eliminado de guardados.' : 'Relato guardado en privado.');
+    notify(active ? t('feed.toast.unsaved') : t('feed.toast.saved'));
   };
 
   const shareFromId = (storyId: string) => {
@@ -473,10 +475,10 @@ export default function FeedPage() {
       externalShare: story.externalShare,
       guestReadable: story.guestReadable,
       format: story.opening?.audioUrl
-        ? 'Audio con transcripción'
+        ? t('share.format.audio')
         : story.visualCardTheme
-          ? 'Tarjeta visual'
-          : 'Relato escrito',
+          ? t('share.format.visualCard')
+          : t('share.format.written'),
     });
   };
   const openStoryEditor = (storyId: string) => {
@@ -526,7 +528,7 @@ export default function FeedPage() {
         : prev,
     );
     notify(
-      result.data.commentsPaused ? 'Comentarios pausados.' : 'Comentarios reabiertos.',
+      result.data.commentsPaused ? t('feed.toast.commentsPaused') : t('feed.toast.commentsResumed'),
     );
   };
 
@@ -536,58 +538,58 @@ export default function FeedPage() {
     const isOwn = Boolean(story && authorName === name);
 
     setSheet({
-      title: 'Opciones del relato',
+      title: t('post.menu.title'),
       rows: [
         ...(isOwn
           ? [
               {
-                label: 'Editar relato',
+                label: t('post.menu.edit'),
                 icon: 'edit' as const,
                 onClick: () => openStoryEditor(storyId),
               },
               {
-                label: story?.commentsPaused ? 'Reabrir comentarios' : 'Pausar comentarios',
+                label: story?.commentsPaused ? t('post.menu.resumeComments') : t('post.menu.pauseComments'),
                 icon: 'message' as const,
                 onClick: () => void toggleStoryComments(storyId),
               },
             ]
           : []),
-        { label: 'Seguir actualizaciones', icon: 'bell', onClick: () => void toggleFollowStory(storyId) },
+        { label: t('post.menu.followUpdates'), icon: 'bell', onClick: () => void toggleFollowStory(storyId) },
         {
-          label: saved.has(storyId) ? 'Quitar de guardados' : 'Guardar relato',
+          label: saved.has(storyId) ? t('post.menu.unsave') : t('post.menu.save'),
           icon: 'bookmark',
           onClick: () => void toggleSave(storyId),
         },
-        { label: 'Compartir relato', icon: 'share', onClick: () => shareFromId(storyId) },
+        { label: t('post.menu.share'), icon: 'share', onClick: () => shareFromId(storyId) },
         ...(authorName && !isOwn
           ? [
               {
-                label: 'Silenciar autor',
+                label: t('post.menu.muteAuthor'),
                 icon: 'eye' as const,
                 onClick: () => {
                   void saveAuthorPreference(authorName, 'MUTE').then(() => {
-                    notify('Silenciaste a este autor.');
+                    notify(t('feed.toast.authorMuted'));
                     void loadFeed();
                   });
                 },
               },
               {
-                label: 'Ver menos de este autor',
+                label: t('post.menu.lessAuthor'),
                 icon: 'trend' as const,
                 onClick: () => {
                   void saveAuthorPreference(authorName, 'LESS').then(() => {
-                    notify('Verás menos contenido de este autor.');
+                    notify(t('feed.toast.authorLess'));
                     void loadFeed();
                   });
                 },
               },
               {
-                label: 'Bloquear autor',
+                label: t('post.menu.blockAuthor'),
                 icon: 'lock' as const,
                 danger: true,
                 onClick: () => {
                   void saveAuthorPreference(authorName, 'BLOCK').then(() => {
-                    notify('Bloqueaste a este autor.');
+                    notify(t('feed.toast.authorBlocked'));
                     void loadFeed();
                   });
                 },
@@ -598,7 +600,7 @@ export default function FeedPage() {
           ? []
           : [
               {
-                label: 'Reportar contenido',
+                label: t('post.menu.report'),
                 icon: 'flag' as const,
                 danger: true,
                 onClick: () => openReportMenu(storyId),
@@ -610,9 +612,9 @@ export default function FeedPage() {
 
   const openReportMenu = (storyId: string) => {
     setSheet({
-      title: '¿Por qué lo reportas?',
+      title: t('feed.report.title'),
       rows: REPORT_REASONS.map((reason) => ({
-        label: REPORT_REASON_LABELS[reason],
+        label: t(REPORT_REASON_KEYS[reason]),
         icon: 'flag' as const,
         onClick: () => void submitStoryReport(storyId, reason),
       })),
@@ -622,7 +624,7 @@ export default function FeedPage() {
   const submitStoryReport = async (storyId: string, reason: ReportReason) => {
     setSheet(null);
     const result = await reportStory(storyId, reason);
-    notify(result.status === 'ok' ? 'Reporte enviado a revisión.' : result.message);
+    notify(result.status === 'ok' ? t('feed.toast.reportSent') : result.message);
   };
 
   const navigate = (route: WyRoute) => {
@@ -658,12 +660,12 @@ export default function FeedPage() {
         router.push('/explorar');
         break;
       default:
-        notify('Esta sección llega con los próximos módulos.');
+        notify(t('common.comingSoon'));
     }
   };
 
   const renderCard = (story: FollowingStory, index: number, authorName: string) => {
-    const entry = toEntry(story, authorName, language);
+    const entry = toEntry(story, authorName, language, t);
     return (
       <div
         key={story.id}
@@ -687,7 +689,7 @@ export default function FeedPage() {
           onFollowAuthor={() => void toggleFollowAuthor(entry.author)}
           onFollowStory={() => void toggleFollowStory(entry.id)}
           onOpenMenu={() => openPostMenu(entry.id)}
-          onPlay={() => notify('Reproduciendo vista previa')}
+          onPlay={() => notify(t('feed.toast.previewPlaying'))}
           onAuthor={() => router.push(`/personaje/${encodeURIComponent(entry.author)}`)}
           onComment={() =>
             setCommentsFor({ id: story.id, title: story.title, author: entry.author, accompaniment: story.accompaniment })
@@ -704,10 +706,10 @@ export default function FeedPage() {
               externalShare: entry.externalShare,
               guestReadable: entry.guestReadable,
               format: entry.audioUrl
-                ? 'Audio con transcripción'
+                ? t('share.format.audio')
                 : entry.visualCardTheme
-                  ? 'Tarjeta visual'
-                  : 'Relato escrito',
+                  ? t('share.format.visualCard')
+                  : t('share.format.written'),
             })
           }
         />
@@ -779,7 +781,7 @@ export default function FeedPage() {
             onClose={() => setMetaStory(null)}
             onSaved={() => {
               setMetaStory(null);
-              notify('Cambios guardados.');
+              notify(t('feed.toast.changesSaved'));
               void loadFeed({ silent: true });
             }}
           />
@@ -929,7 +931,7 @@ export default function FeedPage() {
 
         {feedError ? (
           <div className="auth-error" role="alert">
-            {feedError}
+            {t(feedError)}
             <button className="text-link" type="button" onClick={() => void loadFeed()} style={{ marginLeft: 8 }}>
               {t('common.retry')}
             </button>

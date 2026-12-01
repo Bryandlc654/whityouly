@@ -17,7 +17,8 @@ import {
   markNotificationRead,
   NOTIFICATIONS_UPDATED_EVENT,
   type NotificationItem,
-} from '@/lib/notifications';import { describeNotification, notificationTime, IMPORTANT_NOTIFICATION_TYPES } from '@/components/wy/notificationText';
+} from '@/lib/notifications';
+import { describeNotification, notificationTime, IMPORTANT_NOTIFICATION_TYPES } from '@/components/wy/notificationText';
 import { subscribeToNotifications } from '@/lib/notificationStream';
 
 /** Tamaño de página del listado de avisos. */
@@ -30,7 +31,7 @@ function initialsOf(name?: string | null) {
 
 export default function NotificationsPage() {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [authorized, setAuthorized] = useState(false);
@@ -199,7 +200,7 @@ export default function NotificationsPage() {
       case 'notifications':
         break;
       default:
-        notify('Esta sección llega con los próximos módulos.');
+        notify(t('common.comingSoon'));
     }
   };
 
@@ -266,7 +267,7 @@ export default function NotificationsPage() {
     if (rows.length === 0) return null;
 
     return rows.map((item) => {
-      const { icon, text } = describeNotification(item);
+      const { icon, text } = describeNotification(item, t);
       const isUnread = item.status === 'UNREAD';
       return (
         <button
@@ -281,7 +282,7 @@ export default function NotificationsPage() {
           <span>
             <b>{text}</b>
             <small>
-              {isUnread ? t('notif.new') : t('notif.read')} · {notificationTime(item.createdAt)}
+              {isUnread ? t('notif.new') : t('notif.read')} · {notificationTime(item.createdAt, t, language)}
             </small>
           </span>
           <Icon name="chevron" />

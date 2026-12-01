@@ -5,19 +5,20 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { API_URL, extractErrorMessage } from '@/lib/api';
 import AuthCard from '@/components/wy/AuthCard';
 import Icon from '@/components/wy/Icon';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 function VerifyEmailLogic() {
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
-  const [message, setMessage] = useState('Verificando tu correo electrónico…');
+  const [message, setMessage] = useState('');
 
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
   const router = useRouter();
+  const { t } = useI18n();
 
   useEffect(() => {
     if (!token) {
       setStatus('error');
-      setMessage('El enlace de verificación es inválido o no existe.');
       return;
     }
 
@@ -32,22 +33,23 @@ function VerifyEmailLogic() {
         const data = await res.json();
 
         if (!res.ok) {
-          throw new Error(extractErrorMessage(data, 'Error al verificar el correo'));
+          throw new Error(extractErrorMessage(data, t('emailVerify.error')));
         }
 
         setStatus('success');
-        setMessage(data.message || '¡Cuenta verificada exitosamente!');
+        setMessage(data.message || '');
 
         setTimeout(() => {
           router.push('/login');
         }, 3000);
       } catch (err) {
         setStatus('error');
-        setMessage(err instanceof Error ? err.message : 'Error al verificar el correo');
+        setMessage(err instanceof Error ? err.message : t('emailVerify.error'));
       }
     };
 
     verify();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, router]);
 
   return (
@@ -55,7 +57,7 @@ function VerifyEmailLogic() {
       {status === 'loading' && (
         <>
           <span className="spin" />
-          <p className="auth-note">{message}</p>
+          <p className="auth-note">{t('emailVerify.checking')}</p>
         </>
       )}
 
@@ -64,9 +66,9 @@ function VerifyEmailLogic() {
           <div className="status-icon ok">
             <Icon name="check" />
           </div>
-          <h1>¡Todo listo!</h1>
-          <p className="auth-note">{message}</p>
-          <p className="auth-note">Redirigiendo al inicio de sesión…</p>
+          <h1>{t('emailVerify.successTitle')}</h1>
+          <p className="auth-note">{message || t('emailVerify.success')}</p>
+          <p className="auth-note">{t('emailVerify.redirecting')}</p>
         </>
       )}
 
@@ -75,10 +77,10 @@ function VerifyEmailLogic() {
           <div className="status-icon err">
             <Icon name="x" />
           </div>
-          <h1>Algo salió mal</h1>
-          <p className="auth-note">{message}</p>
+          <h1>{t('emailVerify.errorTitle')}</h1>
+          <p className="auth-note">{message || t('emailVerify.invalidLink')}</p>
           <button className="primary" type="button" onClick={() => router.push('/login')}>
-            Volver al inicio de sesión
+            {t('emailVerify.backToLogin')}
           </button>
         </>
       )}
@@ -87,9 +89,11 @@ function VerifyEmailLogic() {
 }
 
 export default function VerifyEmailPage() {
+  const { t } = useI18n();
+
   return (
     <AuthCard>
-      <Suspense fallback={<p className="auth-note">Cargando…</p>}>
+      <Suspense fallback={<p className="auth-note">{t('common.loading')}</p>}>
         <VerifyEmailLogic />
       </Suspense>
     </AuthCard>

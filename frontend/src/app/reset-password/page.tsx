@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { API_URL, extractErrorMessage } from '@/lib/api';
 import AuthCard from '@/components/wy/AuthCard';
 import { useHydrated } from '@/lib/useHydrated';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 function ResetPasswordForm() {
   const [newPassword, setNewPassword] = useState('');
@@ -15,6 +16,7 @@ function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
   const router = useRouter();
+  const { t } = useI18n();
 
   // Evita el envío nativo (GET) antes de hidratar el formulario.
   const hydrated = useHydrated();
@@ -22,7 +24,7 @@ function ResetPasswordForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token) {
-      setError('No hay ningún token válido en la URL.');
+      setError(t('auth.reset.invalidToken'));
       return;
     }
 
@@ -38,13 +40,13 @@ function ResetPasswordForm() {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(extractErrorMessage(data, 'Error al restablecer la contraseña'));
+        throw new Error(extractErrorMessage(data, t('auth.reset.error')));
       }
 
       setSuccess(data.message);
       setTimeout(() => router.push('/login'), 2000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al restablecer la contraseña');
+      setError(err instanceof Error ? err.message : t('auth.reset.error'));
     } finally {
       setLoading(false);
     }
@@ -56,24 +58,28 @@ function ResetPasswordForm() {
       {success ? <div className="auth-success">{success}</div> : null}
 
       <form method="post" onSubmit={handleSubmit}>
-        <label htmlFor="password">Nueva contraseña</label>
+        <label htmlFor="password">{t('auth.newPassword')}</label>
         <input
           id="password"
           name="password"
           type="password"
-          placeholder="Mínimo 8 caracteres"
+          placeholder={t('auth.register.passwordPlaceholder')}
           autoComplete="new-password"
           required
           minLength={8}
           maxLength={72}
           pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}"
-          title="Debe incluir al menos una mayúscula, una minúscula y un número"
+          title={t('auth.reset.passwordHint')}
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
         />
 
         <button className="primary" type="submit" disabled={!hydrated || loading || !!success}>
-          {loading ? 'Guardando…' : success ? 'Guardado' : 'Actualizar contraseña'}
+          {loading
+            ? t('auth.reset.saving')
+            : success
+              ? t('auth.reset.saved')
+              : t('auth.reset.submit')}
         </button>
       </form>
     </>
@@ -81,12 +87,11 @@ function ResetPasswordForm() {
 }
 
 export default function ResetPasswordPage() {
+  const { t } = useI18n();
+
   return (
-    <AuthCard
-      title="Crear nueva contraseña"
-      subtitle="Ingresa tu nueva contraseña para volver a entrar a tu refugio."
-    >
-      <Suspense fallback={<p className="auth-note">Cargando…</p>}>
+    <AuthCard title={t('auth.reset.title')} subtitle={t('auth.reset.subtitle')}>
+      <Suspense fallback={<p className="auth-note">{t('common.loading')}</p>}>
         <ResetPasswordForm />
       </Suspense>
     </AuthCard>

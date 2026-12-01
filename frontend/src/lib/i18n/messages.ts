@@ -1,10 +1,14 @@
+import { feedEs, feedEn } from './extras/feed';
+import { commentsEs, commentsEn } from './extras/comments';
+import { authEs, authEn } from './extras/auth';
+
 export const SUPPORTED_LANGUAGES = ['es', 'en'] as const;
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];
 export const DEFAULT_LANGUAGE: Language = 'es';
 
 type Messages = Record<string, string>;
 
-const es: Messages = {
+const esBase: Messages = {
   'app.name': 'Whityouly',
   'common.loading': 'Cargando…',
   'common.retry': 'Reintentar',
@@ -23,6 +27,24 @@ const es: Messages = {
   'common.stories': 'Relatos',
   'common.of': 'de',
   'common.viewAll': 'Ver todas',
+  'common.comingSoon': 'Esta sección llega con los próximos módulos.',
+  'common.draft': 'Borrador',
+  'common.you': 'Tú',
+  'common.publish': 'Publicar',
+  'common.saveChanges': 'Guardar cambios',
+  'time.now': 'Ahora mismo',
+  'time.minuteAgo': 'Hace {count} minuto',
+  'time.minutesAgo': 'Hace {count} minutos',
+  'time.hourAgo': 'Hace {count} hora',
+  'time.hoursAgo': 'Hace {count} horas',
+  'time.dayAgo': 'Hace {count} día',
+  'time.daysAgo': 'Hace {count} días',
+  'time.weekAgo': 'Hace {count} semana',
+  'time.weeksAgo': 'Hace {count} semanas',
+  'time.monthAgo': 'Hace {count} mes',
+  'time.monthsAgo': 'Hace {count} meses',
+  'time.yearAgo': 'Hace {count} año',
+  'time.yearsAgo': 'Hace {count} años',
   'language.label': 'Idioma',
   'language.spanish': 'Español',
   'language.english': 'English',
@@ -62,6 +84,7 @@ const es: Messages = {
 
   'auth.demoNote': 'Demostración interactiva · utiliza datos de prueba. No se crean cuentas ni se envían correos.',
   'auth.email': 'Correo electrónico',
+  'auth.emailPlaceholder': 'tu@correo.com',
   'auth.emailOrAlias': 'Correo electrónico o seudónimo',
   'auth.password': 'Contraseña',
   'auth.currentPassword': 'Contraseña actual',
@@ -649,7 +672,7 @@ const es: Messages = {
   'admin.support.unknownUser': 'Cuenta no disponible',
 };
 
-const en: Messages = {
+const enBase: Messages = {
   'app.name': 'Whityouly',
   'common.loading': 'Loading…',
   'common.retry': 'Try again',
@@ -668,6 +691,24 @@ const en: Messages = {
   'common.stories': 'Stories',
   'common.of': 'of',
   'common.viewAll': 'View all',
+  'common.comingSoon': 'This section is coming in future modules.',
+  'common.draft': 'Draft',
+  'common.you': 'You',
+  'common.publish': 'Publish',
+  'common.saveChanges': 'Save changes',
+  'time.now': 'Just now',
+  'time.minuteAgo': '{count} minute ago',
+  'time.minutesAgo': '{count} minutes ago',
+  'time.hourAgo': '{count} hour ago',
+  'time.hoursAgo': '{count} hours ago',
+  'time.dayAgo': '{count} day ago',
+  'time.daysAgo': '{count} days ago',
+  'time.weekAgo': '{count} week ago',
+  'time.weeksAgo': '{count} weeks ago',
+  'time.monthAgo': '{count} month ago',
+  'time.monthsAgo': '{count} months ago',
+  'time.yearAgo': '{count} year ago',
+  'time.yearsAgo': '{count} years ago',
   'language.label': 'Language',
   'language.spanish': 'Español',
   'language.english': 'English',
@@ -707,6 +748,7 @@ const en: Messages = {
 
   'auth.demoNote': 'Interactive demo · uses test data. No accounts are created and no emails are sent.',
   'auth.email': 'Email address',
+  'auth.emailPlaceholder': 'you@example.com',
   'auth.emailOrAlias': 'Email or alias',
   'auth.password': 'Password',
   'auth.currentPassword': 'Current password',
@@ -1290,7 +1332,10 @@ const en: Messages = {
   'admin.support.unknownUser': 'Account unavailable',
 };
 
-export const messages: Record<Language, Messages> = { es, en };
+export const messages: Record<Language, Messages> = {
+  es: { ...esBase, ...feedEs, ...commentsEs, ...authEs },
+  en: { ...enBase, ...feedEn, ...commentsEn, ...authEn },
+};
 
 export function translate(language: Language, key: string, vars?: Record<string, string | number>): string {
   const table = messages[language] ?? messages.es;

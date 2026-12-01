@@ -178,7 +178,7 @@ export default function RegisterPage() {
                 id="signupEmail"
                 name="email"
                 type="email"
-                placeholder="tu@correo.com"
+                placeholder={t('auth.emailPlaceholder')}
                 autoComplete="email"
                 required
                 value={email}

@@ -147,11 +147,11 @@
 .wy .compose-card-styles .compose-card-custom label{min-height:0;height:auto;padding:6px 9px}
 
 /* Selector de idioma */
-.wy .lang-switch{display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 9px;border:1px solid var(--line);border-radius:999px;background:#FFF;color:#50535D;cursor:pointer}
+.wy .lang-switch{display:inline-flex;flex:0 0 auto;align-items:center;gap:6px;height:42px;padding:0 9px;border:1px solid #b9b7c6;border-radius:999px;background:#FFF;color:#50535D;cursor:pointer}
 .wy .lang-switch svg{width:18px;height:18px;color:#6246F5;flex:0 0 18px}
 .wy .lang-switch select{border:0;background:transparent;color:#111;font:inherit;font-size:13px;font-weight:700;outline:0;cursor:pointer;padding:0}
 .wy .lang-switch:focus-within{outline:2px solid #6246F5;outline-offset:2px}
-.wy .lang-switch.compact{height:36px;padding:0 8px}
+.wy .lang-switch.compact{height:40px;padding:0 8px}
 .wy .auth-lang{position:fixed;top:16px;right:16px;z-index:80}
 .wy .auth-lang-inline{position:absolute;top:14px;right:14px}
 .wy .auth-card{position:relative}
@@ -303,7 +303,7 @@
 }
 @media(max-width:520px){
   .wy .admin-brand img{width:112px}
-  .wy .admin-topbar-actions .lang-switch{max-width:88px}
+  .wy .admin-topbar-actions .lang-switch{max-width:none;flex:0 0 auto}
 }
 .wy .admin-content-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .wy .admin-content-head h2{margin:0;font-size:17px}
@@ -487,4 +487,19 @@ body .wy .story-page-actions .support-action.active,
 body .wy .story-page-actions .support-action.active svg{color:#6246F5!important;fill:currentColor!important}
 body .wy .conversation-like.active,
 body .wy .conversation-like.active svg{color:#6246F5!important;fill:currentColor!important}
+
+
+/* Nombre completo del idioma: cabecera, login y onboarding en movil. */
+@media (max-width:520px){
+  .wy .header-search{display:none}
+}
+@media (max-width:430px){
+  .wy .topbar-inner{padding:0 10px;gap:8px}
+  .wy .brand{width:118px}
+  .wy .lang-switch{padding:0 8px;gap:4px}
+}
+@media (max-width:480px){
+  .wy .auth-lang{position:static;display:flex;justify-content:flex-end;padding:12px 16px 0}
+  .wy .auth-lang-inline{position:static;display:flex;justify-content:flex-end;margin:0 0 10px}
+}
 

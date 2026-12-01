@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import Icon from './Icon';
+import { useI18n } from '@/components/providers/I18nProvider';
 import { rememberReturnTo } from '@/lib/returnTo';
 
 /**
@@ -21,6 +22,7 @@ interface Props {
 
 export default function JoinPrompt({ returnTo, reason, onClose, variant = 'modal' }: Props) {
   const router = useRouter();
+  const { t } = useI18n();
 
   const go = (path: '/login' | '/register') => {
     rememberReturnTo(returnTo);
@@ -32,17 +34,14 @@ export default function JoinPrompt({ returnTo, reason, onClose, variant = 'modal
       <span className="join-prompt-icon" aria-hidden>
         <Icon name="heart" />
       </span>
-      <h2 id="joinPromptTitle">{reason ?? 'Únete a Withyouly para acompañar este relato'}</h2>
-      <p>
-        Puedes leer relatos compartidos sin cuenta. Para decir «Estoy contigo», comentar o seguir una historia,
-        inicia sesión o crea tu cuenta con un seudónimo: nunca mostramos tu nombre real ni tu correo.
-      </p>
+      <h2 id="joinPromptTitle">{reason ?? t('join.title')}</h2>
+      <p>{t('join.copy')}</p>
       <div className="join-prompt-actions">
         <button className="primary" type="button" onClick={() => go('/register')}>
-          Crear cuenta
+          {t('join.createAccount')}
         </button>
         <button className="secondary" type="button" onClick={() => go('/login')}>
-          Iniciar sesión
+          {t('join.signIn')}
         </button>
       </div>
     </>
@@ -54,7 +53,7 @@ export default function JoinPrompt({ returnTo, reason, onClose, variant = 'modal
 
   return (
     <div className="modal join-prompt join-prompt-modal" role="dialog" aria-modal="true" aria-labelledby="joinPromptTitle">
-      <button className="close" type="button" onClick={onClose} aria-label="Cerrar">
+      <button className="close" type="button" onClick={onClose} aria-label={t('common.close')}>
         <Icon name="x" />
       </button>
       {body}

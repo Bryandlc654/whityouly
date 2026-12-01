@@ -252,7 +252,7 @@ export default function LoginPage() {
             id="identifier"
             name="identifier"
             type="email"
-            placeholder="tu@correo.com"
+            placeholder={t('auth.emailPlaceholder')}
             autoComplete="email"
             required
             value={email}

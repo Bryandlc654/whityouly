@@ -28,8 +28,10 @@ import {
 } from '@/lib/interactions';
 import { saveStory, unsaveStory } from '@/lib/bookmarks';
 import { saveAuthorPreference } from '@/lib/contentPreferences';
-import { REPORT_REASONS, REPORT_REASON_LABELS, type ReportReason } from '@/lib/moderation';
+import { REPORT_REASONS, type ReportReason } from '@/lib/moderation';
 import type { FeedStory } from '@/components/wy/feedData';
+import { useI18n } from '@/components/providers/I18nProvider';
+import { timeAgo } from '@/lib/i18n/format';
 import PageSkeleton, { SkeletonList } from '@/components/wy/PageSkeleton';
 
 type SearchTab = 'all' | 'stories' | 'people' | 'categories';
@@ -44,42 +46,36 @@ interface FeedEntry extends FeedStory {
   audioUrl?: string | null;
 }
 
-const TABS: { key: SearchTab; label: string }[] = [
-  { key: 'all', label: 'Todos' },
-  { key: 'stories', label: 'Relatos' },
-  { key: 'people', label: 'Personas' },
-  { key: 'categories', label: 'Temas y emociones' },
+const TABS: { key: SearchTab; labelKey: string }[] = [
+  { key: 'all', labelKey: 'explore.tab.all' },
+  { key: 'stories', labelKey: 'common.stories' },
+  { key: 'people', labelKey: 'search.people' },
+  { key: 'categories', labelKey: 'explore.tab.categories' },
 ];
 
-const KIND_LABELS: Record<Exclude<Kind, ''>, string> = {
-  updates: 'Con actualizaciones',
-  new: 'Relatos nuevos',
-  closure: 'Cierres compartidos',
+const KIND_LABEL_KEYS: Record<Exclude<Kind, ''>, string> = {
+  updates: 'explore.kind.updates',
+  new: 'explore.kind.new',
+  closure: 'explore.kind.closure',
+};
+
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
+
+const REPORT_REASON_KEYS: Record<ReportReason, string> = {
+  SPAM: 'feed.report.reason.spam',
+  HARASSMENT: 'feed.report.reason.harassment',
+  OFFENSIVE: 'feed.report.reason.offensive',
+  SEXUAL: 'feed.report.reason.sexual',
+  THREATS: 'feed.report.reason.threats',
+  IMPERSONATION: 'feed.report.reason.impersonation',
+  ILLEGAL: 'feed.report.reason.illegal',
+  OTHER: 'feed.report.reason.other',
 };
 
 
 function initialsOf(name?: string | null) {
   if (!name) return '?';
   return name.trim().slice(0, 2).toUpperCase();
-}
-
-function relativeTime(value: string): string {
-  // Mismo estilo que los relatos de ejemplo de v58: «Hace 18 minutos», «Hace 4 días».
-  const time = new Date(value).getTime();
-  if (Number.isNaN(time)) return '';
-  const unit = (n: number, one: string, many: string) => `Hace ${n} ${n === 1 ? one : many}`;
-  const minutes = Math.max(0, Math.round((Date.now() - time) / 60_000));
-  if (minutes < 1) return 'Ahora mismo';
-  if (minutes < 60) return unit(minutes, 'minuto', 'minutos');
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return unit(hours, 'hora', 'horas');
-  const days = Math.round(hours / 24);
-  if (days < 7) return unit(days, 'día', 'días');
-  const weeks = Math.round(days / 7);
-  if (days < 30) return unit(weeks, 'semana', 'semanas');
-  const months = Math.round(days / 30);
-  if (months < 12) return unit(months, 'mes', 'meses');
-  return unit(Math.round(days / 365), 'año', 'años');
 }
 
 function normalizeSearch(value: string) {
@@ -90,18 +86,23 @@ function normalizeSearch(value: string) {
     .trim();
 }
 
-function toEntry(story: FollowingStory, authorName: string, preferredLanguage: string): FeedEntry {
+function toEntry(
+  story: FollowingStory,
+  authorName: string,
+  preferredLanguage: string,
+  t: Translate,
+): FeedEntry {
   const isOwn = story.author.name === authorName;
   return {
     id: story.id,
     author: story.author.name,
     initials: initialsOf(story.author.name),
-    time: relativeTime(story.createdAt),
-    category: story.categories[0] ?? 'Relato',
+    time: timeAgo(t, story.createdAt),
+    category: story.categories[0] ?? t('post.story'),
     updateKind:
       story.opening?.updateKind ??
-      (story.stageCount > 1 ? `Evolución · ${story.stageCount} etapas` : 'Relato'),
-    updateDate: relativeTime(story.updatedAt),
+      (story.stageCount > 1 ? t('post.evolution', { count: story.stageCount }) : t('post.story')),
+    updateDate: timeAgo(t, story.updatedAt),
     updateText: '',
     title: story.title,
     text: story.opening?.content ?? '',
@@ -130,6 +131,7 @@ function toEntry(story: FollowingStory, authorName: string, preferredLanguage: s
 export default function ExplorePage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t } = useI18n();
 
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -347,16 +349,16 @@ export default function ExplorePage() {
 
   const openAccount = () => {
     setSheet({
-      title: 'Tu cuenta',
+      title: t('nav.account'),
       rows: [
-        { label: 'Ir al Feed', icon: 'home', onClick: () => router.push('/feed') },
-        { label: 'Mis relatos', icon: 'book', onClick: () => router.push('/mis-relatos') },
-        { label: 'Lo que sigo', icon: 'users', onClick: () => router.push('/siguiendo') },
-        { label: 'Editar perfil', icon: 'edit', onClick: () => router.push('/perfil/editar') },
-        { label: 'Mis reportes', icon: 'flag', onClick: () => router.push('/mis-reportes') },
-        { label: 'Ayuda y soporte', icon: 'mail', onClick: () => router.push('/soporte') },
-        { label: 'Configuración de la cuenta', icon: 'settings', onClick: () => router.push('/cuenta/configuracion') },
-        { label: 'Cerrar sesión', icon: 'user', danger: true, onClick: () => void logout() },
+        { label: t('accountMenu.goToFeed'), icon: 'home', onClick: () => router.push('/feed') },
+        { label: t('nav.myStories'), icon: 'book', onClick: () => router.push('/mis-relatos') },
+        { label: t('accountMenu.whatIFollow'), icon: 'users', onClick: () => router.push('/siguiendo') },
+        { label: t('accountMenu.editProfile'), icon: 'edit', onClick: () => router.push('/perfil/editar') },
+        { label: t('accountMenu.myReports'), icon: 'flag', onClick: () => router.push('/mis-reportes') },
+        { label: t('accountMenu.helpSupport'), icon: 'mail', onClick: () => router.push('/soporte') },
+        { label: t('nav.settings'), icon: 'settings', onClick: () => router.push('/cuenta/configuracion') },
+        { label: t('nav.logout'), icon: 'user', danger: true, onClick: () => void logout() },
       ],
     });
   };
@@ -394,7 +396,7 @@ export default function ExplorePage() {
         router.push('/ayuda');
         break;
       default:
-        notify('Esta sección llega con los próximos módulos.');
+        notify(t('common.comingSoon'));
     }
   };
 
@@ -475,7 +477,7 @@ export default function ExplorePage() {
       setFollowStories((prev) => new Set(prev).add(storyId));
     }
 
-    notify(active ? 'Quitaste tu apoyo.' : 'Tu apoyo fue enviado.');
+    notify(active ? t('feed.toast.supportRemoved') : t('feed.toast.supportSent'));
   };
 
   const toggleFollowStory = async (storyId: string) => {
@@ -495,8 +497,8 @@ export default function ExplorePage() {
     });
     notify(
       active
-        ? 'Dejaste de seguir sus actualizaciones.'
-        : 'Seguirás las actualizaciones de este relato.',
+        ? t('feed.toast.storyUnfollowed')
+        : t('feed.toast.storyFollowed'),
     );
   };
 
@@ -515,13 +517,13 @@ export default function ExplorePage() {
       else next.add(storyId);
       return next;
     });
-    notify(active ? 'Relato eliminado de guardados.' : 'Relato guardado en privado.');
+    notify(active ? t('feed.toast.unsaved') : t('feed.toast.saved'));
   };
 
   const shareFromId = (storyId: string) => {
     const story = stories.find((item) => item.id === storyId);
     if (!story) return;
-    const entry = toEntry(story, character?.name ?? '', preferredLanguage);
+    const entry = toEntry(story, character?.name ?? '', preferredLanguage, t);
     setShareStory({
       id: entry.id,
       title: entry.title,
@@ -532,10 +534,10 @@ export default function ExplorePage() {
       externalShare: entry.externalShare,
       guestReadable: entry.guestReadable,
       format: entry.audioUrl
-        ? 'Audio con transcripción'
+        ? t('share.format.audio')
         : entry.visualCardTheme
-          ? 'Tarjeta visual'
-          : 'Relato escrito',
+          ? t('share.format.visualCard')
+          : t('share.format.written'),
     });
   };
 
@@ -543,44 +545,44 @@ export default function ExplorePage() {
     const story = stories.find((item) => item.id === storyId);
     const authorName = story?.author.name;
     setSheet({
-      title: 'Opciones del relato',
+      title: t('post.menu.title'),
       rows: [
-        { label: 'Seguir actualizaciones', icon: 'bell', onClick: () => void toggleFollowStory(storyId) },
+        { label: t('post.menu.followUpdates'), icon: 'bell', onClick: () => void toggleFollowStory(storyId) },
         {
-          label: saved.has(storyId) ? 'Quitar de guardados' : 'Guardar relato',
+          label: saved.has(storyId) ? t('post.menu.unsave') : t('post.menu.save'),
           icon: 'bookmark',
           onClick: () => void toggleSave(storyId),
         },
-        { label: 'Compartir relato', icon: 'share', onClick: () => shareFromId(storyId) },
+        { label: t('post.menu.share'), icon: 'share', onClick: () => shareFromId(storyId) },
         ...(authorName && authorName !== character?.name
           ? [
               {
-                label: 'Silenciar autor',
+                label: t('post.menu.muteAuthor'),
                 icon: 'eye' as const,
                 onClick: () => {
                   void saveAuthorPreference(authorName, 'MUTE').then(() => {
-                    notify('Silenciaste a este autor.');
+                    notify(t('feed.toast.authorMuted'));
                     setRefreshKey((value) => value + 1);
                   });
                 },
               },
               {
-                label: 'Ver menos de este autor',
+                label: t('post.menu.lessAuthor'),
                 icon: 'trend' as const,
                 onClick: () => {
                   void saveAuthorPreference(authorName, 'LESS').then(() => {
-                    notify('Verás menos contenido de este autor.');
+                    notify(t('feed.toast.authorLess'));
                     setRefreshKey((value) => value + 1);
                   });
                 },
               },
               {
-                label: 'Bloquear autor',
+                label: t('post.menu.blockAuthor'),
                 icon: 'lock' as const,
                 danger: true,
                 onClick: () => {
                   void saveAuthorPreference(authorName, 'BLOCK').then(() => {
-                    notify('Bloqueaste a este autor.');
+                    notify(t('feed.toast.authorBlocked'));
                     setRefreshKey((value) => value + 1);
                   });
                 },
@@ -588,7 +590,7 @@ export default function ExplorePage() {
             ]
           : []),
         {
-          label: 'Reportar contenido',
+          label: t('post.menu.report'),
           icon: 'flag',
           danger: true,
           onClick: () => openReportMenu(storyId),
@@ -599,9 +601,9 @@ export default function ExplorePage() {
 
   const openReportMenu = (storyId: string) => {
     setSheet({
-      title: '¿Por qué lo reportas?',
+      title: t('feed.report.title'),
       rows: REPORT_REASONS.map((reason) => ({
-        label: REPORT_REASON_LABELS[reason],
+        label: t(REPORT_REASON_KEYS[reason]),
         icon: 'flag' as const,
         onClick: () => void submitStoryReport(storyId, reason),
       })),
@@ -611,7 +613,7 @@ export default function ExplorePage() {
   const submitStoryReport = async (storyId: string, reason: ReportReason) => {
     setSheet(null);
     const result = await reportStory(storyId, reason);
-    notify(result.status === 'ok' ? 'Reporte enviado a revisión.' : result.message);
+    notify(result.status === 'ok' ? t('feed.toast.reportSent') : result.message);
   };
 
   // v58 muestra siempre sus 7 temas y 8 emociones públicas, en este orden.
@@ -633,9 +635,12 @@ export default function ExplorePage() {
   const activeFilters: { key: string; label: string }[] = [];
   if (selCat) activeFilters.push({ key: 'category', label: selCat });
   if (selEmo) activeFilters.push({ key: 'emotion', label: selEmo });
-  if (selKind) activeFilters.push({ key: 'kind', label: KIND_LABELS[selKind] });
-  if (selSort) activeFilters.push({ key: 'sort', label: 'Más recientes' });
-  if (selScope) activeFilters.push({ key: 'scope', label: selScope === 'peru' ? 'Perú' : 'Global' });
+  if (selKind) activeFilters.push({ key: 'kind', label: t(KIND_LABEL_KEYS[selKind]) });
+  if (selSort) activeFilters.push({ key: 'sort', label: t('explore.filters.recent') });
+  if (selScope) activeFilters.push({
+    key: 'scope',
+    label: selScope === 'peru' ? t('explore.scope.peru') : t('explore.scope.global'),
+  });
 
   const removeFilter = (key: string) => {
     if (key === 'category') setSelCat(null);
@@ -646,7 +651,7 @@ export default function ExplorePage() {
   };
 
   const renderStory = (story: FollowingStory) => {
-    const entry = toEntry(story, character?.name ?? '', preferredLanguage);
+    const entry = toEntry(story, character?.name ?? '', preferredLanguage, t);
     return (
       <PostCard
         key={story.id}
@@ -665,7 +670,7 @@ export default function ExplorePage() {
         onFollowAuthor={() => void toggleFollow(entry.author)}
         onFollowStory={() => void toggleFollowStory(entry.id)}
         onOpenMenu={() => openPostMenu(entry.id)}
-        onPlay={() => notify('Reproduciendo vista previa')}
+        onPlay={() => notify(t('feed.toast.previewPlaying'))}
         onAuthor={() => router.push(`/personaje/${encodeURIComponent(entry.author)}`)}
         onComment={() => setReader({ id: story.id, title: story.title })}
         onOpenStory={() => setReader({ id: story.id, title: story.title })}
@@ -685,7 +690,7 @@ export default function ExplorePage() {
           className="explore-person-avatar"
           type="button"
           onClick={openProfile}
-          aria-label={`Ver perfil de ${person.name}`}
+          aria-label={t('explore.viewProfileAria', { name: person.name })}
         >
           <Avatar initials={initialsOf(person.name)} avatarUrl={person.avatarUrl} size="sm" />
         </button>
@@ -698,7 +703,7 @@ export default function ExplorePage() {
         </div>
         {isSelf ? (
           <button className="text-link" type="button" onClick={() => router.push('/cuenta')}>
-            Ver perfil
+            {t('explore.viewProfile')}
           </button>
         ) : (
           <button
@@ -707,7 +712,7 @@ export default function ExplorePage() {
             disabled={busyAuthor === person.name}
             onClick={() => void toggleFollow(person.name)}
           >
-            {isFollowing ? 'Siguiendo' : 'Seguir autor'}
+            {isFollowing ? t('common.following') : t('explore.followAuthor')}
           </button>
         )}
       </article>
@@ -734,11 +739,11 @@ export default function ExplorePage() {
 
   const emptyResults = (
     <div className="empty-state">
-      <h2>No encontramos coincidencias</h2>
-      <p>Prueba con otra palabra o ajusta los filtros.</p>
+      <h2>{t('explore.empty.title')}</h2>
+      <p>{t('explore.empty.copy')}</p>
       {activeFilters.length > 0 ? (
         <button className="secondary" type="button" onClick={clearFilters}>
-          Limpiar filtros
+          {t('explore.clearFilters')}
         </button>
       ) : null}
     </div>
@@ -762,19 +767,19 @@ export default function ExplorePage() {
       <>
         {personResults ? (
           <>
-            <h2 className="search-section-title">Personas</h2>
+            <h2 className="search-section-title">{t('search.people')}</h2>
             {personResults}
           </>
         ) : null}
         {categoryResults ? (
           <>
-            <h2 className="search-section-title">Temas y emociones</h2>
+            <h2 className="search-section-title">{t('explore.tab.categories')}</h2>
             {categoryResults}
           </>
         ) : null}
         {storyResults ? (
           <>
-            <h2 className="search-section-title">Relatos</h2>
+            <h2 className="search-section-title">{t('common.stories')}</h2>
             {storyResults}
           </>
         ) : null}
@@ -800,22 +805,22 @@ export default function ExplorePage() {
       overlay={
         <>
           {filtersOpen ? (
-            <div className="modal discovery-filter-modal" role="dialog" aria-modal="true" aria-label="Filtrar relatos">
+            <div className="modal discovery-filter-modal" role="dialog" aria-modal="true" aria-label={t('explore.filters.title')}>
               <div className="modal-head">
                 <div>
-                  <h2>Filtrar relatos</h2>
-                  <p>Ajusta el tema, la emoción o el tipo de relato.</p>
+                  <h2>{t('explore.filters.title')}</h2>
+                  <p>{t('explore.filters.subtitle')}</p>
                 </div>
-                <button className="close" type="button" onClick={() => setFiltersOpen(false)} aria-label="Cerrar filtros">
+                <button className="close" type="button" onClick={() => setFiltersOpen(false)} aria-label={t('explore.filters.closeAria')}>
                   <Icon name="x" />
                 </button>
               </div>
 
               <div className="discovery-filter-fields">
                 <div>
-                  <label htmlFor="filterTopic">Tema</label>
+                  <label htmlFor="filterTopic">{t('explore.filters.topic')}</label>
                   <select id="filterTopic" value={draftCat} onChange={(event) => setDraftCat(event.target.value)}>
-                    <option value="">Todos los temas</option>
+                    <option value="">{t('explore.filters.allTopics')}</option>
                     {categories.map((item) => (
                       <option key={item.id} value={item.name}>
                         {item.name}
@@ -824,9 +829,9 @@ export default function ExplorePage() {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="filterEmotion">Emoción o estado</label>
+                  <label htmlFor="filterEmotion">{t('explore.filters.emotion')}</label>
                   <select id="filterEmotion" value={draftEmo} onChange={(event) => setDraftEmo(event.target.value)}>
-                    <option value="">Todas las emociones</option>
+                    <option value="">{t('explore.filters.allEmotions')}</option>
                     {emotions.map((item) => (
                       <option key={item.id} value={item.name}>
                         {item.name}
@@ -835,49 +840,49 @@ export default function ExplorePage() {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="filterKind">Tipo de relato</label>
+                  <label htmlFor="filterKind">{t('explore.filters.kind')}</label>
                   <select
                     id="filterKind"
                     value={draftKind}
                     onChange={(event) => setDraftKind(event.target.value as Kind)}
                   >
-                    <option value="">Todos los relatos</option>
-                    <option value="updates">Con actualizaciones</option>
-                    <option value="new">Relatos nuevos</option>
-                    <option value="closure">Cierres compartidos</option>
+                    <option value="">{t('explore.filters.allStories')}</option>
+                    <option value="updates">{t('explore.kind.updates')}</option>
+                    <option value="new">{t('explore.kind.new')}</option>
+                    <option value="closure">{t('explore.kind.closure')}</option>
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="filterOrder">Orden</label>
+                  <label htmlFor="filterOrder">{t('explore.filters.order')}</label>
                   <select
                     id="filterOrder"
                     value={draftSort}
                     onChange={(event) => setDraftSort(event.target.value as Sort)}
                   >
-                    <option value="">Recomendados</option>
-                    <option value="recent">Más recientes</option>
+                    <option value="">{t('explore.filters.recommended')}</option>
+                    <option value="recent">{t('explore.filters.recent')}</option>
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="filterScope">Ámbito</label>
+                  <label htmlFor="filterScope">{t('explore.filters.scope')}</label>
                   <select
                     id="filterScope"
                     value={draftScope}
                     onChange={(event) => setDraftScope(event.target.value as Scope)}
                   >
-                    <option value="">Todos</option>
-                    <option value="peru">Perú</option>
-                    <option value="global">Global</option>
+                    <option value="">{t('explore.filters.all')}</option>
+                    <option value="peru">{t('explore.scope.peru')}</option>
+                    <option value="global">{t('explore.scope.global')}</option>
                   </select>
                 </div>
               </div>
 
               <div className="modal-actions">
                 <button className="ghost" type="button" onClick={clearFilters}>
-                  Quitar filtros
+                  {t('explore.filters.removeAll')}
                 </button>
                 <button className="primary" type="button" onClick={applyFilters}>
-                  Aplicar filtros
+                  {t('explore.filters.apply')}
                 </button>
               </div>
             </div>
@@ -909,15 +914,15 @@ export default function ExplorePage() {
       <section className="screen explore-page">
         <div className="screen-heading">
           <div>
-            <h1>{searchMode ? 'Buscar' : 'Explorar'}</h1>
+            <h1>{searchMode ? t('explore.heading.search') : t('nav.explore')}</h1>
             <p>
               {searchMode
-                ? 'Encuentra relatos y personas, o explora por tema y emoción.'
-                : 'Encuentra relatos por emoción, tema o seudónimo.'}
+                ? t('explore.subtitle.search')
+                : t('explore.subtitle.explore')}
             </p>
           </div>
           <button className="secondary" type="button" onClick={openFilters}>
-            <Icon name="settings" /> Filtros
+            <Icon name="settings" /> {t('explore.filters.open')}
           </button>
         </div>
 
@@ -926,26 +931,26 @@ export default function ExplorePage() {
           <input
             type="search"
             value={q}
-            placeholder="Buscar en Withyouly"
-            aria-label="Buscar en Withyouly"
+            placeholder={t('explore.searchPlaceholder')}
+            aria-label={t('explore.searchPlaceholder')}
             onChange={(event) => setQ(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter') setQ(event.currentTarget.value.trim());
             }}
           />
           <button className="ghost" type="button" onClick={() => setQ(q.trim())}>
-            Buscar
+            {t('common.search')}
           </button>
         </label>
 
         {activeFilters.length > 0 ? (
-          <div className="active-discovery-filters" aria-label="Filtros aplicados">
+          <div className="active-discovery-filters" aria-label={t('explore.filters.applied')}>
             {activeFilters.map((filter) => (
               <button
                 key={filter.key}
                 className="filter-pill active"
                 type="button"
-                aria-label={`Quitar filtro: ${filter.label}`}
+                aria-label={t('explore.removeFilterAria', { label: filter.label })}
                 onClick={() => removeFilter(filter.key)}
               >
                 {filter.label}
@@ -953,34 +958,34 @@ export default function ExplorePage() {
               </button>
             ))}
             <button className="text-link" type="button" onClick={clearFilters}>
-              Limpiar filtros
+              {t('explore.clearFilters')}
             </button>
           </div>
         ) : null}
 
         {!searchMode ? (
           <>
-            <div className="filter-row" role="group" aria-label="Descubrimiento">
+            <div className="filter-row" role="group" aria-label={t('explore.discoveryAria')}>
               <button
                 className="filter-pill"
                 type="button"
                 onClick={clearFilters}
               >
-                Recomendados
+                {t('explore.filters.recommended')}
               </button>
               <button
                 className={`filter-pill${selScope === 'peru' ? ' active' : ''}`}
                 type="button"
                 onClick={() => setSelScope('peru')}
               >
-                Perú
+                {t('explore.scope.peru')}
               </button>
               <button
                 className={`filter-pill${selScope === 'global' ? ' active' : ''}`}
                 type="button"
                 onClick={() => setSelScope('global')}
               >
-                Global
+                {t('explore.scope.global')}
               </button>
               <button
                 className={`filter-pill${selEmo === 'Esperanza' ? ' active' : ''}`}
@@ -998,7 +1003,7 @@ export default function ExplorePage() {
               </button>
             </div>
 
-            <h2 className="discovery-section-title">Explorar por tema</h2>
+            <h2 className="discovery-section-title">{t('explore.byTopic')}</h2>
             <div className="category-grid">
               {V58_TOPICS.map((topic) => (
                 <button
@@ -1017,7 +1022,7 @@ export default function ExplorePage() {
             </div>
 
             <section className="emotion-discovery">
-              <h2 className="discovery-section-title">Explorar por emoción</h2>
+              <h2 className="discovery-section-title">{t('explore.byEmotion')}</h2>
               <div className="filter-row">
                 {emotions.map((item) => (
                   <button
@@ -1036,7 +1041,7 @@ export default function ExplorePage() {
               <>
                 <div className="section-title">
                   <div>
-                    <h2>Relatos que podrían acompañarte</h2>
+                    <h2>{t('explore.recommendedTitle')}</h2>
                   </div>
                 </div>
                 {renderStory(recommended)}
@@ -1045,7 +1050,7 @@ export default function ExplorePage() {
           </>
         ) : (
           <>
-            <div className="filter-row search-result-tabs" role="tablist" aria-label="Tipo de resultado">
+            <div className="filter-row search-result-tabs" role="tablist" aria-label={t('explore.tabsAria')}>
               {TABS.map((item) => (
                 <button
                   key={item.key}
@@ -1055,14 +1060,22 @@ export default function ExplorePage() {
                   aria-selected={tab === item.key}
                   onClick={() => setTab(item.key)}
                 >
-                  {item.label}
+                  {t(item.labelKey)}
                 </button>
               ))}
             </div>
 
             <p className="search-result-query">
-              {term ? `Resultados para “${term}”` : activeFilters.length ? 'Relatos según tus filtros' : 'Relatos recomendados'}
-              {tab === 'stories' ? ` · ${stories.length} ${stories.length === 1 ? 'relato' : 'relatos'}` : ''}
+              {term
+                ? t('explore.query.resultsFor', { term })
+                : activeFilters.length
+                  ? t('explore.query.filtered')
+                  : t('explore.query.recommended')}
+              {tab === 'stories'
+                ? t(stories.length === 1 ? 'explore.count.one' : 'explore.count.many', {
+                    count: stories.length,
+                  })
+                : ''}
             </p>
 
             {busy ? <SkeletonList kind="post" count={2} /> : null}

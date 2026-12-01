@@ -16,8 +16,8 @@ export default function LanguageSwitcher({ compact = false }: { compact?: boolea
         aria-label={t('language.label')}
         title={t('language.label')}
       >
-        <option value="es">ES</option>
-        <option value="en">EN</option>
+        <option value="es">{t('language.spanish')}</option>
+        <option value="en">{t('language.english')}</option>
       </select>
     </label>
   );

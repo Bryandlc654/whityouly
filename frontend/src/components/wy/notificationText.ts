@@ -1,58 +1,62 @@
 import type { IconName } from './icons';
 import type { NotificationItem } from '@/lib/notifications';
+import type { Language } from '@/lib/i18n/messages';
+import { localeFor, timeAgo } from '@/lib/i18n/format';
+
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
 export function notificationInitials(name?: string | null) {
   if (!name) return '?';
   return name.trim().slice(0, 2).toUpperCase();
 }
 
-export function notificationTime(value: string) {
-  const time = new Date(value).getTime();
+export function notificationTime(value: string, t: Translate, language: Language) {
+  const date = new Date(value);
+  const time = date.getTime();
   if (Number.isNaN(time)) return '';
-  const diff = Date.now() - time;
-  const minutes = Math.round(diff / 60_000);
-  if (minutes < 1) return 'Ahora mismo';
-  if (minutes < 60) return `Hace ${minutes} min`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `Hace ${hours} h`;
-  const days = Math.round(hours / 24);
-  if (days < 30) return `Hace ${days} d`;
-  return new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' }).format(new Date(time));
+  const days = Math.round((Date.now() - time) / 86_400_000);
+  if (days < 30) return timeAgo(t, date);
+  return new Intl.DateTimeFormat(localeFor(language), { day: 'numeric', month: 'short' }).format(date);
 }
 
-export function describeNotification(item: NotificationItem): { icon: IconName; text: string } {
-  const who = item.actor?.name ?? 'Alguien';
-  const story = `“${item.story?.title ?? 'un relato'}”`;
+export function describeNotification(
+  item: NotificationItem,
+  t: Translate,
+): { icon: IconName; text: string } {
+  const who = item.actor?.name ?? t('notifMenu.someone');
+  const story = `“${item.story?.title ?? t('notifMenu.aStory')}”`;
   const extra =
     item.count > 1
-      ? ` y ${item.count - 1} ${item.count - 1 === 1 ? 'persona más' : 'personas más'}`
+      ? item.count - 1 === 1
+        ? t('notifMenu.andOneMore')
+        : t('notifMenu.andMore', { count: item.count - 1 })
       : '';
-  const commented = item.count > 1 ? 'comentaron' : 'comentó';
-  const supported = item.count > 1 ? 'acompañaron' : 'acompañó';
+  const commented = item.count > 1 ? t('notifMenu.commentedPlural') : t('notifMenu.commented');
+  const supported = item.count > 1 ? t('notifMenu.supportedPlural') : t('notifMenu.supported');
 
   switch (item.type) {
     case 'FOLLOW':
-      return { icon: 'users', text: `${who} empezó a seguirte` };
+      return { icon: 'users', text: t('notifMenu.follow', { who }) };
     case 'COMMENT':
-      return { icon: 'message', text: `${who}${extra} ${commented} en tu relato ${story}` };
+      return { icon: 'message', text: t('notifMenu.comment', { who, extra, verb: commented, story }) };
     case 'COMMENT_REPLY':
-      return { icon: 'message', text: `${who} respondió a tu comentario en ${story}` };
+      return { icon: 'message', text: t('notifMenu.commentReply', { who, story }) };
     case 'COMPANIONSHIP':
       return {
         icon: 'heart',
         text:
           item.entityType === 'STORY'
-            ? `${who}${extra} te ${supported} en ${story}`
-            : `${who}${extra} te ${supported}`,
+            ? t('notifMenu.companionStory', { who, extra, verb: supported, story })
+            : t('notifMenu.companion', { who, extra, verb: supported }),
       };
     case 'STORY_UPDATE':
-      return { icon: 'book', text: `${who} añadió una etapa a ${story}` };
+      return { icon: 'book', text: t('notifMenu.storyUpdate', { who, story }) };
     case 'MODERATION':
-      return { icon: 'shield', text: 'El equipo de moderación revisó tu contenido' };
+      return { icon: 'shield', text: t('notifMenu.moderation') };
     case 'SYSTEM':
-      return { icon: 'bell', text: 'Aviso de la plataforma' };
+      return { icon: 'bell', text: t('notifMenu.system') };
     default:
-      return { icon: 'bell', text: 'Tienes una notificación nueva' };
+      return { icon: 'bell', text: t('notifMenu.default') };
   }
 }
 

@@ -7,6 +7,8 @@ import CommentSection from './CommentSection';
 import JoinPrompt from './JoinPrompt';
 import VisualStoryCard from './VisualStoryCard';
 import { viewStory, type MyStory } from '@/lib/stories';
+import { useI18n } from '@/components/providers/I18nProvider';
+import { localeFor } from '@/lib/i18n/format';
 
 interface Props {
   storyId?: string;
@@ -27,10 +29,10 @@ function initialsOf(name?: string | null) {
   return name.trim().slice(0, 2).toUpperCase();
 }
 
-function formatDate(value: string): string {
+function formatDate(value: string, locale: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }).format(
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(
     date,
   );
 }
@@ -47,6 +49,7 @@ export default function StoryViewer({
   variant = 'modal',
   guest,
 }: Props) {
+  const { t, language } = useI18n();
   const [story, setStory] = useState<MyStory | null>(initial ?? null);
   const [busy, setBusy] = useState(!initial);
   const [error, setError] = useState('');
@@ -128,7 +131,7 @@ export default function StoryViewer({
           {error}
         </div>
       ) : null}
-      {busy ? <p className="hint">Cargando la historia…</p> : null}
+      {busy ? <p className="hint">{t('story.loading')}</p> : null}
 
       {story ? (
         <>
@@ -140,13 +143,14 @@ export default function StoryViewer({
                 size="sm"
               />
               <div>
-                <b>{story.author?.name ?? 'Autor desconocido'}</b>
+                <b>{story.author?.name ?? t('story.unknownAuthor')}</b>
                 <span className="hint">
                   {story.status === 'WITHDRAWN'
-                    ? 'Relato retirado'
-                    : `${formatDate(story.updatedAt)} · ${story.updates.length} ${
-                        story.updates.length === 1 ? 'etapa' : 'etapas'
-                      }`}
+                    ? t('story.withdrawn')
+                    : `${formatDate(story.updatedAt, localeFor(language))} · ${t(
+                        story.updates.length === 1 ? 'story.stages.one' : 'story.stages.many',
+                        { count: story.updates.length },
+                      )}`}
                 </span>
               </div>
             </div>
@@ -158,10 +162,7 @@ export default function StoryViewer({
                 <Icon name="lock" />
               </span>
               <h2>{story.title}</h2>
-              <p>
-                El autor retiró esta parte de la historia. El texto, la imagen y el audio ya no
-                están disponibles.
-              </p>
+              <p>{t('story.withdrawnCopy')}</p>
             </div>
           ) : (
             <>
@@ -169,10 +170,10 @@ export default function StoryViewer({
                 <div className="content-warning-gate">
                   <span className="content-warning-icon"><Icon name="shield" /></span>
                   <div>
-                    <b>Aviso de contenido</b>
+                    <b>{t('post.warning')}</b>
                     <p>{story.contentWarning}</p>
                     <button className="secondary" type="button" onClick={() => setWarningRevealed(true)}>
-                      Ver contenido
+                      {t('post.viewContent')}
                     </button>
                   </div>
                 </div>
@@ -182,7 +183,7 @@ export default function StoryViewer({
                 <div className="content-warning">
                   <Icon name="shield" />
                   <span>
-                    <b>Aviso de contenido</b>
+                    <b>{t('post.warning')}</b>
                     {story.contentWarning}
                   </span>
                 </div>
@@ -192,7 +193,7 @@ export default function StoryViewer({
                   <Icon name="music" />
                   <div>
                     <b>{story.musicLabel}</b>
-                    <small>Canción vinculada por el autor</small>
+                    <small>{t('story.music')}</small>
                   </div>
                 </div>
               ) : null}
@@ -203,8 +204,10 @@ export default function StoryViewer({
                     <article key={stage.id} className={`story-stage${last ? ' last' : ''}`}>
                       <span className="story-stage-dot" aria-hidden />
                       <div className="story-stage-head">
-                        <span className="story-stage-tag">Etapa {stage.stageOrder}</span>
-                        <span className="hint">{formatDate(stage.createdAt)}</span>
+                        <span className="story-stage-tag">
+                          {t('story.stageLabel', { order: stage.stageOrder })}
+                        </span>
+                        <span className="hint">{formatDate(stage.createdAt, localeFor(language))}</span>
                       </div>
                       {index > 0 && (stage.title || stage.updateKind) ? (
                         <div className="story-stage-heading">
@@ -236,7 +239,7 @@ export default function StoryViewer({
                       ) : null}
                       {stage.transcript ? (
                         <details className="story-transcript">
-                          <summary>Ver transcripción del audio</summary>
+                          <summary>{t('post.transcript')}</summary>
                           <p>{stage.transcript}</p>
                         </details>
                       ) : null}
@@ -249,20 +252,20 @@ export default function StoryViewer({
                 <JoinPrompt
                   variant="card"
                   returnTo={guest.returnTo}
-                  reason="Inicia sesión para leer y escribir comentarios"
+                  reason={t('story.join.comments')}
                 />
               ) : (
               <div className="story-reader-comments">
                 <label className="comment-scope-select">
-                  Comentarios de
+                  {t('story.commentsScope')}
                   <select
                     value={commentUpdateId}
                     onChange={(event) => setCommentUpdateId(event.target.value)}
                   >
-                    <option value="all">Todo el relato</option>
+                    <option value="all">{t('story.allStory')}</option>
                     {story.updates.map((stage) => (
                       <option key={stage.id} value={stage.id}>
-                        Etapa {stage.stageOrder}
+                        {t('story.stageLabel', { order: stage.stageOrder })}
                       </option>
                     ))}
                   </select>
@@ -285,21 +288,22 @@ export default function StoryViewer({
 
   if (variant === 'modal') {
     return (
-      <div className="modal story-viewer" role="dialog" aria-modal="true" aria-label="Historia">
+      <div className="modal story-viewer" role="dialog" aria-modal="true" aria-label={t('story.label')}>
         <div className="modal-head">
           <div>
-            <h2>{story?.title ?? title ?? 'Historia'}</h2>
+            <h2>{story?.title ?? title ?? t('story.label')}</h2>
             <p>
               {story
                 ? story.status === 'WITHDRAWN'
-                  ? `${story.author?.name ? `${story.author.name} · ` : ''}Relato retirado`
-                  : `${story.author?.name ? `${story.author.name} · ` : ''}${story.updates.length} ${
-                      story.updates.length === 1 ? 'etapa' : 'etapas'
-                    }`
-                : 'Cargando…'}
+                  ? `${story.author?.name ? `${story.author.name} · ` : ''}${t('story.withdrawn')}`
+                  : `${story.author?.name ? `${story.author.name} · ` : ''}${t(
+                      story.updates.length === 1 ? 'story.stages.one' : 'story.stages.many',
+                      { count: story.updates.length },
+                    )}`
+                : t('common.loading')}
             </p>
           </div>
-          <button className="close" type="button" onClick={onClose} aria-label="Cerrar">
+          <button className="close" type="button" onClick={onClose} aria-label={t('common.close')}>
             <Icon name="x" />
           </button>
         </div>
@@ -313,20 +317,22 @@ export default function StoryViewer({
   }
 
   return (
-    <div className="story-viewer story-viewer-inline" role="dialog" aria-modal="true" aria-label="Historia">
+    <div className="story-viewer story-viewer-inline" role="dialog" aria-modal="true" aria-label={t('story.label')}>
       <div className="story-viewer-inline-head">
         <button className="action-link" type="button" onClick={onClose}>
-          <Icon name="chevron" /> Volver a resultados
+          <Icon name="chevron" /> {t('story.backToResults')}
         </button>
         <span className="hint">
           {story
             ? story.status === 'WITHDRAWN'
-              ? 'Relato retirado'
-              : `${story.updates.length} etapas`
+              ? t('story.withdrawn')
+              : t(story.updates.length === 1 ? 'story.stages.one' : 'story.stages.many', {
+                  count: story.updates.length,
+                })
             : ''}
         </span>
       </div>
-      <h2 className="story-viewer-inline-title">{story?.title ?? title ?? 'Historia'}</h2>
+      <h2 className="story-viewer-inline-title">{story?.title ?? title ?? t('story.label')}</h2>
       {body}
     </div>
   );

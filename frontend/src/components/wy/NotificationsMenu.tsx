@@ -12,6 +12,7 @@ import {
   type NotificationItem,
 } from '@/lib/notifications';
 import { subscribeToNotifications } from '@/lib/notificationStream';
+import { useI18n } from '@/components/providers/I18nProvider';
 import { describeNotification, notificationTime } from './notificationText';
 
 interface NotificationsMenuProps {
@@ -22,6 +23,7 @@ const PREVIEW_LIMIT = 6;
 
 export default function NotificationsMenu({ unreadCount }: NotificationsMenuProps) {
   const router = useRouter();
+  const { t, language } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -133,7 +135,7 @@ export default function NotificationsMenu({ unreadCount }: NotificationsMenuProp
         className={badge > 0 ? 'icon-btn has-dot' : 'icon-btn'}
         type="button"
         onClick={() => setOpen((value) => !value)}
-        aria-label="Notificaciones"
+        aria-label={t('notif.title')}
         aria-expanded={open}
         aria-haspopup="dialog"
       >
@@ -141,30 +143,32 @@ export default function NotificationsMenu({ unreadCount }: NotificationsMenuProp
       </button>
 
       {open ? (
-        <div className="notif-dropdown" role="dialog" aria-label="Notificaciones">
+        <div className="notif-dropdown" role="dialog" aria-label={t('notif.title')}>
           <div className="notif-dropdown-head">
             <div>
-              <h3>Notificaciones</h3>
-              {badge > 0 ? <small>{badge} sin leer</small> : <small>Todo al día</small>}
+              <h3>{t('notif.title')}</h3>
+              {badge > 0 ? (
+                <small>{t('notif.unread', { count: badge })}</small>
+              ) : (
+                <small>{t('notif.allRead')}</small>
+              )}
             </div>
             {badge > 0 ? (
               <button className="text-link" type="button" onClick={() => void markAllRead()}>
-                Marcar leídas
+                {t('notifMenu.markRead')}
               </button>
             ) : null}
           </div>
 
           <div className="notif-dropdown-list">
-            {loading ? <p className="notif-dropdown-status">Cargando…</p> : null}
+            {loading ? <p className="notif-dropdown-status">{t('common.loading')}</p> : null}
             {!loading && error ? <p className="notif-dropdown-status">{error}</p> : null}
             {!loading && !error && items.length === 0 ? (
-              <p className="notif-dropdown-status">
-                Te avisaremos cuando alguien te siga, comente o te acompañe.
-              </p>
+              <p className="notif-dropdown-status">{t('notif.emptyCopy')}</p>
             ) : null}
             {!loading && !error
               ? items.map((item) => {
-                  const { icon, text } = describeNotification(item);
+                  const { icon, text } = describeNotification(item, t);
                   return (
                     <button
                       key={item.id}
@@ -177,7 +181,7 @@ export default function NotificationsMenu({ unreadCount }: NotificationsMenuProp
                       </span>
                       <span className="notif-row-copy">
                         <b>{text}</b>
-                        <small>{notificationTime(item.createdAt)}</small>
+                        <small>{notificationTime(item.createdAt, t, language)}</small>
                       </span>
                       {item.status === 'UNREAD' ? <span className="notif-row-dot" aria-hidden /> : null}
                     </button>
@@ -195,7 +199,7 @@ export default function NotificationsMenu({ unreadCount }: NotificationsMenuProp
                 router.push('/notificaciones');
               }}
             >
-              Ver más
+              {t('notifMenu.viewMore')}
               <Icon name="chevron" />
             </button>
           </div>

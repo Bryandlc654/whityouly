@@ -13,6 +13,7 @@ import { ANIMAL_AVATARS, AVATAR_PRESETS } from '@/lib/avatar';
 import Icon from '@/components/wy/Icon';
 import LanguageSwitcher from '@/components/wy/LanguageSwitcher';
 import { consumeReturnTo } from '@/lib/returnTo';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 const NAME_MIN = 3;
 const NAME_MAX = 30;
@@ -37,12 +38,14 @@ function normalizeName(value: string) {
   return value.normalize('NFKC').replace(/\s+/g, ' ').trim();
 }
 
-function validateName(value: string) {
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
+
+function validateName(value: string, t: Translate) {
   const name = normalizeName(value);
-  if (name.length < NAME_MIN) return `El seudónimo debe tener al menos ${NAME_MIN} caracteres.`;
-  if (name.length > NAME_MAX) return `El seudónimo no puede superar los ${NAME_MAX} caracteres.`;
+  if (name.length < NAME_MIN) return t('onboarding.nameTooShort', { min: NAME_MIN });
+  if (name.length > NAME_MAX) return t('onboarding.nameTooLong', { max: NAME_MAX });
   if (!NAME_PATTERN.test(name)) {
-    return 'Usa solo letras, números, espacios, guiones, puntos o guion bajo.';
+    return t('onboarding.nameInvalid');
   }
   return null;
 }
@@ -51,6 +54,7 @@ type NameStatusState = 'idle' | 'checking' | 'available' | 'unavailable' | 'erro
 
 export default function OnboardingPage() {
   const router = useRouter();
+  const { t } = useI18n();
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
@@ -89,11 +93,11 @@ export default function OnboardingPage() {
           setReady(true);
           return;
         }
-        setError('No se pudo comprobar tu cuenta. Inténtalo de nuevo en un momento.');
+        setError(t('onboarding.accountCheckError'));
         setReady(true);
       } catch {
         if (active) {
-          setError('No se pudo comprobar tu cuenta. Inténtalo de nuevo en un momento.');
+          setError(t('onboarding.accountCheckError'));
           setReady(true);
         }
       }
@@ -103,6 +107,7 @@ export default function OnboardingPage() {
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
   const loadCatalog = useCallback(async () => {
@@ -120,14 +125,14 @@ export default function OnboardingPage() {
   }, [loadCatalog]);
 
   useEffect(() => {
-    const invalid = validateName(name);
+    const invalid = validateName(name, t);
     if (invalid) {
       setNameStatus({ state: 'idle', message: invalid });
       return;
     }
 
     let cancelled = false;
-    setNameStatus({ state: 'checking', message: 'Comprobando disponibilidad…' });
+    setNameStatus({ state: 'checking', message: t('onboarding.nameChecking') });
     const timer = window.setTimeout(() => {
       void checkNameAvailability(name).then((result) => {
         if (cancelled) return;
@@ -137,10 +142,10 @@ export default function OnboardingPage() {
         }
         setNameStatus(
           result.data.available
-            ? { state: 'available', message: 'Seudónimo disponible.' }
+            ? { state: 'available', message: t('onboarding.nameAvailable') }
             : {
                 state: 'unavailable',
-                message: result.data.reason ?? 'Ese seudónimo ya está en uso.',
+                message: result.data.reason ?? t('onboarding.nameTaken'),
               },
         );
       });
@@ -150,6 +155,7 @@ export default function OnboardingPage() {
       cancelled = true;
       clearTimeout(timer);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name]);
 
   const interestOptions = useMemo(
@@ -168,17 +174,17 @@ export default function OnboardingPage() {
   const goNext = () => {
     setError('');
     if (step === 0) {
-      const invalid = validateName(name);
+      const invalid = validateName(name, t);
       if (invalid) {
         setError(invalid);
         return;
       }
       if (nameStatus.state === 'checking') {
-        setError('Espera a que terminemos de comprobar el seudónimo.');
+        setError(t('onboarding.nameWait'));
         return;
       }
       if (nameStatus.state !== 'available' && nameStatus.state !== 'error') {
-        setError(nameStatus.message || 'Elige un seudónimo disponible.');
+        setError(nameStatus.message || t('onboarding.nameChoose'));
         return;
       }
     }
@@ -194,7 +200,7 @@ export default function OnboardingPage() {
     if (availability.status !== 'ok' || !availability.data.available) {
       setError(
         availability.status === 'ok'
-          ? availability.data.reason ?? 'Ese seudónimo ya está en uso.'
+          ? availability.data.reason ?? t('onboarding.nameTaken')
           : availability.message,
       );
       setBusy(false);
@@ -233,12 +239,12 @@ export default function OnboardingPage() {
           className="auth-brand onboarding-brand"
           type="button"
           onClick={() => router.push('/login')}
-          aria-label="Volver a la portada"
+          aria-label={t('onboarding.backToCover')}
         >
           <span className="brand-crop" />
         </button>
         <div className="onboarding-card card">
-          <div className="step-line" aria-label={`Paso ${step + 2} de 3`}>
+          <div className="step-line" aria-label={t('onboarding.stepAria', { step: step + 2 })}>
             {[0, 1, 2].map((index) => (
               <Fragment key={index}>
                 {index > 0 ? (
@@ -255,7 +261,7 @@ export default function OnboardingPage() {
             ))}
           </div>
 
-          {!ready ? <p className="muted small">Comprobando tu cuenta…</p> : null}
+          {!ready ? <p className="muted small">{t('onboarding.checkingAccount')}</p> : null}
           {error ? (
             <p className="auth-error" role="alert">
               {error}
@@ -264,18 +270,18 @@ export default function OnboardingPage() {
 
           {ready && step === 0 ? (
             <>
-              <span className="auth-kicker">PASO 2 DE 3 · IDENTIDAD PÚBLICA</span>
-              <h1>¿Cómo quieres que te conozca la comunidad?</h1>
-              <p>Elige un seudónimo distinto a tu nombre real. Será único dentro de Withyouly.</p>
+              <span className="auth-kicker">{t('onboarding.step2.kicker')}</span>
+              <h1>{t('onboarding.step2.title')}</h1>
+              <p>{t('onboarding.step2.subtitle')}</p>
 
-              <label htmlFor="aliasName">Tu seudónimo único</label>
+              <label htmlFor="aliasName">{t('onboarding.step2.nameLabel')}</label>
               <div className="alias-field">
                 <span>@</span>
                 <input
                   id="aliasName"
                   value={name}
                   maxLength={NAME_MAX}
-                  placeholder="NubeVioleta"
+                  placeholder={t('onboarding.step2.namePlaceholder')}
                   onChange={(event) => setName(event.target.value)}
                   autoComplete="off"
                   spellCheck={false}
@@ -285,15 +291,14 @@ export default function OnboardingPage() {
                 {nameStatus.message}
               </p>
 
-              <label>Elige un avatar ilustrado</label>
+              <label>{t('onboarding.step2.avatarLabel')}</label>
               <p className="avatar-help">
-                Personas o animales ilustrados, sin fotografías personales. Podrás cambiarlo después
-                desde tu perfil.
+                {t('onboarding.step2.avatarHelp')}
               </p>
               <div
                 className="avatar-picker avatar-gallery"
                 role="group"
-                aria-label="Avatares de personas"
+                aria-label={t('onboarding.step2.peopleAria')}
               >
                 {AVATAR_PRESETS.map((url, index) => (
                   <button
@@ -307,13 +312,20 @@ export default function OnboardingPage() {
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={url} alt="" width={96} height={96} />
                     </span>
-                    <small>{AVATAR_NAMES[index] ?? `Avatar ${index + 1}`}</small>
+                    <small>
+                      {AVATAR_NAMES[index] ??
+                        t('onboarding.step2.avatarFallback', { index: index + 1 })}
+                    </small>
                   </button>
                 ))}
               </div>
 
-              <label>O elige un animal</label>
-              <div className="avatar-picker avatar-gallery" role="group" aria-label="Avatares de animales">
+              <label>{t('onboarding.step2.animalLabel')}</label>
+              <div
+                className="avatar-picker avatar-gallery"
+                role="group"
+                aria-label={t('onboarding.step2.animalsAria')}
+              >
                 {ANIMAL_AVATARS.map((item) => (
                   <button
                     key={item.url}
@@ -334,37 +346,34 @@ export default function OnboardingPage() {
               <div className="privacy-explainer">
                 <Icon name="shield" />
                 <div>
-                  <b>La comunidad verá esto</b>
-                  <span>
-                    Tu seudónimo, miniatura, biografía y relatos públicos. Nunca tu correo ni tu
-                    nombre real.
-                  </span>
+                  <b>{t('onboarding.step2.privacyTitle')}</b>
+                  <span>{t('onboarding.step2.privacyCopy')}</span>
                 </div>
               </div>
 
               <button className="primary auth-submit" type="button" onClick={goNext}>
-                Continuar
+                {t('onboarding.continue')}
               </button>
             </>
           ) : null}
 
           {ready && step === 1 ? (
             <>
-              <span className="auth-kicker">PASO 3 DE 3 · TU EXPERIENCIA</span>
-              <h1>Haz que Withyouly se sienta tuyo</h1>
-              <p>Elige algunos temas para comenzar. Después podrás cambiarlos desde tu perfil.</p>
-              <label>¿Qué relatos quieres encontrar primero?</label>
+              <span className="auth-kicker">{t('onboarding.step3.kicker')}</span>
+              <h1>{t('onboarding.step3.title')}</h1>
+              <p>{t('onboarding.step3.subtitle')}</p>
+              <label>{t('onboarding.step3.topicsLabel')}</label>
               {catalogError ? (
                 <p className="hint">
                   {catalogError}{' '}
                   <button className="text-link" type="button" onClick={() => void loadCatalog()}>
-                    Reintentar
+                    {t('common.retry')}
                   </button>
                 </p>
               ) : null}
-              <div className="topic-picker" role="group" aria-label="Temas de interés">
+              <div className="topic-picker" role="group" aria-label={t('onboarding.step3.topicsAria')}>
                 {interestOptions.length === 0 ? (
-                  <p className="hint">Cargando temas…</p>
+                  <p className="hint">{t('onboarding.step3.loadingTopics')}</p>
                 ) : (
                   interestOptions.map((topic) => {
                     const selected = interests.includes(topic);
@@ -385,23 +394,24 @@ export default function OnboardingPage() {
                 )}
               </div>
               <span className="char-count">
-                {interests.length}/{MAX_INTERESTS} elegidos
+                {t('onboarding.step3.selected', {
+                  selected: interests.length,
+                  max: MAX_INTERESTS,
+                })}
               </span>
 
               <div className="onboarding-settings">
                 <label>
                   <span>
-                    <b>Notificaciones de acompañamiento</b>
-                    <small>
-                      Avísame cuando alguien marque «Estoy contigo» o actualice un relato que sigo.
-                    </small>
+                    <b>{t('onboarding.step3.notifTitle')}</b>
+                    <small>{t('onboarding.step3.notifCopy')}</small>
                   </span>
                   <input type="checkbox" defaultChecked />
                 </label>
                 <label>
                   <span>
-                    <b>Resumen emocional semanal</b>
-                    <small>Un recordatorio privado para revisar cómo me he sentido.</small>
+                    <b>{t('onboarding.step3.weeklyTitle')}</b>
+                    <small>{t('onboarding.step3.weeklyCopy')}</small>
                   </span>
                   <input type="checkbox" defaultChecked />
                 </label>
@@ -412,8 +422,8 @@ export default function OnboardingPage() {
                   <Icon name="heart" />
                 </span>
                 <p>
-                  <b>Una última promesa</b> Comenta para acompañar, no para juzgar ni diagnosticar.
-                  Si algo te preocupa, repórtalo.
+                  <b>{t('onboarding.step3.promiseTitle')}</b>{' '}
+                  {t('onboarding.step3.promiseCopy')}
                 </p>
               </div>
 
@@ -423,7 +433,7 @@ export default function OnboardingPage() {
                 onClick={() => void submit()}
                 disabled={busy}
               >
-                {busy ? 'Creando tu personaje…' : 'Entrar a mi comunidad'}
+                {busy ? t('onboarding.step3.creating') : t('onboarding.step3.enter')}
               </button>
             </>
           ) : null}
