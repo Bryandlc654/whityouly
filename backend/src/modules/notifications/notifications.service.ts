@@ -1,5 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import type { MessageEvent } from '@nestjs/common';
 import { NotificationStatus, Prisma } from '@prisma/client';
+import { Observable, Subject, filter, interval, map, merge } from 'rxjs';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ContentPreferencesService } from '../content-preferences/content-preferences.service';
 import { visibleAvatar } from '../../common/privacy/character-privacy';
@@ -92,12 +94,26 @@ export class NotificationsService {
   private readonly queue: Prisma.NotificationCreateManyInput[][] = [];
   private processing = false;
 
+  /** Avisos en tiempo real: cada usuario recibe solo sus propios eventos. */
+  private readonly events = new Subject<string>();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly contentPreferences: ContentPreferencesService,
   ) {}
 
   // --- Escritura ------------------------------------------------------------
+
+  /** Flujo SSE del usuario: avisos y latido para mantener viva la conexión. */
+  stream(userId: string): Observable<MessageEvent> {
+    return merge(
+      this.events.pipe(
+        filter((id) => id === userId),
+        map(() => ({ data: { type: 'notifications' } })),
+      ),
+      interval(25_000).pipe(map(() => ({ data: { type: 'ping' } }))),
+    );
+  }
 
   async create(input: CreateNotificationInput): Promise<void> {
     if (this.isSelfNotification(input)) {
@@ -117,6 +133,7 @@ export class NotificationsService {
           actorCharacterId: input.actorCharacterId ?? null,
         },
       });
+      this.events.next(input.userId);
     } catch (error) {
       this.logger.warn(
         `No se pudo crear la notificación ${input.type}: ${(error as Error).message}`,
@@ -162,6 +179,7 @@ export class NotificationsService {
             createdAt: new Date(),
           },
         });
+        this.events.next(input.userId);
         return;
       }
 
@@ -174,6 +192,7 @@ export class NotificationsService {
           actorCharacterId: input.actorCharacterId ?? null,
         },
       });
+      this.events.next(input.userId);
     } catch (error) {
       this.logger.warn(
         `No se pudo agrupar la notificación ${input.type}: ${(error as Error).message}`,
@@ -253,6 +272,9 @@ export class NotificationsService {
         const chunk = this.queue.shift()!;
         try {
           await this.prisma.notification.createMany({ data: chunk });
+          for (const userId of new Set(chunk.map((row) => row.userId))) {
+            this.events.next(userId);
+          }
         } catch (error) {
           // Un lote roto no debe impedir que el resto de avisos lleguen.
           this.logger.warn(`No se pudieron crear notificaciones: ${(error as Error).message}`);
@@ -380,6 +402,7 @@ export class NotificationsService {
       }
     }
 
+    this.events.next(userId);
     return { id, status: 'READ' };
   }
 
@@ -389,6 +412,7 @@ export class NotificationsService {
       data: { status: NotificationStatus.READ },
     });
 
+    this.events.next(userId);
     return { updated: result.count };
   }
 

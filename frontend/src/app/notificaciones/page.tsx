@@ -18,6 +18,7 @@ import {
   NOTIFICATIONS_UPDATED_EVENT,
   type NotificationItem,
 } from '@/lib/notifications';import { describeNotification, notificationTime, IMPORTANT_NOTIFICATION_TYPES } from '@/components/wy/notificationText';
+import { subscribeToNotifications } from '@/lib/notificationStream';
 
 /** Tamaño de página del listado de avisos. */
 const PAGE_SIZE = 20;
@@ -116,6 +117,14 @@ export default function NotificationsPage() {
 
   useEffect(() => {
     if (authorized) void loadFirstPage();
+  }, [authorized, loadFirstPage]);
+
+  // Si llega un aviso mientras la bandeja está abierta, se refleja al momento.
+  useEffect(() => {
+    if (!authorized) return;
+    return subscribeToNotifications(() => {
+      void loadFirstPage();
+    });
   }, [authorized, loadFirstPage]);
 
   const loadMore = async () => {

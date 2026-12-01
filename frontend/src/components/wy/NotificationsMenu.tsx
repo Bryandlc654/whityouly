@@ -11,6 +11,7 @@ import {
   unreadNotificationsCount,
   type NotificationItem,
 } from '@/lib/notifications';
+import { subscribeToNotifications } from '@/lib/notificationStream';
 import { describeNotification, notificationTime } from './notificationText';
 
 interface NotificationsMenuProps {
@@ -27,6 +28,7 @@ export default function NotificationsMenu({ unreadCount }: NotificationsMenuProp
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [error, setError] = useState('');
   const [localUnread, setLocalUnread] = useState<number | null>(null);
+  const openRef = useRef(open);
 
   const badge = localUnread ?? unreadCount;
 
@@ -56,6 +58,23 @@ export default function NotificationsMenu({ unreadCount }: NotificationsMenuProp
   useEffect(() => {
     if (open) void load();
   }, [open, load]);
+
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
+
+  // Avisos en tiempo real: actualiza el contador y, si el panel está abierto,
+  // recarga la vista previa sin esperar a que la persona vuelva a pulsar.
+  useEffect(
+    () =>
+      subscribeToNotifications(() => {
+        void unreadNotificationsCount().then((result) => {
+          if (result.status === 'ok') setLocalUnread(result.data.count);
+        });
+        if (openRef.current) void load();
+      }),
+    [load],
+  );
 
   // Otra vista (por ejemplo, /notificaciones) puede marcar avisos como leídos:
   // la campana refleja el nuevo contador sin volver a pedirlo al servidor.

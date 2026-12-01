@@ -169,7 +169,7 @@ export class AuthController {
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @UseGuards(CsrfOriginGuard)
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Throttle({ default: { limit: 120, ttl: 60_000 } })
   @ApiOperation({ summary: 'Renovar el access token usando el refresh token (rotación)' })
   @ApiResponse({ status: 200, description: 'Nuevo access token y cookie de refresco rotada.' })
   @ApiResponse({ status: 401, description: 'Refresh token inválido o reutilizado.' })

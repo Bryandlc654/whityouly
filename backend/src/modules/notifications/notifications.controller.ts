@@ -1,7 +1,9 @@
-import { Controller, Get, Param, ParseUUIDPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, Header, Param, ParseUUIDPipe, Post, Query, Req, Sse, UseGuards } from '@nestjs/common';
+import type { MessageEvent } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
+import type { Observable } from 'rxjs';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { NotificationsService } from './notifications.service';
 import { ListNotificationsQueryDto } from './dto/notification.dto';
@@ -27,6 +29,15 @@ export class NotificationsController {
   @ApiOperation({ summary: 'Número de notificaciones sin leer' })
   unreadCount(@Req() req: AuthenticatedRequest) {
     return this.notificationsService.unreadCount(req.user.userId).then((count) => ({ count }));
+  }
+
+  @Sse('stream')
+  @Header('Cache-Control', 'no-cache, no-transform')
+  @Header('X-Accel-Buffering', 'no')
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Notificaciones en tiempo real (SSE)' })
+  stream(@Req() req: AuthenticatedRequest): Observable<MessageEvent> {
+    return this.notificationsService.stream(req.user.userId);
   }
 
   @Post('read-all')
