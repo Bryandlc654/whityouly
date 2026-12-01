@@ -106,6 +106,11 @@ Checklist de la configuración (verificar, no asumir):
 - `gzip on; gzip_types application/json application/javascript text/css ...;`
   El HTML de Next ya va comprimido; el JSON de la API no.
 - HTTP/2: `http2 on;` (nginx ≥ 1.25.1) o `listen 443 ssl http2;` (anterior).
+- **SSE de notificaciones** (`/notifications/stream`): `proxy_buffering off;
+  proxy_cache off; proxy_read_timeout 1h; proxy_set_header Connection '';` y
+  `add_header X-Accel-Buffering no always;`. Sin esto, nginx puede retener los
+  eventos y la campana no se actualiza en tiempo real. Ya está aplicado y
+  verificado con eventos de seguir/comentar/acompañar/etapa/respuesta.
 - Una sola capa de cabeceras. Si nginx y Next emiten HSTS/XFO/XCTO/Referrer/
   Permissions, usa `proxy_hide_header` para las duplicadas o elimina las de
   nginx. No ocultes la CSP si solo la emite Next.

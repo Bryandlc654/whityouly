@@ -24,9 +24,9 @@ Producto desplegado y operativo en producción:
 Funciones principales implementadas: autenticación con refresh rotatorio,
 sesiones y MFA; personajes y avatares; relatos con etapas, visibilidad y audio;
 feed y descubrimiento; comentarios, acompañamiento, seguimiento, guardados y
-notificaciones; mapa emocional, diario, árbol, cápsulas, cuidado y pulso;
-reportes, moderación, apelaciones, soporte y administración; biblioteca de
-imágenes/audio; i18n español/inglés.
+**notificaciones en tiempo real (SSE)**; mapa emocional, diario, árbol, cápsulas,
+cuidado y pulso; reportes, moderación, apelaciones, soporte y administración;
+biblioteca de imágenes/audio; i18n español/inglés (parcial, ver riesgos).
 
 No implementado: login con Google (solo modelo `OAuthIdentity`), panel de
 analítica, estudio creativo con IA, música y búsqueda semántica. La búsqueda de
@@ -46,7 +46,7 @@ relatos filtra por título, no por el cuerpo de las etapas.
 | Repositorio | `frontend/` + `backend/`; no versionar `.env` |
 
 **Pendiente de confirmar antes de la entrega:** titulares y accesos a la VM,
-Neon, DNS/Hostinger, repositorio, monitorización y buzón de seguridad. No hay
+DNS/Hostinger, repositorio, monitorización y buzón de seguridad. No hay
 credenciales en este documento.
 
 ## 3. Despliegue
@@ -69,7 +69,8 @@ El runbook completo está en [`docs/OPERATIONS.md`](docs/OPERATIONS.md). Resumen
 Es idempotente, pero para producción se recomienda migrar/sembrar en el release
 y arrancar solo `node dist/main.js`.
 
-**Esta auditoría no ha desplegado, reiniciado servicios ni hecho push.**
+**Despliegue realizado:** 1 de diciembre de 2026, commit `6932caf`, con
+migración `20261201120000_session_revoked_reason` aplicada y health 200.
 
 ## 4. Respaldos
 
@@ -111,47 +112,52 @@ y arrancar solo `node dist/main.js`.
 
 ## 7. Monitorización y health
 
-Estado actual: `GET /` devuelve una cadena estática; no comprueba PostgreSQL,
-Redis ni almacenamiento. No hay métricas, trazas ni alertas versionadas.
+`GET /health` comprueba PostgreSQL con `SELECT 1` y responde 200
+`{"status":"ok","db":"ok"}` o 503 si la base no responde. No expone secretos.
+No hay métricas, trazas ni alertas versionadas; Redis y el directorio de medios
+se comprueban aparte.
 
 Recomendado antes de abrir al público:
 
-- `/health` con `SELECT 1`, `PING` a Redis y comprobación del directorio de
-  medios; 503 si algo falla.
 - Alertas de 5xx, 429, latencia, disco (`df`), medios, certificado TLS y
   backups.
-- Comprobación de `systemctl is-active` y `nginx -t` en el despliegue.
+- Comprobación de `systemctl is-active`, `nginx -t` y `/health` en el despliegue.
 - Revisión de logs de journal/nginx tras cada release.
+- Añadir `PING` a Redis y comprobación de `MEDIA_LOCAL_DIR` al health si se
+  quiere un readiness completo.
 
 ## 8. Riesgos residuales abiertos
 
-1. **Medios locales en producción:** sin CDN ni backup externo; se pierden si se
-   recrea/limpia la VM y pueden llenar el disco. Migrar a S3/R2 + CDN.
-2. **Cuentas demo públicas:** hay personajes demo en producción. Retirarlos o
-   deshabilitar su login antes de una apertura pública.
-3. **Secretos/entornos:** el `.env` local apunta a una instancia Neon y la
-   configuración de referencia sugiere reutilizar los JWT en producción.
-   Verificar, rotar y separar dev/prod; no ejecutar migraciones/seed desde un
-   portátil.
-4. **Sesiones:** carrera de refresh entre pestañas que puede revocar todas las
-   sesiones; modal falso de “sesión expirada” en páginas públicas para
-   invitados. Corregir antes de campaña.
-5. **Medios firmados:** la URL cambia en cada respuesta (`exp` por segundo)
+1. **Medios locales en producción:** hay backup diario en la VM
+   (`withyouly-media-backup.timer`) y copia manual, pero no hay CDN ni copia
+   externa. Migrar a S3/R2 + CDN y probar restauración.
+2. **Secretos/entornos:** el `.env` local apunta a una instancia Neon de
+   desarrollo; producción usa PostgreSQL local. Rotar secretos, separar
+   dev/prod y no ejecutar migraciones/seed desde un portátil.
+3. **Medios firmados:** la URL cambia en cada respuesta (`exp` por segundo)
    mientras se cachea `immutable 1y`; se re-descargan imágenes/audios. Fijar
-   `exp` por ventana o URL estable.
-6. **E2E mínimo:** solo `GET /`; faltan auth, refresh, subida de audio, medios
-   firmados y permisos.
-7. **Rendimiento:** JSON de API sin gzip y HTTP/1.1; añadir gzip/HTTP/2,
-   `Access-Control-Max-Age` y revisar `client_max_body_size`.
-8. **Correo:** DKIM sin localizar, DMARC en `p=none`, SPF `~all` y sin CAA;
+   `exp` por ventana o URL estable; el enlace bearer dura 24 h.
+4. **E2E no versionado:** se ejecutaron pruebas externas (37 rutas × 2, SSE,
+   refresh concurrente), pero no hay suite Playwright dentro del repositorio.
+   Añadirla para que la regresión sea repetible.
+5. **i18n parcial:** 36 de 44 pantallas siguen en español; el diccionario está
+   completo y el plan está en `docs/I18N_PLAN.md`. No se debe prometer inglés
+   completo hasta cerrar el recorrido P0.
+6. **Legal:** `docs/PRIVACY_POLICY_DRAFT.md` es un borrador; faltan razón
+   social, NIF, domicilio, retención y revisión legal. El registro aún enlaza a
+   una guía, no a una política aprobada. Añadir condiciones del servicio.
+7. **Correo:** DKIM sin localizar, DMARC en `p=none`, SPF `~all` y sin CAA;
    ver `EMAIL_SECURITY.md`.
-9. **Migraciones:** el esquema no tiene `directUrl`; el `.env` usa pooler. El
-   próximo `prisma migrate deploy` puede fallar con PgBouncer.
-10. **Readiness:** `/health` no existe; un 200 de `/` no prueba que la BD esté
-    disponible.
-11. **Redis sin fallback:** si `REDIS_URL` está definido y Redis cae, el
-    throttler puede colgarse o devolver 500; añadir timeout, fallback y
-    healthcheck.
+8. **Redis sin fallback:** si `REDIS_URL` está definido y Redis cae, el
+   throttler puede colgarse o devolver 500; añadir timeout, fallback y
+   healthcheck.
+9. **MFA administrativo:** el bloqueo de intentos MFA ya existe, pero solo
+   SUPERADMIN exige MFA/step-up; ADMIN/MODERATOR no. Endurecer si se abren esos
+   roles.
+10. **Migraciones en arranque:** `start:prod` ejecuta migraciones y seed; en
+    producción conviene migrar en release y arrancar solo `node dist/main.js`.
+11. **Operación:** `www` no redirige a apex, `robots.txt` no está definido y no
+    hay métricas/trazas. Son mejoras de exposición y observabilidad.
 
 ## 9. Pendientes externos
 
@@ -159,27 +165,43 @@ Recomendado antes de abrir al público:
   backup versionado y política de lifecycle.
 - **DNS/Hostinger:** DKIM, DMARC (cuarentena/reject), CAA y SPF `-all` cuando
   estén confirmados todos los emisores.
-- **Legal:** política de privacidad, términos, retención, edad mínima, avisos de
-  crisis y tratamiento de datos sensibles. Requiere revisión legal; no se
-  inventan textos ni plazos.
-- **i18n:** revisión de textos es/en y correos transaccionales.
+- **Legal:** `docs/PRIVACY_POLICY_DRAFT.md` (borrador completo) y condiciones
+  del servicio; requiere completar datos del responsable y revisión legal.
+- **i18n:** plan y prioridades en `docs/I18N_PLAN.md`; inglés funcional acotado
+  con aviso visible.
 - **Producto:** Google OAuth, analítica, estudio creativo/IA, música y búsqueda
   en el cuerpo de los relatos.
-- **Accesos:** confirmar titulares de VM, Neon, DNS, Hostinger, repositorio y
+- **Accesos:** confirmar titulares de VM, DNS, Hostinger, repositorio y
   monitorización.
 
-## 10. Checklist de entrega
+## 10. Verificación final (1 de diciembre de 2026)
 
-- [x] Auditoría inicial de integración e infraestructura.
-- [x] Documentación operativa (`README.md`, `HANDOVER.md`,
-  `docs/OPERATIONS.md`, `EMAIL_SECURITY.md`) y script de backup.
-- [ ] Correcciones críticas/altas (medios, secretos, demo, sesiones).
-- [ ] Regresión E2E escritorio/móvil.
-- [ ] Verificación de seguridad y permisos.
-- [ ] Restauración de backup probada.
-- [ ] Informe final y entrega de accesos.
+| Prueba | Resultado |
+|---|---|
+| Backend build + tests | 509/509 en 53 archivos |
+| Frontend build + lint | 0 errores (81 warnings) |
+| Rutas escritorio/móvil | 37 × 2, 0 incidencias, 0 desbordes |
+| Notificaciones SSE | Seguir, comentar, acompañar, etapa y respuesta en 200–260 ms sin recargar |
+| Refresh concurrente | 3 refrescos simultáneos → 200/200/200; sesión viva |
+| Logout | Refresh y `/users/me` posteriores → 401 |
+| Invitado en perfil/ayuda | Sin modal falso de sesión |
+| Admin | Todas las pestañas en escritorio y móvil; sin 5xx |
+| `/health` | 200 con comprobación de PostgreSQL |
+| Medios/audio | MP3 servido como `audio/mpeg`; reproducción verificada |
+| Datos de prueba | Cuentas demo/QA eliminadas; backup previo conservado |
 
-## 11. Reglas de trabajo
+## 11. Checklist de entrega
+
+- [x] Auditoría inicial de integración, producto, seguridad, backend y frontend.
+- [x] Documentación operativa, agentes y script de backup.
+- [x] Correcciones críticas/altas (privacidad, sesiones, notificaciones, UX).
+- [x] Regresión E2E escritorio/móvil y SSE.
+- [x] Verificación de seguridad y permisos (IDOR A/B, CORS, CSRF, medios).
+- [ ] Restauración de backup probada en un entorno aislado.
+- [ ] Política de privacidad aprobada y publicada; i18n P0 cerrado.
+- [ ] Accesos y titulares confirmados; S3/CDN y DNS endurecidos.
+
+## 12. Reglas de trabajo
 
 - No se tocan cuentas, relatos ni archivos reales sin autorización.
 - No se publican secretos, tokens ni datos personales.

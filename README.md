@@ -162,7 +162,7 @@ se han compartido entre desarrollo y producción.
 | Personajes | Creación, perfil público, seudónimo, intereses, avatar (WebP), privacidad básica |
 | Relatos | Crear, editar, borrar, publicar/retirar, borradores, visibilidad, etapas evolutivas, imagen y audio por etapa, categorías/emociones/etiquetas |
 | Feed y descubrimiento | Feed personalizado, seguidos, tendencias, destacados curados, personajes recomendados y exploración |
-| Social | Comentarios y respuestas, acompañamiento, seguimiento de personajes/relatos, guardados privados y notificaciones |
+| Social | Comentarios y respuestas, acompañamiento, seguimiento de personajes/relatos, guardados privados y notificaciones en tiempo real (SSE) |
 | Espacio personal | Mapa emocional, diario, árbol, cápsulas, actividades de cuidado y pulso comunitario |
 | Moderación | Reportes, cola de moderación, acciones sobre contenido, apelaciones, soporte y auditoría |
 | Administración | Usuarios/roles/estado, archivos, taxonomía, destacados y resumen |
