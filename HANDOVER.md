@@ -49,10 +49,25 @@ relatos filtra por título, no por el cuerpo de las etapas.
 DNS/Hostinger, repositorio, monitorización y buzón de seguridad. No hay
 credenciales en este documento.
 
+### Acceso directo / PWA
+
+- Manifiesto en `/manifest.webmanifest` con `start_url: "/"`, `display:
+  standalone`, iconos 192/512/maskable y `apple-touch-icon`.
+- `/` y `/login` comprueban la cookie de refresco antes de pintar el acceso: con
+  sesión válida redirigen a `/feed` (o `/onboarding`); sin sesión, a `/login`.
+- La cookie `__Secure-wy_refresh` dura **30 días** (tope absoluto), es
+  `HttpOnly`, `Secure`, `SameSite=None` y `Path=/auth`.
+- Verificado simulando el relanzamiento del acceso directo: `/` con cookie →
+  `/feed`; `/login` con cookie → `/feed`; `/` sin cookie → `/login`.
+- **iOS:** si el acceso directo se crea después de iniciar sesión en Safari, iOS
+  puede usar un contenedor de cookies distinto y pedir un inicio de sesión
+  dentro de la PWA. Tras ese primer acceso, la sesión se conserva. Con la PWA
+  instalada y sesión iniciada dentro de ella, el relanzamiento mantiene la
+  sesión. A los 30 días hay que volver a entrar por el tope absoluto.
+
 ## 3. Despliegue
 
 El runbook completo está en [`docs/OPERATIONS.md`](docs/OPERATIONS.md). Resumen:
-
 1. Backup previo de base de datos y medios.
 2. `npm ci`, `npm run build`, `npm test` y `npm run lint` en backend.
 3. Migraciones con `prisma migrate deploy` en la fase de release. En producción
@@ -69,7 +84,7 @@ El runbook completo está en [`docs/OPERATIONS.md`](docs/OPERATIONS.md). Resumen
 Es idempotente, pero para producción se recomienda migrar/sembrar en el release
 y arrancar solo `node dist/main.js`.
 
-**Despliegue realizado:** 1 de diciembre de 2026, commit `6932caf`, con
+**Despliegue realizado:** 1 de diciembre de 2026, commit `bede145`, con
 migración `20261201120000_session_revoked_reason` aplicada y health 200.
 
 ## 4. Respaldos
@@ -182,6 +197,7 @@ Recomendado antes de abrir al público:
 | Frontend build + lint | 0 errores (81 warnings) |
 | Rutas escritorio/móvil | 37 × 2, 0 incidencias, 0 desbordes |
 | Notificaciones SSE | Seguir, comentar, acompañar, etapa y respuesta en 200–260 ms sin recargar |
+| PWA / acceso directo | `/` y `/login` con cookie → `/feed`; sin cookie → `/login`; manifiesto e iconos 200 |
 | Refresh concurrente | 3 refrescos simultáneos → 200/200/200; sesión viva |
 | Logout | Refresh y `/users/me` posteriores → 401 |
 | Invitado en perfil/ayuda | Sin modal falso de sesión |

@@ -167,7 +167,8 @@ se han compartido entre desarrollo y producción.
 | Moderación | Reportes, cola de moderación, acciones sobre contenido, apelaciones, soporte y auditoría |
 | Administración | Usuarios/roles/estado, archivos, taxonomía, destacados y resumen |
 | Archivos | Biblioteca de imágenes con cuotas, audio con transcodificación y borrado protegido |
-| i18n | Español e inglés en la interfaz |
+| PWA | Acceso directo con manifiesto, iconos y sesión persistente (30 días) |
+| i18n | Español por defecto; inglés parcial (plan en `docs/I18N_PLAN.md`) |
 
 **No implementado todavía:** login con Google (solo existe el modelo
 `OAuthIdentity`), panel de analítica, estudio creativo con IA, música y
