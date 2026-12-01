@@ -57,6 +57,10 @@ const MAX_FEED_ITEMS = 60;
 // haya publicado bastante: sus últimos relatos entran siempre y van primero.
 const FOLLOWING_FEED_LIMIT = 30;
 
+// Ventana durante la que el último relato propio publicado se mantiene fijado
+// al principio del feed, por delante de las recomendaciones.
+const OWN_RECENT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
 // Estados sobre los que el propietario todavía puede escribir. HIDDEN, REPORTED
 // y MODERATED son decisiones de moderación: no se pisan desde aquí.
 const EDITABLE_STATUSES: StoryStatus[] = [StoryStatus.DRAFT, StoryStatus.PUBLISHED];
@@ -1342,12 +1346,12 @@ export class StoriesService {
     const recent = recentPool.slice(0, FEED_SECTION_LIMIT);
     const recommended = this.topRecommended(recentPool, profile);
 
-    // Orden único de relevancia, sin repetir relatos: primero lo que ya sigues,
-    // luego lo recomendado, lo recién publicado, lo popular y el resto de la
-    // piscina fresca. Todo eso es "tu feed", sin separadores.
+    // Orden de descubrimiento: recomendaciones primero, luego lo que ya sigues,
+    // lo recién publicado, lo popular y el resto de la piscina. El último relato
+    // propio reciente se añade por delante justo después.
     const idsInOrder: string[] = [];
     const seen = new Set<string>();
-    for (const group of [following, recommended, recent, popular, recentPool]) {
+    for (const group of [recommended, following, recent, popular, recentPool]) {
       for (const row of group) {
         if (!seen.has(row.id)) {
           seen.add(row.id);
@@ -1355,15 +1359,39 @@ export class StoriesService {
         }
       }
     }
-    const wanted = idsInOrder.slice(0, MAX_FEED_ITEMS);
+    const baseWanted = idsInOrder.slice(0, MAX_FEED_ITEMS);
 
     // Las vistas completas solo se descargan de los relatos que se van a
     // mostrar, y en una única consulta.
     const fullRows = await this.prisma.story.findMany({
-      where: { id: { in: wanted } },
+      where: { id: { in: baseWanted } },
       select: STORY_LIST_SELECT_WITH_AUTHOR,
     });
-    const fullById = new Map(fullRows.map((row) => [row.id, row]));
+
+    // Al publicar, el autor debe ver su relato al inicio como reciente. Se
+    // incluye cualquier visibilidad porque solo se devuelve a su propietario.
+    const ownRecent = character
+      ? await this.prisma.story.findMany({
+          where: {
+            characterId: character.id,
+            status: StoryStatus.PUBLISHED,
+            createdAt: { gte: new Date(Date.now() - OWN_RECENT_WINDOW_MS) },
+          },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: 1,
+          select: STORY_LIST_SELECT_WITH_AUTHOR,
+        })
+      : [];
+
+    const ownRecentIds = new Set(ownRecent.map((row) => row.id));
+    const wanted = [
+      ...ownRecent.map((row) => row.id),
+      ...baseWanted.filter((id) => !ownRecentIds.has(id)),
+    ].slice(0, MAX_FEED_ITEMS);
+
+    const fullById = new Map(
+      [...fullRows, ...ownRecent].map((row) => [row.id, row]),
+    );
 
     return {
       items: wanted.map((id) => this.toPublicListView(fullById.get(id) as StoryListView)),

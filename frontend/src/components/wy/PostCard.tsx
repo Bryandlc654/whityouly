@@ -16,6 +16,8 @@ interface PostCardProps {
   /** Relato propio: no se ofrece "seguir autor" y se marca su estado. */
   isOwn?: boolean;
   statusLabel?: 'DRAFT' | 'PUBLISHED';
+  /** Relato propio recién publicado: se marca como reciente en el feed. */
+  recent?: boolean;
   /** Imagen/audio de la apertura, para relatos sin texto. */
   mediaUrl?: string | null;
   audioUrl?: string | null;
@@ -41,6 +43,7 @@ export default function PostCard({
   followingStory,
   isOwn = false,
   statusLabel,
+  recent = false,
   onSupport,
   onSave,
   onFollowAuthor,
@@ -111,6 +114,7 @@ export default function PostCard({
 
       <div className="post-tags">
         <span className="tag">{story.category}</span>
+        {recent ? <span className="tag update">Reciente</span> : null}
         {story.updateKind && story.updateKind !== 'Relato' ? (
           <span className="tag update">{story.updateKind}</span>
         ) : null}

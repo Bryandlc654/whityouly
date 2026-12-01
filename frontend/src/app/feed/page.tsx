@@ -674,6 +674,7 @@ export default function FeedPage() {
           story={entry}
           isOwn={entry.isOwn}
           statusLabel={entry.status}
+          recent={index === 0 && entry.isOwn}
           mediaUrl={entry.mediaUrl}
           audioUrl={entry.audioUrl}
           supported={supported.has(entry.id)}

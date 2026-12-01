@@ -741,6 +741,23 @@ describe('StoriesService', () => {
     ...overrides,
   });
 
+  it('el ultimo relato propio reciente se fija por delante de las recomendaciones', async () => {
+    prisma.character.findUnique.mockResolvedValue({ id: 'char-1', interests: [] });
+    prisma.follower.findMany.mockResolvedValue([]);
+    const own = taxoRow('own', { characterId: 'char-1' });
+    const other = taxoRow('other', { characterId: 'char-a' });
+
+    prisma.story.findMany
+      .mockResolvedValueOnce([])                 // relatos propios (perfil)
+      .mockResolvedValueOnce([own, other])       // piscina de candidatos
+      .mockResolvedValueOnce([])                 // populares
+      .mockResolvedValueOnce([own, other])       // vistas completas
+      .mockResolvedValueOnce([own]);             // propio reciente
+
+    const feed = await service.getFeed('user-1');
+    expect(feed.items.map((item) => item.id)).toEqual(['own', 'other']);
+  });
+
   it('las categorias que el autor ya usa influyen en la recomendacion', async () => {
     prisma.character.findUnique.mockResolvedValue({ id: 'char-1', interests: [] });
     prisma.follower.findMany.mockResolvedValue([]);
