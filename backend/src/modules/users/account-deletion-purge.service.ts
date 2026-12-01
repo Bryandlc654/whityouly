@@ -136,6 +136,28 @@ export class AccountDeletionPurgeService implements OnModuleInit, OnModuleDestro
         await tx.session.deleteMany({ where: { userId: request.userId } });
         await tx.commentDraft.deleteMany({ where: { userId: request.userId } });
 
+        // Contenido privado del espacio personal. Como la fila `User` se
+        // conserva anonimizada, el `onDelete: Cascade` nunca se dispara: si no
+        // se borra explícitamente, el diario, las cápsulas y las reflexiones de
+        // cuidado sobreviven a la baja.
+        await tx.diaryNote.deleteMany({ where: { userId: request.userId } });
+        await tx.careActivity.deleteMany({ where: { userId: request.userId } });
+        await tx.capsule.deleteMany({ where: { userId: request.userId } });
+        await tx.treeGarden.deleteMany({ where: { userId: request.userId } });
+        await tx.treeStyle.deleteMany({ where: { userId: request.userId } });
+        await tx.authorPreference.deleteMany({ where: { userId: request.userId } });
+
+        // Analítica propia y la generada por el personaje (no tiene FK, así que
+        // no cae al borrar el personaje).
+        await tx.analyticsEvent.deleteMany({
+          where: {
+            OR: [
+              { userId: request.userId },
+              ...(character ? [{ characterId: character.id }] : []),
+            ],
+          },
+        });
+
         // Al borrar el personaje caen sus relatos, etapas, comentarios,
         // seguidores y acompañamientos. Después se eliminan los medios.
         await tx.character.deleteMany({ where: { userId: request.userId } });
@@ -150,6 +172,15 @@ export class AccountDeletionPurgeService implements OnModuleInit, OnModuleDestro
             isEmailVerified: false,
             role: 'USER',
             status: 'DELETED',
+            // Datos personales y secretos de autenticación: no se conservan en
+            // la fila anonimizada que queda por integridad referencial.
+            birthDate: null,
+            mfaEnabled: false,
+            mfaSecret: null,
+            mfaRecoveryCodes: [],
+            emailVerificationCodeHash: null,
+            emailVerificationCodeExpiresAt: null,
+            emailVerificationAttempts: 0,
           },
         });
 

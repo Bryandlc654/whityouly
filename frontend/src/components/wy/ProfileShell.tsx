@@ -1,12 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { API_URL } from '@/lib/api';
 import { authFetch, ensureAccessToken, logout as endSession } from '@/lib/auth';
 import type { CharacterSummary } from '@/components/feed/types';
 import WyFrame, { type WyRoute } from './Shell';
 import RightRail from './RightRail';
+import JoinPrompt from './JoinPrompt';
 import { Sheet, type SheetRow } from './Overlays';
 import StoryViewer from './StoryViewer';
 import { unreadNotificationsCount } from '@/lib/notifications';
@@ -20,9 +21,26 @@ function initialsOf(name?: string | null) {
  * Envuelve contenido de servidor (como un perfil público) con el marco de la
  * app: barra superior, navegación lateral, rail derecho y cuenta. El contenido
  * se renderiza en el servidor y se pasa como `children`.
+ *
+ * Para invitados se usa un marco público: sin navegación autenticada ni rail
+ * personal, con una invitación a crear cuenta o iniciar sesión.
  */
-export default function ProfileShell({ children, className }: { children: ReactNode; className?: string }) {
+export default function ProfileShell({
+  children,
+  className,
+  publicPage = false,
+}: {
+  children: ReactNode;
+  className?: string;
+  /** Página pública (perfil): el marco arranca sin navegación autenticada. */
+  publicPage?: boolean;
+}) {
   const router = useRouter();
+  const pathname = usePathname();
+  // En páginas públicas no se enseña el rail personal hasta saber si hay sesión.
+  const [session, setSession] = useState<'checking' | 'guest' | 'member'>(
+    publicPage ? 'checking' : 'member',
+  );
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
   const [sheet, setSheet] = useState<{ title: string; rows: SheetRow[] } | null>(null);
   const [toast, setToast] = useState('');
@@ -37,8 +55,13 @@ export default function ProfileShell({ children, className }: { children: ReactN
 
   useEffect(() => {
     void (async () => {
-      // La página es pública: sin sesión no se pide nada.
-      if (!(await ensureAccessToken())) return;
+      // La página es pública: sin sesión no se pide nada privado.
+      if (!(await ensureAccessToken())) {
+        setSession('guest');
+        return;
+      }
+
+      setSession('member');
 
       try {
         const res = await authFetch(`${API_URL}/characters/me`);
@@ -113,6 +136,8 @@ export default function ProfileShell({ children, className }: { children: ReactN
     }
   };
 
+  const isMember = publicPage ? session === 'member' : session !== 'guest';
+
   return (
     <WyFrame
       characterInitials={initialsOf(character?.name)}
@@ -120,9 +145,11 @@ export default function ProfileShell({ children, className }: { children: ReactN
       activeRoute="character"
       className={className}
       onNavigate={navigate}
-      onOpenAccount={openAccount}
+      onOpenAccount={isMember ? openAccount : undefined}
       toast={toast}
-      unreadNotifications={unreadCount}
+      unreadNotifications={isMember ? unreadCount : 0}
+      publicView={!isMember}
+      showAccess={publicPage && session === 'guest'}
       overlay={
         reader ? (
           <StoryViewer storyId={reader.id} title={reader.title} onClose={() => setReader(null)} />
@@ -130,13 +157,22 @@ export default function ProfileShell({ children, className }: { children: ReactN
       }
       sheet={sheet ? <Sheet title={sheet.title} rows={sheet.rows} onClose={() => setSheet(null)} /> : null}
       rightRail={
-        <RightRail
-          summaryHidden={summaryHidden}
-          onToggleSummary={() => setSummaryHidden((value) => !value)}
-          onMood={() => router.push('/mi-estado')}
-        />
+        isMember ? (
+          <RightRail
+            summaryHidden={summaryHidden}
+            onToggleSummary={() => setSummaryHidden((value) => !value)}
+            onMood={() => router.push('/mi-estado')}
+          />
+        ) : null
       }
     >
+      {session === 'guest' ? (
+        <JoinPrompt
+          variant="card"
+          returnTo={pathname || '/'}
+          reason="Crea tu cuenta para acompañar a esta persona"
+        />
+      ) : null}
       {children}
     </WyFrame>
   );

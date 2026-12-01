@@ -238,7 +238,9 @@ export default function CapsulesPage() {
 
   const openManage = (capsule: Capsule) => {
     setEditing(capsule);
-    setEditContent(capsule.content);
+    // Una cápsula sellada llega sin contenido: no se rellena el editor para no
+    // sobrescribir el mensaje original al guardar.
+    setEditContent(capsule.isOpen ? capsule.content : '');
     setEditMood(capsule.mood ?? 'Esperanza');
     setEditDate(dateOnly(new Date(capsule.openAt)));
     setEditError('');
@@ -246,8 +248,9 @@ export default function CapsulesPage() {
 
   const saveEdit = async () => {
     if (!editing) return;
+    const sealed = !editing.isOpen;
     const text = editContent.trim();
-    if (!text) {
+    if (!sealed && !text) {
       setEditError('Escribe un mensaje para tu yo futuro.');
       return;
     }
@@ -263,7 +266,9 @@ export default function CapsulesPage() {
     setEditSaving(true);
     setEditError('');
     const result = await updateCapsule(editing.id, {
-      content: text,
+      // El mensaje sellado no se envía: la API no lo devuelve y reenviarlo vacío
+      // lo borraría.
+      ...(sealed ? {} : { content: text }),
       mood: editMood,
       ...(dateChanged && date ? { openAt: date.toISOString() } : {}),
     });
@@ -323,7 +328,11 @@ export default function CapsulesPage() {
             <div className="modal-head">
               <div>
                 <h2>Mi cápsula privada</h2>
-                <p>Puedes editar el mensaje o cambiar la fecha antes de abrirla.</p>
+                <p>
+                  {editing.isOpen
+                    ? 'Puedes editar el mensaje o cambiar la fecha.'
+                    : 'Está sellada: puedes cambiar la emoción y la fecha, pero no el mensaje.'}
+                </p>
               </div>
               <button className="close" type="button" onClick={() => setEditing(null)} aria-label="Cerrar">
                 <Icon name="x" />
@@ -332,12 +341,19 @@ export default function CapsulesPage() {
 
             <label className="field-label">
               Mensaje
-              <textarea
-                className="field"
-                value={editContent}
-                maxLength={5000}
-                onChange={(event) => setEditContent(event.target.value)}
-              />
+              {editing.isOpen ? (
+                <textarea
+                  className="field"
+                  value={editContent}
+                  maxLength={5000}
+                  onChange={(event) => setEditContent(event.target.value)}
+                />
+              ) : (
+                <p className="micro-label">
+                  El mensaje está sellado hasta la fecha de apertura. Puedes cambiar la emoción y
+                  la fecha, pero no leerlo ni editarlo todavía.
+                </p>
+              )}
             </label>
 
             <div className="capsule-options">

@@ -7,6 +7,7 @@ import {
   listNotifications,
   markAllNotificationsRead,
   markNotificationRead,
+  NOTIFICATIONS_UPDATED_EVENT,
   unreadNotificationsCount,
   type NotificationItem,
 } from '@/lib/notifications';
@@ -55,6 +56,17 @@ export default function NotificationsMenu({ unreadCount }: NotificationsMenuProp
   useEffect(() => {
     if (open) void load();
   }, [open, load]);
+
+  // Otra vista (por ejemplo, /notificaciones) puede marcar avisos como leídos:
+  // la campana refleja el nuevo contador sin volver a pedirlo al servidor.
+  useEffect(() => {
+    const onUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<{ unreadCount?: unknown }>).detail;
+      if (typeof detail?.unreadCount === 'number') setLocalUnread(detail.unreadCount);
+    };
+    window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, onUpdated);
+    return () => window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, onUpdated);
+  }, []);
 
   useEffect(() => {
     if (!open) return;

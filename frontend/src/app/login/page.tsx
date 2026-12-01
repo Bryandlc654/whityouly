@@ -9,6 +9,7 @@ import Icon from '@/components/wy/Icon';
 import VerifyCodeForm from '@/components/wy/VerifyCodeForm';
 import { consumeReturnTo } from '@/lib/returnTo';
 import { useI18n } from '@/components/providers/I18nProvider';
+import { useHydrated } from '@/lib/useHydrated';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -23,6 +24,9 @@ export default function LoginPage() {
   // Segundo factor: el login devuelve un desafío en vez de una sesión.
   const [mfaChallenge, setMfaChallenge] = useState<string | null>(null);
   const [mfaCode, setMfaCode] = useState('');
+  // Antes de hidratar no hay manejador de React: un Enter enviaría el formulario
+  // de forma nativa con los campos en la URL. Se bloquea el envío hasta montar.
+  const hydrated = useHydrated();
 
   const router = useRouter();
   const { t } = useI18n();
@@ -148,7 +152,7 @@ export default function LoginPage() {
       }
     >
       {mfaChallenge ? (
-        <form className="reference-form" onSubmit={handleMfa}>
+        <form className="reference-form" method="post" onSubmit={handleMfa}>
           <h1>{t('auth.mfa.title')}</h1>
           <p>{t('auth.mfa.subtitle')}</p>
           {error ? <div className="auth-error">{error}</div> : null}
@@ -177,7 +181,7 @@ export default function LoginPage() {
           <button
             className="primary reference-submit"
             type="submit"
-            disabled={loading || mfaCode.replace(/\s+/g, '').length < 6}
+            disabled={!hydrated || loading || mfaCode.replace(/\s+/g, '').length < 6}
           >
             {loading ? t('auth.login.submitting') : t('auth.mfa.submit')}
           </button>
@@ -192,7 +196,7 @@ export default function LoginPage() {
           />
         </div>
       ) : (
-      <form className="reference-form" onSubmit={handleLogin}>
+      <form className="reference-form" method="post" onSubmit={handleLogin}>
         <h1>{t('auth.login.title')}</h1>
         <p>{t('auth.login.subtitle')}</p>
         {sessionExpired ? (
@@ -246,7 +250,7 @@ export default function LoginPage() {
           </button>
         </div>
 
-        <button className="primary reference-submit" type="submit" disabled={loading || success}>
+        <button className="primary reference-submit" type="submit" disabled={!hydrated || loading || success}>
           {loading || success ? t('auth.login.submitting') : t('auth.login.submit')}
         </button>
 

@@ -53,6 +53,14 @@ export class LoginAttemptsService {
     return `login:fail:account:${this.hash(email)}`;
   }
 
+  /**
+   * Fallos del segundo factor. Van en su propio espacio de claves para que un
+   * código TOTP incorrecto no consuma los intentos de contraseña (ni al revés).
+   */
+  private mfaKey(userId: string): string {
+    return `mfa:fail:user:${this.hash(userId)}`;
+  }
+
   async getStatus(email: string, ip = 'unknown'): Promise<LockStatus> {
     const keys = {
       pair: this.pairKey(email, ip),
@@ -134,6 +142,81 @@ export class LoginAttemptsService {
     for (const key of keys) {
       this.memory.delete(key);
     }
+  }
+
+  /** ¿Está bloqueada la verificación MFA de esta cuenta? */
+  async getMfaStatus(userId: string): Promise<LockStatus> {
+    const key = this.mfaKey(userId);
+    const client = this.redis.getClient();
+
+    if (client) {
+      try {
+        const count = Number((await client.get(key)) ?? 0);
+        if (count >= env.mfaMaxAttempts) {
+          const ttl = await client.pTTL(key);
+          return {
+            locked: true,
+            retryAfterSeconds: Math.max(1, Math.ceil(ttl / 1000)),
+            delayMs: 0,
+          };
+        }
+        return { locked: false, retryAfterSeconds: 0, delayMs: 0 };
+      } catch (error) {
+        this.logger.warn(`No se pudo consultar MFA en Redis: ${(error as Error).message}`);
+      }
+    }
+
+    const now = Date.now();
+    const entry = this.memory.get(key);
+    if (!entry || entry.expiresAt <= now) {
+      if (entry) this.memory.delete(key);
+      return { locked: false, retryAfterSeconds: 0, delayMs: 0 };
+    }
+    if (entry.count >= env.mfaMaxAttempts) {
+      return {
+        locked: true,
+        retryAfterSeconds: Math.max(1, Math.ceil((entry.expiresAt - now) / 1000)),
+        delayMs: 0,
+      };
+    }
+    return { locked: false, retryAfterSeconds: 0, delayMs: 0 };
+  }
+
+  /** Suma un código MFA incorrecto para esa cuenta. */
+  async recordMfaFailure(userId: string): Promise<void> {
+    const key = this.mfaKey(userId);
+    const client = this.redis.getClient();
+
+    if (client) {
+      try {
+        const count = await client.incr(key);
+        if (count === 1) {
+          await client.pExpire(key, env.loginLockDurationMs);
+        }
+        return;
+      } catch (error) {
+        this.logger.warn(`No se pudo registrar el fallo MFA en Redis: ${(error as Error).message}`);
+      }
+    }
+
+    this.recordFailureInMemory(key);
+  }
+
+  /** Un acierto limpia el contador: el desafío vuelve a tener margen. */
+  async resetMfa(userId: string): Promise<void> {
+    const key = this.mfaKey(userId);
+    const client = this.redis.getClient();
+
+    if (client) {
+      try {
+        await client.del(key);
+        return;
+      } catch (error) {
+        this.logger.warn(`No se pudo limpiar MFA en Redis: ${(error as Error).message}`);
+      }
+    }
+
+    this.memory.delete(key);
   }
 
   private delayStatus(failures: number): LockStatus {

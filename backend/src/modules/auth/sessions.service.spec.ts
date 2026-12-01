@@ -88,4 +88,48 @@ describe('SessionsService', () => {
       data: expect.any(Object),
     });
   });
+
+  it('marca la rotación como ROTATED, el único motivo con ventana de gracia', async () => {
+    prisma.session.update.mockResolvedValue({});
+
+    await service.revoke('session-1', 'ROTATED');
+
+    expect(prisma.session.update).toHaveBeenCalledWith({
+      where: { id: 'session-1' },
+      data: { revokedAt: expect.any(Date), revokedReason: 'ROTATED' },
+    });
+  });
+
+  it('un cierre genérico no habilita la gracia (REVOKED)', async () => {
+    prisma.session.update.mockResolvedValue({});
+
+    await service.revoke('session-1');
+
+    expect(prisma.session.update).toHaveBeenCalledWith({
+      where: { id: 'session-1' },
+      data: { revokedAt: expect.any(Date), revokedReason: 'REVOKED' },
+    });
+  });
+
+  it('el logout por token se marca como LOGOUT', async () => {
+    prisma.session.updateMany.mockResolvedValue({ count: 1 });
+
+    await service.revokeByTokenHash('hash');
+
+    expect(prisma.session.updateMany).toHaveBeenCalledWith({
+      where: { refreshToken: 'hash', revokedAt: null },
+      data: { revokedAt: expect.any(Date), revokedReason: 'LOGOUT' },
+    });
+  });
+
+  it('las revocaciones masivas se marcan como SECURITY por defecto', async () => {
+    prisma.session.updateMany.mockResolvedValue({ count: 3 });
+
+    await service.revokeAllForUser('user-1');
+
+    expect(prisma.session.updateMany).toHaveBeenCalledWith({
+      where: { userId: 'user-1', revokedAt: null },
+      data: { revokedAt: expect.any(Date), revokedReason: 'SECURITY' },
+    });
+  });
 });

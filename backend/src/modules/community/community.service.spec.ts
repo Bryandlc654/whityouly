@@ -95,4 +95,14 @@ describe('CommunityService', () => {
     expect(oldBucket?.entries).toBe(0);
     expect(oldBucket?.emotion).toBeNull();
   });
+
+  it('excluye del agregado los registros borrados del diario privado', async () => {
+    await service.pulse({ days: 7, tzOffsetMinutes: 0 });
+
+    expect(prisma.emotionalLog.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ deletedAt: null }),
+      }),
+    );
+  });
 });

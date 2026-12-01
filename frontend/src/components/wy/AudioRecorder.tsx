@@ -104,6 +104,7 @@ export default function AudioRecorder({
   const mountedRef = useRef(true);
 
   useEffect(() => {
+    mountedRef.current = true;
     setSpeechSupported(Boolean(speechConstructor()));
     return () => {
       mountedRef.current = false;

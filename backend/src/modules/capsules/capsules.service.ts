@@ -4,6 +4,12 @@ import { CreateCapsuleDto, UpdateCapsuleDto } from './dto/capsule.dto';
 
 const TITLE_LENGTH = 60;
 
+/**
+ * Título de una cápsula que todavía no se puede abrir. Es fijo a propósito: no
+ * debe revelar nada del mensaje guardado.
+ */
+const SEALED_TITLE = 'Cápsula sellada';
+
 @Injectable()
 export class CapsulesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -15,7 +21,10 @@ export class CapsulesService {
       take: 100,
     });
 
-    return { items: rows.map((row) => this.toView(row)) };
+    // Un único instante para toda la página: todas las cápsulas se evalúan con
+    // el mismo reloj y no puede colarse una abierta a mitad de la respuesta.
+    const now = new Date();
+    return { items: rows.map((row) => this.toView(row, now)) };
   }
 
   async create(userId: string, dto: CreateCapsuleDto) {
@@ -74,14 +83,34 @@ export class CapsulesService {
     return date;
   }
 
-  private toView(capsule: {
-    id: string;
-    content: string;
-    mood: string | null;
-    openAt: Date;
-    createdAt: Date;
-    updatedAt: Date;
-  }) {
+  private toView(
+    capsule: {
+      id: string;
+      content: string;
+      mood: string | null;
+      openAt: Date;
+      createdAt: Date;
+      updatedAt: Date;
+    },
+    now: Date = new Date(),
+  ) {
+    const isOpen = capsule.openAt.getTime() <= now.getTime();
+
+    // Sellada: ni el mensaje ni un título derivado de él salen de la API. El
+    // cliente solo puede mostrar la fecha de apertura.
+    if (!isOpen) {
+      return {
+        id: capsule.id,
+        title: SEALED_TITLE,
+        content: null,
+        mood: capsule.mood,
+        openAt: capsule.openAt,
+        createdAt: capsule.createdAt,
+        updatedAt: capsule.updatedAt,
+        isOpen: false as const,
+      };
+    }
+
     return {
       id: capsule.id,
       title:
@@ -93,7 +122,7 @@ export class CapsulesService {
       openAt: capsule.openAt,
       createdAt: capsule.createdAt,
       updatedAt: capsule.updatedAt,
-      isOpen: capsule.openAt.getTime() <= Date.now(),
+      isOpen: true as const,
     };
   }
 }

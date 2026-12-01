@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { fetchPublicProfile, formatJoinDate } from '@/lib/characters';
 import Avatar from '@/components/wy/Avatar';
@@ -29,6 +28,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   // que un 429 puntual deje un perfil inexistente en los buscadores.
   return {
     title: result.status === 'missing' ? 'Perfil no encontrado — Whityouly' : 'Perfil — Whityouly',
+    // Perfiles privados o inexistentes no deben indexarse.
+    robots: result.status === 'missing' ? { index: false, follow: false } : undefined,
   };
 }
 
@@ -37,16 +38,39 @@ export default async function PublicProfilePage({ params }: PageProps) {
   const result = await fetchPublicProfile(name);
 
   // Un perfil privado responde igual que uno inexistente: el mensaje no revela
-  // si ese seudónimo está registrado.
+  // si ese seudónimo está registrado. Se renderiza aquí (y no con notFound())
+  // para que el estado llegue en el HTML inicial, también sin JavaScript.
   if (result.status === 'missing') {
-    notFound();
+    return (
+      <ProfileShell publicPage>
+        <section className="screen">
+          <div className="auth-card card center">
+            <div className="status-icon err">
+              <Icon name="lock" />
+            </div>
+            <h1>Este perfil es privado o no existe</h1>
+            <p className="auth-note">
+              Puede que el seudónimo no exista o que su propietario haya decidido mantenerlo en
+              privado. Desde Explorar puedes encontrar otros relatos y personas.
+            </p>
+            <Link
+              href="/explorar"
+              className="primary"
+              style={{ display: 'grid', placeItems: 'center', textDecoration: 'none' }}
+            >
+              Volver a Explorar
+            </Link>
+          </div>
+        </section>
+      </ProfileShell>
+    );
   }
 
   // Aquí sí se distinguen: la API no pudo responder, así que no se afirma nada
   // sobre el perfil. Se ofrece reintentar en lugar de un 404 que no es cierto.
   if (result.status === 'unavailable') {
     return (
-      <ProfileShell>
+      <ProfileShell publicPage>
         <section className="screen">
           <div className="auth-card card center">
             <div className="status-icon err">
@@ -74,7 +98,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
   const joinDate = formatJoinDate(profile.createdAt);
 
   return (
-    <ProfileShell>
+    <ProfileShell publicPage>
       <ProfileAccessGuard authorName={profile.name}>
         <section className="screen">
           <section className="profile-card card">

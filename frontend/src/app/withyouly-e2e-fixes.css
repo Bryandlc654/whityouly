@@ -440,3 +440,10 @@ body .wy .bottom-nav .create-fab svg{display:block;width:25px;height:25px}
 .wy .explore-person-name{border:0;background:transparent;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .wy .explore-person-name:hover{color:var(--purple);text-decoration:underline}
 
+
+/* Marco publico (perfil de invitado): una sola columna, sin rails personales. */
+.wy .app-shell.public-shell{display:block;max-width:760px;margin:0 auto;padding:22px 18px calc(40px + env(safe-area-inset-bottom))}
+@media(min-width:821px){.wy .app-shell.public-shell{padding:28px 22px 48px}}
+
+/* /crear: el boton Publicar relato no debe quedar bajo la barra inferior fija. */
+@media(max-width:820px){.wy.compose-mode .screen{padding-bottom:calc(112px + env(safe-area-inset-bottom))}}

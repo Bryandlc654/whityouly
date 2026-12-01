@@ -553,7 +553,11 @@ export default function FeedPage() {
             ]
           : []),
         { label: 'Seguir actualizaciones', icon: 'bell', onClick: () => void toggleFollowStory(storyId) },
-        { label: 'Guardar relato', icon: 'bookmark', onClick: () => void toggleSave(storyId) },
+        {
+          label: saved.has(storyId) ? 'Quitar de guardados' : 'Guardar relato',
+          icon: 'bookmark',
+          onClick: () => void toggleSave(storyId),
+        },
         { label: 'Compartir relato', icon: 'share', onClick: () => shareFromId(storyId) },
         ...(authorName && !isOwn
           ? [

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { Session } from '@prisma/client';
+import { Session, SessionRevocationReason } from '@prisma/client';
 
 export interface CreateSessionInput {
   id: string;
@@ -51,38 +51,53 @@ export class SessionsService {
   async revokeIfOwned(id: string, userId: string): Promise<boolean> {
     const result = await this.prisma.session.updateMany({
       where: { id, userId, revokedAt: null },
-      data: { revokedAt: new Date() },
+      data: { revokedAt: new Date(), revokedReason: SessionRevocationReason.REVOKED },
     });
     return result.count > 0;
   }
 
-  async revokeAllForUserExcept(userId: string, exceptSessionId: string): Promise<number> {
+  async revokeAllForUserExcept(
+    userId: string,
+    exceptSessionId: string,
+    reason: SessionRevocationReason = SessionRevocationReason.SECURITY,
+  ): Promise<number> {
     const result = await this.prisma.session.updateMany({
       where: { userId, revokedAt: null, NOT: { id: exceptSessionId } },
-      data: { revokedAt: new Date() },
+      data: { revokedAt: new Date(), revokedReason: reason },
     });
     return result.count;
   }
 
-  revoke(id: string): Promise<Session> {
+  /**
+   * Cierra una sesión concreta. El motivo importa: solo `ROTATED` (rotación
+   * normal del refresh) permite que el token anterior siga sirviendo durante la
+   * ventana de gracia. Por defecto se marca `REVOKED`, que no la habilita.
+   */
+  revoke(
+    id: string,
+    reason: SessionRevocationReason = SessionRevocationReason.REVOKED,
+  ): Promise<Session> {
     return this.prisma.session.update({
       where: { id },
-      data: { revokedAt: new Date() },
+      data: { revokedAt: new Date(), revokedReason: reason },
     });
   }
 
   async revokeByTokenHash(refreshTokenHash: string): Promise<number> {
     const result = await this.prisma.session.updateMany({
       where: { refreshToken: refreshTokenHash, revokedAt: null },
-      data: { revokedAt: new Date() },
+      data: { revokedAt: new Date(), revokedReason: SessionRevocationReason.LOGOUT },
     });
     return result.count;
   }
 
-  async revokeAllForUser(userId: string): Promise<number> {
+  async revokeAllForUser(
+    userId: string,
+    reason: SessionRevocationReason = SessionRevocationReason.SECURITY,
+  ): Promise<number> {
     const result = await this.prisma.session.updateMany({
       where: { userId, revokedAt: null },
-      data: { revokedAt: new Date() },
+      data: { revokedAt: new Date(), revokedReason: reason },
     });
     return result.count;
   }
@@ -105,7 +120,7 @@ export class SessionsService {
     const toRevoke = activeSessions.slice(maxSessions).map((session) => session.id);
     const result = await this.prisma.session.updateMany({
       where: { id: { in: toRevoke } },
-      data: { revokedAt: new Date() },
+      data: { revokedAt: new Date(), revokedReason: SessionRevocationReason.REVOKED },
     });
     return result.count;
   }

@@ -10,6 +10,7 @@ import { AuthAuditService } from './auth-audit.service.js';
 import { CooldownService } from '../../common/cooldown/cooldown.service.js';
 import { JwtService } from '@nestjs/jwt';
 import { MailService } from '../../common/mail/mail.service.js';
+import { hashRecoveryCode } from '../../common/security/totp.js';
 
 interface Mocks {
   usersService: {
@@ -21,6 +22,7 @@ interface Mocks {
     markEmailAsVerified: ReturnType<typeof vi.fn>;
     setEmailVerificationCode: ReturnType<typeof vi.fn>;
     recordEmailVerificationFailure: ReturnType<typeof vi.fn>;
+    replaceRecoveryCodes: ReturnType<typeof vi.fn>;
   };
   sessionsService: {
     create: ReturnType<typeof vi.fn>;
@@ -39,6 +41,9 @@ interface Mocks {
     getStatus: ReturnType<typeof vi.fn>;
     recordFailure: ReturnType<typeof vi.fn>;
     reset: ReturnType<typeof vi.fn>;
+    getMfaStatus: ReturnType<typeof vi.fn>;
+    recordMfaFailure: ReturnType<typeof vi.fn>;
+    resetMfa: ReturnType<typeof vi.fn>;
   };
   auditService: {
     logLoginSuccess: ReturnType<typeof vi.fn>;
@@ -72,6 +77,7 @@ describe('AuthService', () => {
         markEmailAsVerified: vi.fn(),
         setEmailVerificationCode: vi.fn().mockResolvedValue(undefined),
         recordEmailVerificationFailure: vi.fn().mockResolvedValue(1),
+        replaceRecoveryCodes: vi.fn().mockResolvedValue(undefined),
       },
       sessionsService: {
         create: vi.fn().mockResolvedValue({}),
@@ -90,6 +96,9 @@ describe('AuthService', () => {
         getStatus: vi.fn().mockResolvedValue({ locked: false, retryAfterSeconds: 0, delayMs: 0 }),
         recordFailure: vi.fn().mockResolvedValue(undefined),
         reset: vi.fn().mockResolvedValue(undefined),
+        getMfaStatus: vi.fn().mockResolvedValue({ locked: false, retryAfterSeconds: 0, delayMs: 0 }),
+        recordMfaFailure: vi.fn().mockResolvedValue(undefined),
+        resetMfa: vi.fn().mockResolvedValue(undefined),
       },
       auditService: {
         logLoginSuccess: vi.fn().mockResolvedValue(undefined),
@@ -196,7 +205,7 @@ describe('AuthService', () => {
     expect(mocks.mailerService.sendMail).not.toHaveBeenCalled();
   });
 
-  it('revoca todas las sesiones al reutilizar un refresh token ya rotado', async () => {
+  it('revoca todas las sesiones al reutilizar un refresh token rotado fuera de la ventana de gracia', async () => {
     mocks.jwtService.verifyAsync.mockResolvedValue({
       sub: 'user-1',
       email: 'user@example.com',
@@ -206,15 +215,99 @@ describe('AuthService', () => {
     mocks.sessionsService.findById.mockResolvedValue({
       id: 'session-1',
       userId: 'user-1',
-      // El hash almacenado coincide con el token presentado, pero la sesión ya fue rotada.
+      // El hash almacenado coincide con el token presentado, pero la sesión fue
+      // rotada hace más de la ventana de gracia.
       refreshToken: createHash('sha256').update('refresh-token').digest('hex'),
-      revokedAt: new Date(),
+      revokedAt: new Date(Date.now() - 60_000),
+      revokedReason: 'ROTATED',
       expiresAt: new Date(Date.now() + 60_000),
+      absoluteExpiresAt: new Date(Date.now() + 86_400_000),
     });
 
     await expect(service.refresh('refresh-token')).rejects.toBeInstanceOf(UnauthorizedException);
-    expect(mocks.sessionsService.revokeAllForUser).toHaveBeenCalledWith('user-1');
+    expect(mocks.sessionsService.revokeAllForUser).toHaveBeenCalledWith('user-1', 'SECURITY');
     expect(mocks.auditService.logTokenReuse).toHaveBeenCalled();
+    expect(mocks.sessionsService.create).not.toHaveBeenCalled();
+  });
+
+  it('trata como carrera benigna un refresh en los 30 s posteriores a la rotación', async () => {
+    const absoluteExpiresAt = new Date(Date.now() + 10 * 86_400_000);
+    mocks.jwtService.verifyAsync.mockResolvedValue({
+      sub: 'user-1',
+      email: 'user@example.com',
+      sid: 'session-1',
+      type: 'refresh',
+    });
+    mocks.sessionsService.findById.mockResolvedValue({
+      id: 'session-1',
+      userId: 'user-1',
+      refreshToken: createHash('sha256').update('refresh-token').digest('hex'),
+      revokedAt: new Date(Date.now() - 5_000),
+      revokedReason: 'ROTATED',
+      expiresAt: new Date(Date.now() + 60_000),
+      absoluteExpiresAt,
+    });
+    mocks.usersService.findById.mockResolvedValue({
+      id: 'user-1',
+      email: 'user@example.com',
+      status: 'ACTIVE',
+    });
+
+    const result = await service.refresh('refresh-token');
+
+    expect(result.accessToken).toBeDefined();
+    expect(mocks.sessionsService.revokeAllForUser).not.toHaveBeenCalled();
+    expect(mocks.auditService.logTokenReuse).not.toHaveBeenCalled();
+    // No se reescribe `revokedAt`: eso reiniciaría la ventana en cada reintento.
+    expect(mocks.sessionsService.revoke).not.toHaveBeenCalled();
+    expect(mocks.sessionsService.create.mock.calls[0][0].absoluteExpiresAt).toEqual(
+      absoluteExpiresAt,
+    );
+  });
+
+  it('no aplica la gracia a una sesión cerrada por logout, aunque sea reciente', async () => {
+    mocks.jwtService.verifyAsync.mockResolvedValue({
+      sub: 'user-1',
+      email: 'user@example.com',
+      sid: 'session-1',
+      type: 'refresh',
+    });
+    mocks.sessionsService.findById.mockResolvedValue({
+      id: 'session-1',
+      userId: 'user-1',
+      refreshToken: createHash('sha256').update('refresh-token').digest('hex'),
+      revokedAt: new Date(Date.now() - 1_000),
+      revokedReason: 'LOGOUT',
+      expiresAt: new Date(Date.now() + 60_000),
+      absoluteExpiresAt: new Date(Date.now() + 86_400_000),
+    });
+
+    await expect(service.refresh('refresh-token')).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(mocks.sessionsService.revokeAllForUser).toHaveBeenCalledWith('user-1', 'SECURITY');
+    expect(mocks.auditService.logTokenReuse).toHaveBeenCalled();
+    expect(mocks.sessionsService.create).not.toHaveBeenCalled();
+  });
+
+  it('no aplica la gracia a una sesión cerrada por seguridad', async () => {
+    mocks.jwtService.verifyAsync.mockResolvedValue({
+      sub: 'user-1',
+      email: 'user@example.com',
+      sid: 'session-1',
+      type: 'refresh',
+    });
+    mocks.sessionsService.findById.mockResolvedValue({
+      id: 'session-1',
+      userId: 'user-1',
+      refreshToken: createHash('sha256').update('refresh-token').digest('hex'),
+      revokedAt: new Date(Date.now() - 1_000),
+      revokedReason: 'SECURITY',
+      expiresAt: new Date(Date.now() + 60_000),
+      absoluteExpiresAt: new Date(Date.now() + 86_400_000),
+    });
+
+    await expect(service.refresh('refresh-token')).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(mocks.sessionsService.revokeAllForUser).toHaveBeenCalledWith('user-1', 'SECURITY');
+    expect(mocks.sessionsService.create).not.toHaveBeenCalled();
   });
 
   it('rechaza un refresh token que no corresponde a la sesión', async () => {
@@ -265,7 +358,7 @@ describe('AuthService', () => {
     const created = mocks.sessionsService.create.mock.calls[0][0];
     expect(created.absoluteExpiresAt).toEqual(absoluteExpiresAt);
     expect(created.expiresAt.getTime()).toBeLessThanOrEqual(absoluteExpiresAt.getTime());
-    expect(mocks.sessionsService.revoke).toHaveBeenCalledWith('session-1');
+    expect(mocks.sessionsService.revoke).toHaveBeenCalledWith('session-1', 'ROTATED');
   });
 
   it('rechaza una sesión cuyo tope absoluto ya venció', async () => {
@@ -316,6 +409,62 @@ describe('AuthService', () => {
       'unknown',
     );
     expect(mocks.auditService.logLoginFailure).toHaveBeenCalled();
+  });
+
+  describe('verificación MFA', () => {
+    const mfaUser = (overrides: Record<string, unknown> = {}) => ({
+      id: 'user-1',
+      email: 'user@example.com',
+      status: 'ACTIVE',
+      mfaEnabled: true,
+      // Secreto cifrado de mentira: el descifrado falla y la verificación cae al
+      // código de recuperación, que es lo que ejercitan estas pruebas.
+      mfaSecret: 'encrypted-secret',
+      mfaRecoveryCodes: [],
+      ...overrides,
+    });
+
+    beforeEach(() => {
+      mocks.jwtService.verifyAsync.mockResolvedValue({ sub: 'user-1', type: 'mfa' });
+      mocks.usersService.findById.mockResolvedValue(mfaUser());
+    });
+
+    it('bloquea la verificación cuando la cuenta acumula fallos', async () => {
+      mocks.loginAttemptsService.getMfaStatus.mockResolvedValue({
+        locked: true,
+        retryAfterSeconds: 600,
+        delayMs: 0,
+      });
+
+      await expect(service.verifyMfaLogin('challenge', '123456')).rejects.toThrow(
+        /Demasiados códigos/,
+      );
+      expect(mocks.loginAttemptsService.recordMfaFailure).not.toHaveBeenCalled();
+      expect(mocks.sessionsService.create).not.toHaveBeenCalled();
+    });
+
+    it('cuenta el código incorrecto para poder bloquear el desafío', async () => {
+      await expect(service.verifyMfaLogin('challenge', '123456')).rejects.toThrow(
+        'Código de verificación incorrecto.',
+      );
+
+      expect(mocks.loginAttemptsService.recordMfaFailure).toHaveBeenCalledWith('user-1');
+      expect(mocks.sessionsService.create).not.toHaveBeenCalled();
+    });
+
+    it('un código válido limpia los fallos y emite la sesión', async () => {
+      const code = 'ABCD-EFGH';
+      mocks.usersService.findById.mockResolvedValue(
+        mfaUser({ mfaRecoveryCodes: [hashRecoveryCode(code)] }),
+      );
+
+      const result = await service.verifyMfaLogin('challenge', code);
+
+      expect(result.accessToken).toBeDefined();
+      expect(mocks.loginAttemptsService.resetMfa).toHaveBeenCalledWith('user-1');
+      expect(mocks.usersService.replaceRecoveryCodes).toHaveBeenCalled();
+      expect(mocks.sessionsService.create).toHaveBeenCalled();
+    });
   });
 
   it('restablece la contraseña, revoca sesiones y notifica por correo', async () => {

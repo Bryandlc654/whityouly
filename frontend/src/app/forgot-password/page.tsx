@@ -6,6 +6,7 @@ import { API_URL, extractErrorMessage } from '@/lib/api';
 import Icon from '@/components/wy/Icon';
 import { useI18n } from '@/components/providers/I18nProvider';
 import AuthCard from '@/components/wy/AuthCard';
+import { useHydrated } from '@/lib/useHydrated';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -14,6 +15,9 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState('');
   const router = useRouter();
   const { t } = useI18n();
+
+  // Evita el envío nativo (GET) antes de que React hidrate el formulario.
+  const hydrated = useHydrated();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,7 +59,7 @@ export default function ForgotPasswordPage() {
         </>
       }
     >
-      <form className="reference-form" onSubmit={handleSubmit}>
+      <form className="reference-form" method="post" onSubmit={handleSubmit}>
         <h1>{t('auth.forgot.title')}</h1>
         <p>{t('auth.forgot.subtitle')}</p>
 
@@ -77,7 +81,7 @@ export default function ForgotPasswordPage() {
           />
         </div>
 
-        <button className="primary reference-submit" type="submit" disabled={loading}>
+        <button className="primary reference-submit" type="submit" disabled={!hydrated || loading}>
           {loading ? t('auth.login.submitting') : t('auth.forgot.submit')}
         </button>
 

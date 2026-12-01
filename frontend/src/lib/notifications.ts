@@ -5,13 +5,16 @@ import type { LoadResult } from './account';
 
 export type NotificationStatus = 'UNREAD' | 'READ';
 
+/** Aviso global para que la campana refleje cambios hechos en otra vista. */
+export const NOTIFICATIONS_UPDATED_EVENT = 'withyouly:notifications-updated';
+
 export interface NotificationItem {
   id: string;
   type: string;
   status: NotificationStatus;
   entityType: string;
   entityId: string | null;
-  /** CuÃ¡ntos eventos agrupa (1 = aviso individual). */
+  /** Cuántos eventos agrupa (1 = aviso individual). */
   count: number;
   createdAt: string;
   actor: { name: string; avatarUrl: string | null } | null;

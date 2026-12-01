@@ -4,23 +4,23 @@ import ProfileShell from '@/components/wy/ProfileShell';
 
 export default function ProfileNotFound() {
   return (
-    <ProfileShell>
+    <ProfileShell publicPage>
       <section className="screen">
         <div className="auth-card card center">
           <div className="status-icon err">
-            <Icon name="x" />
+            <Icon name="lock" />
           </div>
-          <h1>No encontramos ese perfil</h1>
+          <h1>Este perfil es privado o no existe</h1>
           <p className="auth-note">
             Puede que el seudónimo no exista o que su propietario haya decidido mantenerlo en
-            privado.
+            privado. Desde Explorar puedes encontrar otros relatos y personas.
           </p>
           <Link
-            href="/feed"
+            href="/explorar"
             className="primary"
             style={{ display: 'grid', placeItems: 'center', textDecoration: 'none' }}
           >
-            Volver al inicio
+            Volver a Explorar
           </Link>
         </div>
       </section>

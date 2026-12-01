@@ -163,13 +163,17 @@ export default function PreferencesSection({ account, onSaved }: Props) {
               <Icon name="mail" />
             </span>
             <span>
-              <b>Avisarme por correo</b>
-              <small>Nuevos seguidores, reacciones y comentarios.</small>
+              <b>
+                Avisarme por correo <span className="tag">Próximamente</span>
+              </b>
+              <small>Nuevos seguidores, reacciones y comentarios. Todavía no enviamos correos.</small>
             </span>
             <span>
               <input
                 type="checkbox"
                 checked={preferences.emailNotifications}
+                disabled
+                title="Disponible próximamente"
                 onChange={(event) =>
                   setPreferences((prev) => ({ ...prev, emailNotifications: event.target.checked }))
                 }
@@ -182,13 +186,17 @@ export default function PreferencesSection({ account, onSaved }: Props) {
               <Icon name="bell" />
             </span>
             <span>
-              <b>Notificaciones en el navegador</b>
-              <small>Requiere que las tengas permitidas en el navegador.</small>
+              <b>
+                Notificaciones en el navegador <span className="tag">Próximamente</span>
+              </b>
+              <small>Requiere que las tengas permitidas en el navegador. Aún no están disponibles.</small>
             </span>
             <span>
               <input
                 type="checkbox"
                 checked={preferences.pushNotifications}
+                disabled
+                title="Disponible próximamente"
                 onChange={(event) =>
                   setPreferences((prev) => ({ ...prev, pushNotifications: event.target.checked }))
                 }

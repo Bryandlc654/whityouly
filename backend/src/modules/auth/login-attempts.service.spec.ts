@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { LoginAttemptsService } from './login-attempts.service';
+import { env } from '../../config/env';
 import type { RedisService } from '../../common/redis/redis.service';
 
 const service = new LoginAttemptsService({
@@ -46,5 +47,22 @@ describe('LoginAttemptsService', () => {
     const status = await service.getStatus(email, '192.0.2.250');
     expect(status.locked).toBe(false);
     expect(status.delayMs).toBeGreaterThan(0);
+  });
+
+  it('bloquea la verificación MFA de una cuenta tras los fallos configurados', async () => {
+    const userId = `mfa-${Date.now()}`;
+
+    for (let i = 0; i < env.mfaMaxAttempts; i += 1) {
+      await service.recordMfaFailure(userId);
+    }
+
+    await expect(service.getMfaStatus(userId)).resolves.toMatchObject({ locked: true });
+    // El bloqueo MFA no contamina los intentos de contraseña de la cuenta.
+    await expect(service.getStatus('otra@example.com', '203.0.113.20')).resolves.toMatchObject({
+      locked: false,
+    });
+
+    await service.resetMfa(userId);
+    await expect(service.getMfaStatus(userId)).resolves.toMatchObject({ locked: false });
   });
 });

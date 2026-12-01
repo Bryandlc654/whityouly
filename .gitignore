@@ -13,10 +13,35 @@ logs/
 # Artefactos de compilación incremental de TypeScript
 *.tsbuildinfo
 
+# Secretos y configuración local. Nunca versionar valores reales.
 .env
 .env.*
 *.env
 !*.example
 
+# Auditoría visual y perfiles de navegador (pueden contener cookies).
+.audit/
+frontend/.audit/
+
+# Copias de seguridad y volcados locales. No ignorar migration.sql.
+backups/
+dumps/
+*.dump
+*.sql.gz
+
+# Temporales de ejecución.
+tmp/
+*.tmp
+*.pid
+
+# Por defecto la documentación suelta no se versiona; estas sí.
 *.md
 *.txt
+!HANDOVER.md
+!modelo_base_datos.md
+!roadmap_backend.md
+!docs/
+!docs/**/*.md
+# Equipo de agentes del proyecto
+!.opencode/agents/*.md
+

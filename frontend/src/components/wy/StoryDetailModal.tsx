@@ -46,7 +46,7 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
   const addImageInput = useRef<HTMLInputElement>(null);
   const addAudioInput = useRef<HTMLInputElement>(null);
 
-  // EdiciÃ³n de una etapa existente. `undefined` = no tocar; `null` = quitar.
+  // Edición de una etapa existente. `undefined` = no tocar; `null` = quitar.
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
   const [editImage, setEditImage] = useState<string | null | undefined>(undefined);
@@ -174,7 +174,7 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
         <div>
           <h2>{story.title}</h2>
           <p>
-            {stages.length} {stages.length === 1 ? 'etapa' : 'etapas'} Â·{' '}
+            {stages.length} {stages.length === 1 ? 'etapa' : 'etapas'} ·{' '}
             {story.status === 'PUBLISHED' ? 'Publicado' : 'Borrador'}
           </p>
         </div>
@@ -241,7 +241,7 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
                 />
                 <div className="row-between">
                   <span className="hint" style={{ margin: 0 }}>
-                    {editImageUrl ? 'Con imagen' : 'Sin imagen'} Â· {editAudioUrl ? 'con audio' : 'sin audio'}
+                    {editImageUrl ? 'Con imagen' : 'Sin imagen'} · {editAudioUrl ? 'con audio' : 'sin audio'}
                   </span>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button
@@ -345,7 +345,7 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
       />
       <div className="row-between" style={{ marginTop: 8 }}>
         <span className="hint" style={{ margin: 0 }}>
-          {addImage ? 'Imagen lista' : 'Sin imagen'} Â· {addAudio ? 'audio listo' : 'sin audio'}
+          {addImage ? 'Imagen lista' : 'Sin imagen'} · {addAudio ? 'audio listo' : 'sin audio'}
         </span>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button className="secondary" type="button" disabled={busy} onClick={() => addImageInput.current?.click()}>

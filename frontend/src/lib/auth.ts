@@ -109,19 +109,19 @@ export async function authFetch(input: string, init: RequestInit = {}): Promise<
   // sin token al cargar una página privada y el 401 en cascada que generaban.
   await bootstrapSession();
 
+  // Solo hay "sesión expirada" si existía una sesión que no se pudo renovar.
+  // Un invitado que recibe un 401 no debe ver el aviso modal.
+  const hadSession = Boolean(tokenStorage.getAccess());
+
   const response = await fetch(input, buildInit(tokenStorage.getAccess()));
 
   if (response.status !== 401) {
     return response;
   }
 
-  // Sin token en memoria no hay nada que renovar: la cookie de sesión no era
-  // válida (invitado o sesión cerrada).
-  if (!tokenStorage.getAccess()) {
-    tokenStorage.clear();
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
-    }
+  // Sin sesión previa no hay nada que renovar (invitado o sesión ya cerrada):
+  // se devuelve el 401 para que la página decida, sin disparar el modal.
+  if (!hadSession) {
     return response;
   }
 

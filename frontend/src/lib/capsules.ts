@@ -28,17 +28,22 @@ function parseCapsule(value: unknown): Capsule | null {
   const id = typeof record.id === 'string' ? record.id : null;
   const content = typeof record.content === 'string' ? record.content : null;
   const openAt = typeof record.openAt === 'string' ? record.openAt : null;
-  if (!id || !content || !openAt) return null;
+  if (!id || !openAt) return null;
+
+  const isOpen = record.isOpen === true || new Date(openAt).getTime() <= Date.now();
+  // Una cápsula sellada llega sin contenido a propósito (la API no lo revela).
+  // Se conserva la ficha con su título genérico en lugar de descartarla.
+  if (content === null && isOpen) return null;
 
   return {
     id,
-    title: typeof record.title === 'string' ? record.title : content.slice(0, 60),
-    content,
+    title: typeof record.title === 'string' ? record.title : (content ?? '').slice(0, 60),
+    content: content ?? '',
     mood: typeof record.mood === 'string' ? record.mood : null,
     openAt,
     createdAt: typeof record.createdAt === 'string' ? record.createdAt : new Date(0).toISOString(),
     updatedAt: typeof record.updatedAt === 'string' ? record.updatedAt : new Date(0).toISOString(),
-    isOpen: record.isOpen === true || new Date(openAt).getTime() <= Date.now(),
+    isOpen,
   };
 }
 

@@ -121,6 +121,7 @@ export default function MyStoriesPage() {
   const [stories, setStories] = useState<MyStoryListItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [listLoading, setListLoading] = useState(false);
   const [view, setView] = useState<StoryView>('published');
   const [saved, setSaved] = useState<SavedStory[]>([]);
   const [savedLoading, setSavedLoading] = useState(false);
@@ -158,8 +159,16 @@ export default function MyStoriesPage() {
   }, []);
 
   const loadStories = useCallback(async (status: StatusFilter, cursor?: string) => {
-    if (!cursor) setListError('');
+    if (!cursor) {
+      setListError('');
+      // Evita el falso estado vacío: mientras llega la primera página se
+      // muestra el esqueleto y no la lista anterior de otra pestaña.
+      setListLoading(true);
+      setStories([]);
+    }
     const result = await listMyStories({ status, cursor });
+
+    if (!cursor) setListLoading(false);
 
     if (result.status !== 'ok') {
       setListError(result.message);
@@ -682,7 +691,7 @@ export default function MyStoriesPage() {
           </div>
         )}
 
-        {loading ? <SkeletonList count={3} /> : null}
+        {loading || listLoading ? <SkeletonList count={3} /> : null}
 
         {!loading && view !== 'saved' && listError ? (
           <div className="auth-error" role="alert">
@@ -712,7 +721,7 @@ export default function MyStoriesPage() {
           </div>
         ) : null}
 
-        {!loading && view !== 'saved' && !listError && stories.length === 0 ? (
+        {!loading && !listLoading && view !== 'saved' && !listError && stories.length === 0 ? (
           <div className="empty-state">
             <h2>{view === 'drafts' ? 'No tienes borradores' : 'Todavía no has publicado relatos'}</h2>
             <p>

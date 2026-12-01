@@ -6,58 +6,21 @@ import { API_URL } from '@/lib/api';
 import { ensureAccessToken, authFetch, logout as endSession, tokenStorage } from '@/lib/auth';
 import type { CharacterSummary } from '@/components/feed/types';
 import Icon from '@/components/wy/Icon';
-import type { IconName } from '@/components/wy/icons';
 import RightRail from '@/components/wy/RightRail';
 import WyFrame, { type WyRoute } from '@/components/wy/Shell';
 import { Sheet, type SheetRow } from '@/components/wy/Overlays';
-import PageSkeleton from '@/components/wy/PageSkeleton';
+import PageSkeleton, { SkeletonList } from '@/components/wy/PageSkeleton';
 import { useI18n } from '@/components/providers/I18nProvider';
+import {
+  listNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  NOTIFICATIONS_UPDATED_EVENT,
+  type NotificationItem,
+} from '@/lib/notifications';import { describeNotification, notificationTime, IMPORTANT_NOTIFICATION_TYPES } from '@/components/wy/notificationText';
 
-interface DemoNotice {
-  id: string;
-  group: 'important' | 'activity';
-  icon: IconName;
-  key: string;
-  href: string;
-}
-
-const NOTICES: DemoNotice[] = [
-  {
-    id: 'comment-demo',
-    key: 'n1',
-    group: 'important',
-    icon: 'message',
-    href: '/feed',
-  },
-  {
-    id: 'update-demo',
-    key: 'n2',
-    group: 'important',
-    icon: 'trend',
-    href: '/feed',
-  },
-  {
-    id: 'summary-demo',
-    key: 'n3',
-    group: 'important',
-    icon: 'pulse',
-    href: '/mi-estado',
-  },
-  {
-    id: 'author-demo',
-    key: 'n4',
-    group: 'activity',
-    icon: 'heart',
-    href: '/personaje/CalmaDeDomingo',
-  },
-  {
-    id: 'support-demo',
-    key: 'n5',
-    group: 'activity',
-    icon: 'heart',
-    href: '/feed',
-  },
-];
+/** Tamaño de página del listado de avisos. */
+const PAGE_SIZE = 20;
 
 function initialsOf(name?: string | null) {
   if (!name) return '?';
@@ -69,7 +32,15 @@ export default function NotificationsPage() {
   const { t } = useI18n();
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
   const [loading, setLoading] = useState(true);
-  const [unread, setUnread] = useState(NOTICES.map((notice) => notice.id));
+  const [authorized, setAuthorized] = useState(false);
+  const [items, setItems] = useState<NotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  // Arranca en true para no enseñar el estado vacío antes de la primera carga.
+  const [listLoading, setListLoading] = useState(true);
+  const [listError, setListError] = useState('');
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [markingAll, setMarkingAll] = useState(false);
   const [sheet, setSheet] = useState<{ title: string; rows: SheetRow[] } | null>(null);
   const [toast, setToast] = useState('');
   const [summaryHidden, setSummaryHidden] = useState(false);
@@ -79,6 +50,14 @@ export default function NotificationsPage() {
     setToast(message);
     if (toastTimer.current) clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(''), 2400);
+  }, []);
+
+  // Mantiene sincronizada la campana de la barra superior con esta vista.
+  const syncBell = useCallback((count: number) => {
+    if (typeof window === 'undefined') return;
+    window.dispatchEvent(
+      new CustomEvent(NOTIFICATIONS_UPDATED_EVENT, { detail: { unreadCount: count } }),
+    );
   }, []);
 
   useEffect(() => () => {
@@ -103,7 +82,10 @@ export default function NotificationsPage() {
           router.replace('/onboarding');
           return;
         }
-        if (res.ok) setCharacter(await res.json());
+        if (res.ok) {
+          setCharacter(await res.json());
+          setAuthorized(true);
+        }
       } catch (err) {
         console.error('Error verificando sesión', err);
       } finally {
@@ -113,6 +95,44 @@ export default function NotificationsPage() {
 
     void verify();
   }, [router]);
+
+  const loadFirstPage = useCallback(async () => {
+    setListLoading(true);
+    setListError('');
+
+    const result = await listNotifications({ limit: PAGE_SIZE });
+    setListLoading(false);
+
+    if (result.status !== 'ok') {
+      setListError(result.message);
+      return;
+    }
+
+    setItems(result.data.items);
+    setNextCursor(result.data.nextCursor);
+    setUnreadCount(result.data.unreadCount);
+    syncBell(result.data.unreadCount);
+  }, [syncBell]);
+
+  useEffect(() => {
+    if (authorized) void loadFirstPage();
+  }, [authorized, loadFirstPage]);
+
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    const result = await listNotifications({ cursor: nextCursor, limit: PAGE_SIZE });
+    setLoadingMore(false);
+
+    if (result.status !== 'ok') {
+      notify(result.message);
+      return;
+    }
+
+    setItems((prev) => [...prev, ...result.data.items]);
+    setNextCursor(result.data.nextCursor);
+    setUnreadCount(result.data.unreadCount);
+  };
 
   const logout = useCallback(async () => {
     await endSession();
@@ -174,39 +194,98 @@ export default function NotificationsPage() {
     }
   };
 
-  const markAllRead = () => {
-    setUnread([]);
+  const markAllRead = async () => {
+    if (markingAll || unreadCount === 0) return;
+    setMarkingAll(true);
+    const result = await markAllNotificationsRead();
+    setMarkingAll(false);
+
+    if (result.status !== 'ok') {
+      notify(result.message);
+      return;
+    }
+
+    setItems((prev) => prev.map((item) => ({ ...item, status: 'READ' as const })));
+    setUnreadCount(0);
+    syncBell(0);
     notify(t('notif.markedAll'));
   };
 
-  const renderRows = (group: DemoNotice['group']) =>
-    NOTICES.filter((notice) => notice.group === group).map((notice) => {
-      const isUnread = unread.includes(notice.id);
+  const targetFor = (item: NotificationItem): string | null => {
+    if (item.entityType === 'STORY' && item.entityId) {
+      return `/relato/${encodeURIComponent(item.entityId)}`;
+    }
+    if (item.entityType === 'CHARACTER' && item.actor) {
+      return `/personaje/${encodeURIComponent(item.actor.name)}`;
+    }
+    return null;
+  };
+
+  const openItem = async (item: NotificationItem) => {
+    if (item.status === 'UNREAD') {
+      // Optimista: el aviso se marca al instante; si falla se restaura.
+      const nextUnread = Math.max(0, unreadCount - 1);
+      setItems((prev) =>
+        prev.map((row) => (row.id === item.id ? { ...row, status: 'READ' as const } : row)),
+      );
+      setUnreadCount(nextUnread);
+      syncBell(nextUnread);
+
+      const result = await markNotificationRead(item.id);
+      if (result.status !== 'ok') {
+        setItems((prev) =>
+          prev.map((row) => (row.id === item.id ? { ...row, status: 'UNREAD' as const } : row)),
+        );
+        setUnreadCount(unreadCount);
+        syncBell(unreadCount);
+        notify(result.message);
+        return;
+      }
+    }
+
+    const target = targetFor(item);
+    if (target) router.push(target);
+  };
+
+  const renderRows = (group: 'important' | 'activity') => {
+    const rows = items.filter((item) =>
+      group === 'important'
+        ? IMPORTANT_NOTIFICATION_TYPES.has(item.type)
+        : !IMPORTANT_NOTIFICATION_TYPES.has(item.type),
+    );
+
+    if (rows.length === 0) return null;
+
+    return rows.map((item) => {
+      const { icon, text } = describeNotification(item);
+      const isUnread = item.status === 'UNREAD';
       return (
         <button
-          key={notice.id}
+          key={item.id}
           className={`notification card notification-link${isUnread ? ' unread' : ''}`}
           type="button"
-          onClick={() => {
-            setUnread((prev) => prev.filter((id) => id !== notice.id));
-            router.push(notice.href);
-          }}
+          onClick={() => void openItem(item)}
         >
           <span className="notification-icon">
-            <Icon name={notice.icon} />
+            <Icon name={icon} />
           </span>
           <span>
-            <b>{t(`notif.${notice.key}.text`)}</b>
+            <b>{text}</b>
             <small>
-              {isUnread ? t('notif.new') : t('notif.read')} � {t(`notif.${notice.key}.action`)}
+              {isUnread ? t('notif.new') : t('notif.read')} · {notificationTime(item.createdAt)}
             </small>
           </span>
           <Icon name="chevron" />
         </button>
       );
     });
+  };
 
-  if (loading) {
+  const hasImportant = items.some((item) => IMPORTANT_NOTIFICATION_TYPES.has(item.type));
+  const hasActivity = items.some((item) => !IMPORTANT_NOTIFICATION_TYPES.has(item.type));
+  const showEmpty = !listLoading && !listError && items.length === 0;
+
+  if (loading || !authorized) {
     return (
       <PageSkeleton variant="list" />
     );
@@ -220,7 +299,7 @@ export default function NotificationsPage() {
       onNavigate={navigate}
       onOpenAccount={openAccount}
       toast={toast}
-      unreadNotifications={unread.length}
+      unreadNotifications={unreadCount}
       sheet={sheet ? <Sheet title={sheet.title} rows={sheet.rows} onClose={() => setSheet(null)} /> : null}
       rightRail={
         <RightRail
@@ -236,16 +315,77 @@ export default function NotificationsPage() {
             <h1>{t('notif.title')}</h1>
             <p>{t('notif.subtitle')}</p>
           </div>
-          <button className="text-link" type="button" onClick={markAllRead}>
+          <button
+            className="text-link"
+            type="button"
+            onClick={() => void markAllRead()}
+            disabled={markingAll || unreadCount === 0}
+          >
             {t('notif.markAll')}
           </button>
         </div>
 
-        <h2 className="notice-section-title">{t('notif.groupImportant')}</h2>
-        {renderRows('important')}
+        {unreadCount > 0 ? (
+          <p className="muted small" role="status">{t('notif.unread', { count: unreadCount })}</p>
+        ) : null}
 
-        <h2 className="notice-section-title">{t('notif.groupActivity')}</h2>
-        {renderRows('activity')}
+        {listLoading && items.length === 0 ? <SkeletonList count={3} /> : null}
+
+        {!listLoading && listError && items.length === 0 ? (
+          <div className="auth-error" role="alert">
+            {listError}
+            <button
+              className="text-link"
+              type="button"
+              onClick={() => void loadFirstPage()}
+              style={{ marginLeft: 8 }}
+            >
+              {t('common.retry')}
+            </button>
+          </div>
+        ) : null}
+
+        {listError && items.length > 0 ? (
+          <div className="auth-error" role="alert">{listError}</div>
+        ) : null}
+
+        {showEmpty ? (
+          <section className="empty-state card">
+            <span>
+              <Icon name="bell" />
+            </span>
+            <h2>{t('notif.emptyTitle')}</h2>
+            <p>{t('notif.emptyCopy')}</p>
+            <button className="secondary" type="button" onClick={() => router.push('/explorar')}>
+              {t('feed.empty.cta')}
+            </button>
+          </section>
+        ) : null}
+
+        {hasImportant ? (
+          <>
+            <h2 className="notice-section-title">{t('notif.groupImportant')}</h2>
+            {renderRows('important')}
+          </>
+        ) : null}
+
+        {hasActivity ? (
+          <>
+            <h2 className="notice-section-title">{t('notif.groupActivity')}</h2>
+            {renderRows('activity')}
+          </>
+        ) : null}
+
+        {nextCursor ? (
+          <button
+            className="secondary"
+            type="button"
+            onClick={() => void loadMore()}
+            disabled={loadingMore}
+          >
+            {loadingMore ? t('common.loading') : t('notif.loadMore')}
+          </button>
+        ) : null}
 
         <p className="private-line">
           <Icon name="lock" /> {t('notif.private')}

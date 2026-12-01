@@ -103,7 +103,9 @@ export class CommunityService {
     const from = new Date(localToday.getTime() - (days - 1) * DAY_MS + tz * 60_000);
 
     const rows = await this.prisma.emotionalLog.findMany({
-      where: { loggedAt: { gte: from } },
+      // Los registros que la persona borró de su diario privado no deben seguir
+      // contando en un agregado que se publica.
+      where: { deletedAt: null, loggedAt: { gte: from } },
       orderBy: [{ loggedAt: 'desc' }, { id: 'desc' }],
       take: ROW_CAP,
       select: {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { API_URL } from '@/lib/api';
 import { fetchAccount } from '@/lib/account';
 import { ensureAccessToken, authFetch, logout as endSession, tokenStorage } from '@/lib/auth';
@@ -129,6 +129,7 @@ function toEntry(story: FollowingStory, authorName: string, preferredLanguage: s
 
 export default function ExplorePage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -241,25 +242,33 @@ export default function ExplorePage() {
     });
   }, [router]);
 
+  // La URL es la fuente de verdad de la búsqueda: así el buscador de la
+  // cabecera funciona también cuando ya estamos en /explorar (misma ruta,
+  // query distinta). Se aplica solo cuando cambian los parámetros para no
+  // pisar los filtros que la persona elige a mano.
+  const appliedParams = useRef('');
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const initialQ = params.get('q');
-    const initialTab = params.get('tab');
-    const category = params.get('category') ?? params.get('topic');
-    const emotion = params.get('emotion');
-    const scope = params.get('scope');
-    const kind = params.get('kind');
-    const sort = params.get('sort');
+    const key = searchParams.toString();
+    if (key === appliedParams.current) return;
+    appliedParams.current = key;
 
-    if (initialQ) setQ(initialQ);
-    if (category) setSelCat(category);
-    if (emotion) setSelEmo(emotion);
-    if (scope === 'peru' || scope === 'global') setSelScope(scope);
-    if (kind === 'updates' || kind === 'new' || kind === 'closure') setSelKind(kind);
-    if (sort === 'recent') setSelSort('recent');
+    const initialQ = searchParams.get('q');
+    const initialTab = searchParams.get('tab');
+    const category = searchParams.get('category') ?? searchParams.get('topic');
+    const emotion = searchParams.get('emotion');
+    const scope = searchParams.get('scope');
+    const kind = searchParams.get('kind');
+    const sort = searchParams.get('sort');
+
+    setQ(initialQ ?? '');
+    setSelCat(category);
+    setSelEmo(emotion);
+    setSelScope(scope === 'peru' || scope === 'global' ? scope : '');
+    setSelKind(kind === 'updates' || kind === 'new' || kind === 'closure' ? kind : '');
+    setSelSort(sort === 'recent' ? 'recent' : '');
     if (initialTab === 'personajes') setTab('people');
     else if (initialTab === 'historias') setTab('stories');
-  }, []);
+  }, [searchParams]);
 
   useEffect(() => {
     if (!searchMode) {
@@ -537,7 +546,11 @@ export default function ExplorePage() {
       title: 'Opciones del relato',
       rows: [
         { label: 'Seguir actualizaciones', icon: 'bell', onClick: () => void toggleFollowStory(storyId) },
-        { label: 'Guardar relato', icon: 'bookmark', onClick: () => void toggleSave(storyId) },
+        {
+          label: saved.has(storyId) ? 'Quitar de guardados' : 'Guardar relato',
+          icon: 'bookmark',
+          onClick: () => void toggleSave(storyId),
+        },
         { label: 'Compartir relato', icon: 'share', onClick: () => shareFromId(storyId) },
         ...(authorName && authorName !== character?.name
           ? [

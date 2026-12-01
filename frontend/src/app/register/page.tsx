@@ -8,6 +8,7 @@ import Icon from '@/components/wy/Icon';
 import VerifyCodeForm from '@/components/wy/VerifyCodeForm';
 import { useI18n } from '@/components/providers/I18nProvider';
 import AuthCard from '@/components/wy/AuthCard';
+import { useHydrated } from '@/lib/useHydrated';
 
 // Reglas que exige el backend (auth.dto.ts): 8+ caracteres, mayúscula,
 // minúscula y número.
@@ -54,6 +55,8 @@ export default function RegisterPage() {
   const [generated, setGenerated] = useState(false);
   // Tras crear la cuenta se pide el código que llega por correo.
   const [step, setStep] = useState<'account' | 'verify'>('account');
+  // Sin hidratar, un Enter envía el formulario nativo con la contraseña en la URL.
+  const hydrated = useHydrated();
 
   const router = useRouter();
   const { t } = useI18n();
@@ -154,7 +157,7 @@ export default function RegisterPage() {
           />
         </div>
       ) : (
-        <form className="reference-form auth-form" onSubmit={handleRegister}>
+        <form className="reference-form auth-form" method="post" onSubmit={handleRegister}>
           <div className="step-line" aria-hidden="true">
             <span className="active">1</span>
             <i />
@@ -250,7 +253,7 @@ export default function RegisterPage() {
               <span>{t('auth.register.consent')}</span>
             </label>
 
-            <button className="primary reference-submit" type="submit" disabled={loading || success}>
+            <button className="primary reference-submit" type="submit" disabled={!hydrated || loading || success}>
               {loading && !success
                 ? t('auth.login.submitting')
                 : success

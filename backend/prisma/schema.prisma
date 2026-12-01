@@ -186,6 +186,16 @@ model OAuthIdentity {
   @@map("oauth_identities")
 }
 
+/// Por qué dejó de valer una sesión. La ventana de gracia del refresh solo se
+/// aplica a `ROTATED`: dos pestañas que rotan a la vez son benignas, pero un
+/// token de una sesión cerrada por logout, cambio de contraseña o seguridad no.
+enum SessionRevocationReason {
+  ROTATED
+  LOGOUT
+  REVOKED
+  SECURITY
+}
+
 model Session {
   id           String    @id @default(uuid())
   userId       String
@@ -198,6 +208,9 @@ model Session {
   absoluteExpiresAt DateTime
   createdAt    DateTime  @default(now())
   revokedAt    DateTime?
+  /// Motivo del cierre. Solo `ROTATED` (rotación normal del refresh) habilita la
+  /// ventana de gracia; `LOGOUT`, `REVOKED` y `SECURITY` nunca se recuperan.
+  revokedReason SessionRevocationReason?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

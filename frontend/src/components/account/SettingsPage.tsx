@@ -65,7 +65,7 @@ export default function SettingsPage({ title, copy, showBack = true, children }:
         }
         if (res.ok) setCharacter(await res.json());
       } catch {
-        /* la pÃ¡gina sigue disponible sin avatar */
+        /* la página sigue disponible sin avatar */
       }
 
       setLoading(false);

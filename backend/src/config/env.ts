@@ -71,6 +71,10 @@ export const env = {
   mfaSecret: process.env.MFA_SECRET?.trim() || `${jwtSecret}:mfa`,
   mfaIssuer: process.env.MFA_ISSUER?.trim() || 'Withyouly',
   mfaStepUpExpiresIn: duration(process.env.MFA_STEP_UP_EXPIRES_IN, '5m'),
+  // Fallos de código MFA (TOTP o recuperación) antes de bloquear la verificación.
+  // Bloquea el desafío de esa cuenta: con 5 intentos, el espacio de 6 dígitos
+  // deja de ser atacable dentro de la vida del token.
+  mfaMaxAttempts: Math.max(parseNumber(process.env.MFA_MAX_ATTEMPTS, 5), 1),
   jwtAccessExpiresIn: duration(process.env.JWT_ACCESS_EXPIRES_IN, '15m'),
   jwtRefreshExpiresIn: duration(process.env.JWT_REFRESH_EXPIRES_IN, '30d'),
   // Tope absoluto de la sesión, independiente de cuánto se use. Evita que una

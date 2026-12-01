@@ -33,6 +33,11 @@ export class MailService {
           host: env.mail.host,
           port: env.mail.port,
           secure: env.mail.secure,
+          // STARTTLS obligatorio: sin esto Nodemailer puede degradar a texto
+          // plano si el servidor no lo anuncia, y por ahí viajan códigos de
+          // verificación y enlaces de recuperación.
+          requireTLS: true,
+          tls: { minVersion: 'TLSv1.2' },
           ...(env.mail.user
             ? { auth: { user: env.mail.user, pass: env.mail.pass } }
             : {}),

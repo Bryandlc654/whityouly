@@ -4,6 +4,7 @@ import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { API_URL, extractErrorMessage } from '@/lib/api';
 import AuthCard from '@/components/wy/AuthCard';
+import { useHydrated } from '@/lib/useHydrated';
 
 function ResetPasswordForm() {
   const [newPassword, setNewPassword] = useState('');
@@ -14,6 +15,9 @@ function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const token = searchParams.get('token');
   const router = useRouter();
+
+  // Evita el envío nativo (GET) antes de hidratar el formulario.
+  const hydrated = useHydrated();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,7 +55,7 @@ function ResetPasswordForm() {
       {error ? <div className="auth-error">{error}</div> : null}
       {success ? <div className="auth-success">{success}</div> : null}
 
-      <form onSubmit={handleSubmit}>
+      <form method="post" onSubmit={handleSubmit}>
         <label htmlFor="password">Nueva contraseña</label>
         <input
           id="password"
@@ -68,7 +72,7 @@ function ResetPasswordForm() {
           onChange={(e) => setNewPassword(e.target.value)}
         />
 
-        <button className="primary" type="submit" disabled={loading || !!success}>
+        <button className="primary" type="submit" disabled={!hydrated || loading || !!success}>
           {loading ? 'Guardando…' : success ? 'Guardado' : 'Actualizar contraseña'}
         </button>
       </form>

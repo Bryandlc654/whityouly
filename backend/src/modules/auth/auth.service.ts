@@ -42,6 +42,15 @@ import {
 const EMAIL_CODE_TTL_MS = 15 * 60_000;
 const EMAIL_CODE_MAX_ATTEMPTS = 5;
 
+/**
+ * Ventana en la que un refresh token recién rotado se interpreta como una
+ * carrera entre pestañas/dispositivos y no como un robo. Dos pestañas que
+ * refrescan a la vez comparten la misma cookie: la segunda llega con un token
+ * que la primera acaba de revocar. Sin esta ventana, ese caso normal cerraba
+ * todas las sesiones de la persona.
+ */
+const REFRESH_RACE_GRACE_MS = 30_000;
+
 const DUMMY_HASH ='$2b$12$VgDJYavMipaIb6jpsflBMGTdsOddUxJyjv8XXDC0dzuEqZfkbURu0';
 
 export interface SessionMeta {
@@ -234,11 +243,22 @@ export class AuthService {
       throw new UnauthorizedException('Tu cuenta no está activa');
     }
 
+    // El desafío es un JWT sin estado, pero con el contador de fallos deja de
+    // servir: el bloqueo (15 min por defecto) dura más que su vida (5 min).
+    const mfaLock = await this.loginAttemptsService.getMfaStatus(user.id);
+    if (mfaLock.locked) {
+      throw new UnauthorizedException(
+        `Demasiados códigos incorrectos. Inténtalo de nuevo en ${mfaLock.retryAfterSeconds} segundos.`,
+      );
+    }
+
     const result = await this.consumeMfaCode(user, code);
     if (!result.valid) {
+      await this.loginAttemptsService.recordMfaFailure(user.id);
       throw new UnauthorizedException('Código de verificación incorrecto.');
     }
 
+    await this.loginAttemptsService.resetMfa(user.id);
     await this.loginAttemptsService.reset(user.email, meta.ipAddress ?? 'unknown');
     await this.auditService.logLoginSuccess({
       userId: user.id,
@@ -415,16 +435,26 @@ export class AuthService {
     }
 
     // Reutilización de un token ya rotado/revocado => posible robo:
-    // revocamos todas las sesiones del usuario (respuesta defensiva).
+    // revocamos todas las sesiones del usuario (respuesta defensiva). La única
+    // excepción es una rotación de hace unos segundos: dos pestañas refrescando
+    // a la vez comparten cookie y la segunda llega con un token recién rotado.
+    // Un cierre por logout, cambio de contraseña o seguridad (`LOGOUT`,
+    // `REVOKED`, `SECURITY`) nunca entra en la gracia.
     if (session.revokedAt) {
-      await this.sessionsService.revokeAllForUser(session.userId);
-      await this.auditService.logTokenReuse({
-        userId: session.userId,
-        ip: meta.ipAddress,
-        deviceInfo: meta.deviceInfo,
-        reason: 'rotated_token_reuse',
-      });
-      throw new UnauthorizedException('Refresh token reutilizado: sesiones revocadas por seguridad');
+      const revokedAgoMs = Date.now() - session.revokedAt.getTime();
+      const isBenignRace =
+        session.revokedReason === 'ROTATED' && revokedAgoMs < REFRESH_RACE_GRACE_MS;
+
+      if (!isBenignRace) {
+        await this.sessionsService.revokeAllForUser(session.userId, 'SECURITY');
+        await this.auditService.logTokenReuse({
+          userId: session.userId,
+          ip: meta.ipAddress,
+          deviceInfo: meta.deviceInfo,
+          reason: 'rotated_token_reuse',
+        });
+        throw new UnauthorizedException('Refresh token reutilizado: sesiones revocadas por seguridad');
+      }
     }
 
     if (session.expiresAt.getTime() <= Date.now()) {
@@ -443,7 +473,12 @@ export class AuthService {
 
     // Rotación: se revoca la sesión actual y se emite una nueva, conservando el
     // tope absoluto para que la actividad no alargue la sesión indefinidamente.
-    await this.sessionsService.revoke(session.id);
+    // Se marca `ROTATED`: es el único motivo que habilita la ventana de gracia.
+    // Si ya estaba revocada (carrera benigna) no se vuelve a escribir
+    // `revokedAt`: hacerlo reiniciaría la ventana en cada reintento.
+    if (!session.revokedAt) {
+      await this.sessionsService.revoke(session.id, 'ROTATED');
+    }
     return this.issueSession(user, meta, absoluteExpiresAt);
   }
 
@@ -455,7 +490,7 @@ export class AuthService {
   }
 
   async logoutAll(userId: string) {
-    await this.sessionsService.revokeAllForUser(userId);
+    await this.sessionsService.revokeAllForUser(userId, 'LOGOUT');
     return { message: 'Todas las sesiones han sido cerradas.' };
   }
 

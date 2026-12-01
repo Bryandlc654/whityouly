@@ -47,6 +47,14 @@ interface FrameProps {
   unreadNotifications?: number;
   /** Clase extra para variantes visuales acotadas (por ejemplo, feed v42). */
   className?: string;
+  /**
+   * Marco público (perfiles de invitado): oculta la navegación autenticada,
+   * el rail personal y las acciones de cuenta; deja marca, buscador e idioma
+   * y muestra un CTA de acceso.
+   */
+  publicView?: boolean;
+  /** Muestra el CTA de acceso en el marco público (solo invitados confirmados). */
+  showAccess?: boolean;
   children: ReactNode;
 }
 
@@ -57,11 +65,14 @@ function TopBar({
   onOpenAccount,
   onOpenStory,
   unreadNotifications = 0,
+  publicView = false,
+  showAccess = publicView,
 }: Pick<
   FrameProps,
   'characterInitials' | 'avatarUrl' | 'onNavigate' | 'onOpenAccount' | 'unreadNotifications'
-> & { onOpenStory: (storyId: string, title: string) => void }) {
+> & { onOpenStory: (storyId: string, title: string) => void; publicView?: boolean; showAccess?: boolean }) {
   const { t } = useI18n();
+  const router = useRouter();
   return (
     <header className="topbar">
       <div className="topbar-inner">
@@ -71,31 +82,46 @@ function TopBar({
         <HeaderSearch onOpenStory={onOpenStory} />
         <div className="top-actions">
           <LanguageSwitcher />
-          <AdminEntry />
-          <button
-            className="icon-btn topbar-help"
-            type="button"
-            onClick={() => onNavigate('help')}
-            aria-label={t('nav.help')}
-          >
-            <span data-icon="help"><Icon name="help" /></span>
-          </button>
-          <NotificationsMenu unreadCount={unreadNotifications} />
-          <button
-            className={avatarUrl ? 'avatar avatar-art avatar-sm avatar-illustrated' : 'avatar avatar-sm'}
-            type="button"
-            // El avatar abre el menú de cuenta (perfil, configuración, cerrar
-            // sesión). Las páginas que no lo ofrecen van directo al perfil.
-            onClick={() => (onOpenAccount ? onOpenAccount() : onNavigate('profile'))}
-            aria-label={onOpenAccount ? t('nav.account') : t('nav.myProfile')}
-            aria-haspopup={onOpenAccount ? 'menu' : undefined}
-          >
-            {avatarUrl ? (
-              <Image src={avatarUrl} alt="" width={96} height={96} unoptimized draggable={false} />
-            ) : (
-              characterInitials
-            )}
-          </button>
+          {publicView ? (
+            showAccess ? (
+              <>
+                <button className="text-link" type="button" onClick={() => router.push('/login')}>
+                  {t('auth.login.submit')}
+                </button>
+                <button className="secondary" type="button" onClick={() => router.push('/register')}>
+                  {t('auth.login.create')}
+                </button>
+              </>
+            ) : null
+          ) : (
+            <>
+              <AdminEntry />
+              <button
+                className="icon-btn topbar-help"
+                type="button"
+                onClick={() => onNavigate('help')}
+                aria-label={t('nav.help')}
+              >
+                <span data-icon="help"><Icon name="help" /></span>
+              </button>
+              <NotificationsMenu unreadCount={unreadNotifications} />
+              <button
+                className={avatarUrl ? 'avatar avatar-art avatar-sm avatar-illustrated' : 'avatar avatar-sm'}
+                type="button"
+                // El avatar abre el menú de cuenta (perfil, configuración, cerrar
+                // sesión). Las páginas que no lo ofrecen van directo al perfil.
+                onClick={() => (onOpenAccount ? onOpenAccount() : onNavigate('profile'))}
+                aria-label={onOpenAccount ? t('nav.account') : t('nav.myProfile')}
+                aria-haspopup={onOpenAccount ? 'menu' : undefined}
+              >
+                {avatarUrl ? (
+                  <Image src={avatarUrl} alt="" width={96} height={96} unoptimized draggable={false} />
+                ) : (
+                  characterInitials
+                )}
+              </button>
+            </>
+          )}
         </div>
       </div>
     </header>
@@ -198,6 +224,8 @@ export default function WyFrame({
   toast,
   unreadNotifications = 0,
   className,
+  publicView = false,
+  showAccess = publicView,
   children,
 }: FrameProps) {
   const { t } = useI18n();
@@ -212,17 +240,21 @@ export default function WyFrame({
         onOpenAccount={onOpenAccount}
         onOpenStory={(storyId, title) => setSearchReader({ id: storyId, title })}
         unreadNotifications={unreadNotifications}
+        publicView={publicView}
+        showAccess={showAccess}
       />
-      <div className="app-shell">
-        <LeftRail activeRoute={activeRoute} onNavigate={onNavigate} />
+      <div className={`app-shell${publicView ? ' public-shell' : ''}`}>
+        {publicView ? null : <LeftRail activeRoute={activeRoute} onNavigate={onNavigate} />}
         <main className="main-content" id="main">
           {children}
         </main>
-        <aside className="right-rail" aria-label={t('nav.complementary')}>
-          {rightRail}
-        </aside>
+        {publicView ? null : (
+          <aside className="right-rail" aria-label={t('nav.complementary')}>
+            {rightRail}
+          </aside>
+        )}
       </div>
-      <BottomNav activeRoute={activeRoute} onNavigate={onNavigate} />
+      {publicView ? null : <BottomNav activeRoute={activeRoute} onNavigate={onNavigate} />}
       {searchReader ? (
         <div className="modal-layer">
           <StoryViewer
