@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import Icon from './Icon';
 import type { IconName } from './icons';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 export interface SheetRow {
   label: string;
@@ -18,6 +19,7 @@ interface SheetProps {
 }
 
 export function Sheet({ title, rows, onClose }: SheetProps) {
+  const { t } = useI18n();
   const sheetRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -68,7 +70,7 @@ export function Sheet({ title, rows, onClose }: SheetProps) {
       ))}
       <button className="action-row" type="button" onClick={onClose}>
         <Icon name="x" />
-        <span>Cancelar</span>
+        <span>{t('common.cancel')}</span>
       </button>
     </div>
   );

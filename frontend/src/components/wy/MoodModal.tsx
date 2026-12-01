@@ -35,6 +35,15 @@ export const MOOD_EMOJI: Record<string, string> = MOODS.reduce(
 
 const DAYPARTS = ['Ahora', 'Mañana', 'Tarde', 'Noche', 'Todo el día'];
 
+// El valor guardado del momento del día se mantiene; solo cambia la etiqueta.
+const DAYPART_KEYS: Record<string, string> = {
+  Ahora: 'mood.modal.now',
+  Mañana: 'mood.modal.morning',
+  Tarde: 'mood.modal.afternoon',
+  Noche: 'mood.modal.night',
+  'Todo el día': 'mood.modal.allDay',
+};
+
 export const NOTE_MAX_LENGTH = 1000;
 
 interface MoodModalProps {
@@ -80,20 +89,20 @@ export default function MoodModal({
     <div className="modal mood-modal" role="dialog" aria-modal="true" aria-labelledby="privateMoodTitle">
       <div className="modal-head">
         <div>
-          <span className="micro-label">REGISTRO PRIVADO</span>
-          <h2 id="privateMoodTitle">{editing ? 'Editar registro' : '¿Cómo te sientes?'}</h2>
+          <span className="micro-label">{t('mood.modal.privateLabel')}</span>
+          <h2 id="privateMoodTitle">{editing ? t('mood.modal.editTitle') : t('mood.modal.title')}</h2>
           <p>
             {editing
-              ? 'Ajusta la emoción, la intensidad o tu nota. Solo tú puedes verlo.'
-              : 'Opcional. Elige lo que más se acerca a este momento.'}
+              ? t('mood.modal.editCopy')
+              : t('mood.modal.createCopy')}
           </p>
         </div>
         <div className="modal-head-actions">
           <button className="guide-btn" type="button" onClick={() => setGuideOpen(true)}>
             <Icon name="help" />
-            <span>Guía</span>
+            <span>{t('mood.modal.guide')}</span>
           </button>
-          <button className="close" type="button" onClick={onClose} aria-label="Cerrar registro de emoción">
+          <button className="close" type="button" onClick={onClose} aria-label={t('mood.modal.closeAria')}>
             <Icon name="x" />
           </button>
         </div>
@@ -121,7 +130,7 @@ export default function MoodModal({
 
       <div className="range-wrap">
         <label>
-          <span>¿Con qué intensidad?</span>
+          <span>{t('mood.modal.intensity')}</span>
           <b>{value}/10</b>
         </label>
         <input
@@ -130,7 +139,7 @@ export default function MoodModal({
           max={10}
           value={value}
           onChange={(event) => onChangeValue(Number(event.target.value))}
-          aria-label="Intensidad de la emoción"
+          aria-label={t('mood.modal.intensityAria')}
         />
       </div>
 
@@ -143,18 +152,18 @@ export default function MoodModal({
               type="button"
               onClick={() => onChangeDaypart(part)}
             >
-              {part}
+              {t(DAYPART_KEYS[part] ?? 'mood.modal.now')}
             </button>
           ))}
         </div>
       )}
 
       <label className="diary-mood-note-label" htmlFor="privateMoodNote">
-        Nota privada <span>(opcional)</span>
+        {t('mood.modal.noteLabel')} <span>{t('mood.modal.optional')}</span>
       </label>
       <textarea
         id="privateMoodNote"
-        placeholder="Nota privada opcional: ¿qué pudo influir?"
+        placeholder={t('mood.modal.note')}
         value={note}
         maxLength={NOTE_MAX_LENGTH}
         onChange={(event) => onChangeNote(event.target.value)}
@@ -168,7 +177,7 @@ export default function MoodModal({
 
       <div className="modal-actions">
         <button className="ghost" type="button" onClick={onClose} disabled={saving}>
-          Cancelar
+          {t('common.cancel')}
         </button>
         <button
           className="primary modal-save"
@@ -176,7 +185,7 @@ export default function MoodModal({
           onClick={onSave}
           disabled={saving}
         >
-          {saving ? 'Guardando…' : editing ? 'Guardar cambios' : 'Guardar registro'}
+          {saving ? t('mood.modal.saving') : editing ? t('common.saveChanges') : t('mood.modal.save')}
         </button>
       </div>
     </div>
