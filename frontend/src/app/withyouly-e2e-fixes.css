@@ -479,3 +479,12 @@ body .wy .conversation-like.active svg,
 body .wy .action-link.on svg{fill:currentColor}
 body .wy .conversation-like.active{color:#6246F5}
 
+
+/* El color gris de las acciones tiene !important; el corazon marcado debe ganar. */
+body .wy .post-actions .support-action.on,
+body .wy .post-actions .support-action.on svg,
+body .wy .story-page-actions .support-action.active,
+body .wy .story-page-actions .support-action.active svg{color:#6246F5!important;fill:currentColor!important}
+body .wy .conversation-like.active,
+body .wy .conversation-like.active svg{color:#6246F5!important;fill:currentColor!important}
+
