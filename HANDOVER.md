@@ -84,7 +84,7 @@ El runbook completo está en [`docs/OPERATIONS.md`](docs/OPERATIONS.md). Resumen
 Es idempotente, pero para producción se recomienda migrar/sembrar en el release
 y arrancar solo `node dist/main.js`.
 
-**Despliegue realizado:** 1 de diciembre de 2026, commit `cfa8bf3`, con
+**Despliegue realizado:** 1 de diciembre de 2026, commit `79bee87`, con
 migración `20261201120000_session_revoked_reason` aplicada y health 200.
 
 ## 4. Respaldos
@@ -196,6 +196,7 @@ Recomendado antes de abrir al público:
 | Backend build + tests | 510/510 en 53 archivos |
 | Frontend build + lint | 0 errores (81 warnings) |
 | Feed propio | El último relato propio reciente aparece primero con etiqueta «Reciente»; después, recomendaciones |
+| «Estoy contigo» | El corazón se rellena en morado (`#6246F5`) al marcarlo, en feed y lector |
 | Rutas escritorio/móvil | 37 × 2, 0 incidencias, 0 desbordes |
 | Notificaciones SSE | Seguir, comentar, acompañar, etapa y respuesta en 200–260 ms sin recargar |
 | PWA / acceso directo | `/` y `/login` con cookie → `/feed`; sin cookie → `/login`; manifiesto e iconos 200 |
