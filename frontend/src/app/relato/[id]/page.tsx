@@ -365,7 +365,7 @@ export default function StoryPage() {
               <div className="post-actions story-page-actions">
                 <button
                   type="button"
-                  className={supported ? 'active' : ''}
+                  className={`support-action${supported ? ' active' : ''}`}
                   aria-pressed={supported}
                   onClick={() => void toggleSupport()}
                 >

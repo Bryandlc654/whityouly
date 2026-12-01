@@ -234,7 +234,7 @@ export default function PostCard({
 
       <div className="post-actions">
         <button
-          className={supported ? 'on' : undefined}
+          className={`support-action${supported ? ' on' : ''}`}
           type="button"
           onClick={onSupport}
           aria-pressed={supported}

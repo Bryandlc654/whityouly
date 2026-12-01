@@ -471,3 +471,11 @@ body .wy .modal::-webkit-scrollbar-thumb{background:#c9c5d8;border-radius:999px}
 .wy .auth-boot-spinner{width:34px;height:34px;border-radius:50%;border:3px solid #E5E1F4;border-top-color:#6246F5;animation:wy-auth-boot-spin .8s linear infinite}
 @keyframes wy-auth-boot-spin{to{transform:rotate(360deg)}}
 
+
+/* Corazon lleno al marcar Estoy contigo. */
+body .wy .post-actions .support-action.on svg,
+body .wy .story-page-actions .support-action.active svg,
+body .wy .conversation-like.active svg,
+body .wy .action-link.on svg{fill:currentColor}
+body .wy .conversation-like.active{color:#6246F5}
+
