@@ -447,3 +447,21 @@ body .wy .bottom-nav .create-fab svg{display:block;width:25px;height:25px}
 
 /* /crear: el boton Publicar relato no debe quedar bajo la barra inferior fija. */
 @media(max-width:820px){.wy.compose-mode .screen{padding-bottom:calc(112px + env(safe-area-inset-bottom))}}
+
+/* Cierre de entrega: CTA de publicar sobre la barra inferior. */
+@media(max-width:820px){
+  body .wy .compose-editor .compose-publish-bar{bottom:calc(90px + var(--keyboard-inset,0px) + env(safe-area-inset-bottom))!important}
+  body .wy .compose-editor{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+}
+
+/* Modales largos: scroll visible para que el guardado sea alcanzable. */
+body .wy .modal{scrollbar-width:thin!important;scrollbar-color:#b9b3cf transparent}
+body .wy .modal::-webkit-scrollbar{width:8px!important;height:8px!important;display:block!important}
+body .wy .modal::-webkit-scrollbar-thumb{background:#c9c5d8;border-radius:999px}
+
+/* Foco visible en buscador e idioma (WCAG 2.4.7). */
+.wy .header-search-box:has(input:focus-visible){outline:2px solid #6246F5;outline-offset:2px}
+.wy .header-search-box input:focus-visible{outline:none!important}
+.wy .lang-switch:has(select:focus-visible){outline:2px solid #6246F5;outline-offset:2px}
+.wy .lang-switch select:focus-visible{outline:none!important}
+
