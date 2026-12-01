@@ -1,90 +1,89 @@
-# Plan de internacionalización (inglés funcional)
+# Plan de internacionalización (español / inglés)
 
-## Estado actual
+## Estado actual (1 de diciembre de 2026)
 
-- 44 pantallas con ruta propia; **8** usan el sistema de traducción.
-- **36** tienen textos fijos en español.
-- El diccionario tiene ~603 claves en español y las mismas en inglés, sin faltantes.
-- Correos transaccionales y formatos de fecha siguen en español.
-- Idioma por defecto: español (correcto).
+- 44 pantallas con ruta propia.
+- Diccionario con **1.256 claves** en español y **1.256** en inglés, con paridad
+  exacta y **0 claves usadas sin definir**.
+- Idioma por defecto: español. La preferencia se guarda en cookie y
+  `localStorage`, y `<html lang>` se actualiza sin recargar.
+- Selector de idioma con nombre completo (**Español / English**) también en
+  móvil, sin recortes a 360 px.
 
-## Decisión recomendada
+### Traducido y verificado en producción
 
-**Inglés acotado con aviso visible** en las secciones aún no traducidas. No se debe ofrecer un inglés silenciosamente incompleto.
+| Área | Pantallas / componentes |
+|---|---|
+| Acceso | login, registro, recuperación, restablecimiento, verificación y confirmación de correo |
+| Onboarding | seudónimo, avatares, intereses y preferencias |
+| Feed y descubrimiento | feed, explorar, tarjeta de relato, tiempo relativo |
+| Lectura | lector de relato, visor de etapas, avisos, transcripción, música |
+| Conversación | comentarios, respuestas, reportes, «me ayudó», invitación a unirse |
+| Avisos | campana, página de notificaciones y textos generados en tiempo real |
+| Perfil | edición de perfil, avatar, visibilidad y privacidad básica |
+| Publicación | crear relato (texto, tarjeta y audio), taxonomía y vista previa |
+| Compartir | modal de compartir, personalización de imagen y toasts |
+| Cuenta | portada, menú de cuenta y cabeceras de las 6 subpáginas |
+| Bienestar | registro privado de emoción |
 
-## “Inglés funcional”: recorrido mínimo
+## Pendiente
 
-La persona debe poder, sin texto en español en las pantallas P0:
+### Ola 1 — Cuerpo de las secciones de cuenta
 
-1. Registrarse y aceptar normas/privacidad.
-2. Verificar el correo.
-3. Crear el personaje.
-4. Entrar al feed y entender qué ve.
-5. Abrir un relato y escuchar audio.
-6. Comentar y responder.
-7. Seguir y guardar.
-8. Ver y editar su perfil.
-9. Revisar seguridad, sesiones y MFA.
-10. Descargar datos y darse de baja.
-11. Recuperar la contraseña.
-12. Cambiar de idioma y conservar la preferencia.
+`SecuritySection`, `PreferencesSection`, `PrivacySection`, `SessionsSection`,
+`FilesSection`, `DeleteAccountSection`, `DataExportSection`,
+`ContentControlsSection`, `ContentPreferencesSection`, `ReadingSizeChooser`.
 
-Además: correos en inglés, fechas/números con `Intl`, `<html lang>` correcto y ninguna clave cruda visible.
+Las cabeceras ya están en inglés; falta el contenido de cada sección. Es la ola
+más sensible porque incluye privacidad, baja y exportación de datos.
 
-## Prioridad P0
+### Ola 2 — Comunidad y contenido propio
 
-| Pantalla | Prioridad | Esfuerzo |
-|---|---|---|
-| Registro y errores de validación | P0 | S |
-| Verificación de correo + plantilla | P0 | M |
-| Recuperación de contraseña (2 pantallas) | P0 | S |
-| Onboarding | P0 | M |
-| Feed + modales de primera vez | P0 | M |
-| Lector de relato + audio + invitación | P0 | M |
-| Comentarios (panel y sección) | P0 | M |
-| Perfil público | P0 | M |
-| Cuenta/seguridad y marco de ajustes | P0 | L |
-| Privacidad y datos | P0 | M |
-| Baja de cuenta | P0 | S |
-| Navegación y menú de cuenta unificados | P0 | M |
-| Preferencia de idioma aplicada a la UI | P0 | S |
-| Aviso de sección no traducida | P0 | S |
-| Publicar/editar relato | P0 | L |
+`mis-relatos`, `mis-relatos/retirados`, `siguiendo`, `seguidores/[name]`,
+`personaje/[name]`, `soporte`, `mis-reportes`, `ayuda`,
+`ayuda/normas`, `ayuda/privacidad`, `ayuda/recursos`.
 
-## P1 recomendado
+Incluye el perfil público (server component: leer la cookie de idioma en el
+servidor o mover el copy a un componente cliente) y las hojas de cuenta
+repetidas en estas páginas.
 
-`/explorar`, `/mis-relatos`, `/siguiendo`, `/notificaciones` (tras sustituir los datos demo), `/perfil/editar`, preferencias, lectura, contenido, ayuda, 404 global y estados vacíos.
+### Ola 3 — Mi espacio y bienestar
 
-## Fuera de alcance con aviso
+`mi-diario`, `mi-estado`, `mi-arbol`, `mis-capsulas`, `pulso`, `cuidarme`,
+`transformar` y `presentacion`. Son las pantallas con más texto y las de mayor
+sensibilidad emocional; conviene revisar el tono en inglés con producto.
 
-Cuidarme, diario, estado, pulso, árbol, cápsulas, transformar, ayuda/normas, ayuda/privacidad, recursos, soporte, reportes, bloqueados, moderación, admin y presentación.
+### Componentes secundarios
 
-Aviso propuesto:
+`StoryForm`, `StoryComposer`, `StoryDetailModal`, `StoryMetaModal`,
+`AudioRecorder`, `GuideModal`/`Guide58Modal`, `RightRail`, `ShareStoryModal`
+(ya traducido) y recursos de emergencia (`EmergencyResources`).
 
-- ES: «Esta sección todavía está solo en español. Estamos traduciéndola. Puedes cambiar de idioma desde el menú superior.»
-- EN: “This section is currently available in Spanish only. We’re working on the translation. You can switch language from the top menu at any time.”
+## Trabajo transversal pendiente
 
-## Trabajo transversal
+1. **Mensajes del backend**: los DTO y excepciones siguen en español. Hace falta
+   un `code` estable y un mapa en cliente; el fallback nunca debe mostrar el
+   `message` español en inglés.
+2. **Correos transaccionales**: verificación, recuperación y cambio de correo
+   siguen solo en español.
+3. **Taxonomía**: categorías, emociones y etiquetas se guardan en español y se
+   envían por nombre a la API. Traducir solo la etiqueta visible, nunca el valor
+   canónico (mapa `id`/`name` → etiqueta).
+4. **Fechas y números**: quedan usos de `es-ES`/`es-PE` fijos en pantallas de
+   las olas 1–3; usar `localeFor(language)`.
+5. **Preferencia de idioma de cuenta**: hoy el selector guarda en cookie y
+   `localStorage`, pero no sincroniza con `UserPreference.language`. También hay
+   que retirar `pt`/`fr` de preferencias o marcarlos como no disponibles.
+6. **Aviso de sección no traducida**: mientras existan olas pendientes, mostrar
+   un aviso honesto en las rutas aún solo en español.
+7. **Detección inicial**: `Accept-Language` en la primera visita.
 
-1. Unificar el menú de cuenta duplicado antes de traducir.
-2. Mensajes de validación del servidor por códigos, traducidos en cliente.
-3. Fechas, números y plurales con el idioma activo (no `es-ES` fijo).
-4. Correos bilingües y enlace a la política en el idioma de la persona.
-5. Persistencia: cookie, `<html lang>`, preferencia de cuenta y dispositivo.
-6. Etiquetar el idioma del contenido de usuario; no traducirlo.
-7. Toda clave nueva en ES y EN a la vez.
+## Criterios de aceptación
 
-## Pruebas de aceptación
-
-1. Registro completo en EN, incluido el correo.
-2. Verificación por código y enlace.
-3. Onboarding completo y personaje creado.
-4. Feed: saludo, secciones, vacíos y modales en EN.
-5. Relato con audio y aviso de contenido.
-6. Comentar, responder y pausar comentarios propios.
-7. Seguir/dejar de seguir y guardar.
-8. Perfil propio/ajeno y caso no encontrado.
-9. MFA: activar, desactivar y cerrar sesiones.
-10. Descarga y baja reversible con fechas EN.
-11. Cambio ES/EN y persistencia tras cerrar sesión y en otro dispositivo.
-12. Sección no traducida con aviso visible y sin texto roto.
+- 0 texto en español visible en modo EN en el recorrido P0 (incluidos
+  `aria-label`, `title`, `placeholder`, toasts y estados vacíos).
+- 0 claves crudas o `undefined`.
+- Toda clave nueva en ES y EN en el mismo commit.
+- Fechas, horas, números y plurales con el idioma activo.
+- Sin desbordes a 360 / 390 / 768 / 1440 px.
+- `npm run build`, `npm run lint` y el script de paridad en verde.
