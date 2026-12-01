@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { API_URL, extractErrorMessage } from '@/lib/api';
-import { authFetch, tokenStorage } from '@/lib/auth';
+import { authFetch, ensureAccessToken, tokenStorage } from '@/lib/auth';
 import AuthCard from '@/components/wy/AuthCard';
+import AuthBoot from '@/components/wy/AuthBoot';
 import Icon from '@/components/wy/Icon';
 import VerifyCodeForm from '@/components/wy/VerifyCodeForm';
 import { consumeReturnTo } from '@/lib/returnTo';
@@ -24,6 +25,9 @@ export default function LoginPage() {
   // Segundo factor: el login devuelve un desafío en vez de una sesión.
   const [mfaChallenge, setMfaChallenge] = useState<string | null>(null);
   const [mfaCode, setMfaCode] = useState('');
+  // Mientras se comprueba la cookie no se pinta el formulario: un acceso directo
+  // con sesión válida debe entrar al feed, no mostrar “Inicia sesión”.
+  const [checkingSession, setCheckingSession] = useState(true);
   // Antes de hidratar no hay manejador de React: un Enter enviaría el formulario
   // de forma nativa con los campos en la URL. Se bloquea el envío hasta montar.
   const hydrated = useHydrated();
@@ -32,10 +36,41 @@ export default function LoginPage() {
   const { t } = useI18n();
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('motivo') === 'sesion') {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('motivo') === 'sesion') {
       setSessionExpired(true);
+      setCheckingSession(false);
+      return;
     }
-  }, []);
+
+    let active = true;
+    void (async () => {
+      const token = await ensureAccessToken();
+      if (!active) return;
+      if (!token) {
+        setCheckingSession(false);
+        return;
+      }
+
+      let destination = consumeReturnTo('/feed');
+      try {
+        const character = await authFetch(`${API_URL}/characters/me`);
+        if (character.status === 404) destination = '/onboarding';
+        else if (character.status === 401) {
+          setCheckingSession(false);
+          return;
+        }
+      } catch {
+        /* el feed decide cuando termine de cargar */
+      }
+
+      if (active) router.replace(destination);
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   const startVerification = () => {
     setVerifyMode(true);
@@ -136,6 +171,10 @@ export default function LoginPage() {
       setLoading(false);
     }
   };
+
+  if (checkingSession) {
+    return <AuthBoot />;
+  }
 
   return (
     <AuthCard

@@ -1,7 +1,45 @@
-﻿import { redirect } from 'next/navigation';
+﻿'use client';
 
-// V58 usa la pantalla de acceso como portada (ruta welcome).
-// La landing publica del proyecto queda disponible en /presentacion.
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import AuthBoot from '@/components/wy/AuthBoot';
+import { API_URL } from '@/lib/api';
+import { authFetch, ensureAccessToken } from '@/lib/auth';
+
+/**
+ * Entrada de la app y `start_url` de la PWA. Recupera la cookie de refresco
+ * antes de decidir: con sesión va al feed/onboarding; sin sesión, al acceso.
+ */
 export default function Home() {
-  redirect('/login');
+  const router = useRouter();
+
+  useEffect(() => {
+    let active = true;
+
+    void (async () => {
+      const token = await ensureAccessToken();
+      if (!active) return;
+      if (!token) {
+        router.replace('/login');
+        return;
+      }
+
+      let destination = '/feed';
+      try {
+        const character = await authFetch(`${API_URL}/characters/me`);
+        if (character.status === 404) destination = '/onboarding';
+        else if (character.status === 401) destination = '/login';
+      } catch {
+        /* el feed vuelve a comprobar la sesión */
+      }
+
+      if (active) router.replace(destination);
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  return <AuthBoot />;
 }

@@ -465,3 +465,9 @@ body .wy .modal::-webkit-scrollbar-thumb{background:#c9c5d8;border-radius:999px}
 .wy .lang-switch:has(select:focus-visible){outline:2px solid #6246F5;outline-offset:2px}
 .wy .lang-switch select:focus-visible{outline:none!important}
 
+
+/* Arranque de la PWA: comprobar sesin antes de mostrar el login. */
+.wy .auth-boot{min-height:100vh;display:grid;place-items:center;align-content:center;gap:14px;background:#FBFBFD;color:#50535D;font-size:14px}
+.wy .auth-boot-spinner{width:34px;height:34px;border-radius:50%;border:3px solid #E5E1F4;border-top-color:#6246F5;animation:wy-auth-boot-spin .8s linear infinite}
+@keyframes wy-auth-boot-spin{to{transform:rotate(360deg)}}
+

@@ -28,6 +28,21 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "Whityouly",
   description: "Refugio anónimo",
+  applicationName: "Withyouly",
+  appleWebApp: {
+    capable: true,
+    title: "Withyouly",
+    statusBarStyle: "default",
+  },
+  formatDetection: { telephone: false },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  other: { "mobile-web-app-capable": "yes" },
 };
 
 // En móvil el teclado virtual debe reducir el área visible: así el panel de
@@ -37,6 +52,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
+  themeColor: "#6246F5",
 };
 
 export default async function RootLayout({
