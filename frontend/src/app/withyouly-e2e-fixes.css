@@ -503,3 +503,12 @@ body .wy .conversation-like.active svg{color:#6246F5!important;fill:currentColor
   .wy .auth-lang-inline{position:static;display:flex;justify-content:flex-end;margin:0 0 10px}
 }
 
+
+/* Relato compartido sin sesion: idioma + acceso caben a 360 px. */
+@media (max-width:430px){
+  .wy .guest-story .brand{width:96px}
+  .wy .guest-story-actions{gap:6px}
+  .wy .guest-story-actions button{padding:0 10px;font-size:12px}
+  .wy .guest-story .lang-switch{padding:0 7px;gap:4px}
+}
+

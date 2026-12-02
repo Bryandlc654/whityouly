@@ -20,6 +20,7 @@ import {
 import { COUNTRIES, LANGUAGES } from '@/lib/locales';
 import { VISUAL_CARD_THEMES, type VisualCardTheme } from '@/lib/visualCards';
 import { useI18n } from '@/components/providers/I18nProvider';
+import { regionName } from '@/lib/i18n/format';
 
 const TITLE_MAX = 120;
 const CONTENT_MAX = 5000;
@@ -95,7 +96,7 @@ export default function StoryForm({
   characterName,
 }: Props) {
   const minimal = variant === 'minimal';
-  const { t } = useI18n();
+  const { t, language: uiLanguage } = useI18n();
 
   const [catalog, setCatalog] = useState<TaxonomyCatalog | null>(null);
   const [catalogError, setCatalogError] = useState('');
@@ -403,7 +404,9 @@ export default function StoryForm({
           <select id="storyCountry" value={countryCode} onChange={(event) => setCountryCode(event.target.value)}>
             <option value="">{t('create.country.none')}</option>
             {COUNTRIES.map((item) => (
-              <option key={item.code} value={item.code}>{item.label}</option>
+              <option key={item.code} value={item.code}>
+                {regionName(uiLanguage, item.code, item.label)}
+              </option>
             ))}
           </select>
         </label>

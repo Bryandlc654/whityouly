@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import Guide58Modal from './Guide58Modal';
 import Icon from './Icon';
 import { useI18n } from '@/components/providers/I18nProvider';
@@ -80,6 +80,14 @@ export default function MoodModal({
   const { t } = useI18n();
   const editing = mode === 'edit';
   const [guideOpen, setGuideOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   if (guideOpen) {
     return <Guide58Modal type="emotion" onClose={() => setGuideOpen(false)} />;

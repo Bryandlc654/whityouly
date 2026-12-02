@@ -5,6 +5,8 @@ import { savePreferences, type Account, type AccountPreferences } from '@/lib/ac
 import Icon from '@/components/wy/Icon';
 import { COUNTRIES, LANGUAGES } from '@/lib/locales';
 import { useI18n } from '@/components/providers/I18nProvider';
+import { SUPPORTED_LANGUAGES, type Language } from '@/lib/i18n/messages';
+import { regionName } from '@/lib/i18n/format';
 
 interface Props {
   account: Account;
@@ -18,10 +20,13 @@ const READING_SIZES: { value: AccountPreferences['readingSize']; labelKey: strin
 ];
 
 export default function PreferencesSection({ account, onSaved }: Props) {
-  const { t } = useI18n();
+  const { t, language, setLanguage } = useI18n();
   const [preferences, setPreferences] = useState<AccountPreferences>(account.preferences);
   const [status, setStatus] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  const languageOptions = LANGUAGES.filter((item) =>
+    (SUPPORTED_LANGUAGES as readonly string[]).includes(item.code),
+  );
 
   const dirty =
     preferences.theme !== account.preferences.theme ||
@@ -50,6 +55,9 @@ export default function PreferencesSection({ account, onSaved }: Props) {
 
     if (result.status === 'ok') {
       onSaved({ ...account, preferences: { ...preferences, ...result.data } });
+      if (preferences.language === 'es' || preferences.language === 'en') {
+        setLanguage(preferences.language as Language);
+      }
       window.dispatchEvent(
         new CustomEvent('withyouly:reading-size', {
           detail: result.data.readingSize ?? preferences.readingSize,
@@ -86,11 +94,15 @@ export default function PreferencesSection({ account, onSaved }: Props) {
         <select
           id="preferenceLanguage"
           value={preferences.language}
-          onChange={(event) => setPreferences((prev) => ({ ...prev, language: event.target.value }))}
+          onChange={(event) => {
+            const next = event.target.value;
+            setPreferences((prev) => ({ ...prev, language: next }));
+            if (next === 'es' || next === 'en') setLanguage(next as Language);
+          }}
           style={{ width: '100%', minHeight: 44, padding: '9px 11px', border: '1px solid #b9bdc6', borderRadius: 11 }}
         >
-          {LANGUAGES.map((language) => (
-            <option key={language.code} value={language.code}>{language.label}</option>
+          {languageOptions.map((item) => (
+            <option key={item.code} value={item.code}>{item.label}</option>
           ))}
         </select>
       </div>
@@ -108,7 +120,9 @@ export default function PreferencesSection({ account, onSaved }: Props) {
         >
           <option value="">{t('prefs.noCountry')}</option>
           {COUNTRIES.map((country) => (
-            <option key={country.code} value={country.code}>{country.label}</option>
+            <option key={country.code} value={country.code}>
+              {regionName(language, country.code, country.label)}
+            </option>
           ))}
         </select>
       </div>

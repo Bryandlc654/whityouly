@@ -5,6 +5,16 @@ export function localeFor(language: Language): string {
   return language === 'en' ? 'en-US' : 'es-ES';
 }
 
+/** Nombre de un país en el idioma activo; si no se puede resolver, usa el fallback. */
+export function regionName(language: Language, code: string, fallback: string): string {
+  if (!code) return fallback;
+  try {
+    return new Intl.DisplayNames([localeFor(language)], { type: 'region' }).of(code) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
 /**
