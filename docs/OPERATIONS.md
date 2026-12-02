@@ -243,12 +243,16 @@ No se conecta a la base real: usa la base de mantenimiento (`ADMIN_DB`,
 
 ```bash
 # En la VM (o contra una copia aislada), nunca en local apuntando a producción.
-sudo chmod 700 /srv/withyouly/scripts/restore-test.sh
+sudo chmod 700 /srv/withyouly/app/scripts/restore-test.sh
 sudo bash -c 'set -a; . /etc/withyouly/backup.env; set +a; \
   BACKUP_FILE=/var/backups/withyouly/withyouly-db-<UTC>.dump \
   MEDIA_BACKUP=/var/backups/withyouly/withyouly-media-<UTC>.tar.gz \
-  /srv/withyouly/scripts/restore-test.sh'
+  /srv/withyouly/app/scripts/restore-test.sh'
 ```
+
+**Último ensayo (2 de diciembre de 2026):** dump `pre-deploy-20261202-030829.dump`
+y medios `media-20261201-063146.tar.gz`; restauración correcta con
+`users=27`, `stories=25`, `sessions=120`. Base temporal eliminada al terminar.
 
 - Requiere permiso `CREATEDB` y un dump sin `-C` (el script rechaza
   `CREATE DATABASE` y dumps que no sean formato custom).

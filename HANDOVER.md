@@ -200,6 +200,11 @@ Recomendado antes de abrir al público:
 | Selector de idioma | «Español / English» completos en móvil (360/390), sin recorte ni desbordamiento |
 | i18n | 2.540 claves ES/EN con paridad exacta y 0 claves usadas sin definir; todas las rutas de usuario y staff traducidas, incluida taxonomía visible |
 | Preferencia de idioma | Solo Español/English, cambia la UI al instante y los países se muestran en el idioma activo |
+| Idioma inicial | `Accept-Language` cuando no hay cookie; al iniciar sesión se aplica el idioma de la cuenta |
+| Correos | Verificación, recuperación, contraseña, cambio de correo y baja en ES/EN según la cuenta |
+| MFA staff | SUPERADMIN, ADMIN y MODERATOR exigen MFA en rutas de administración/moderación |
+| E2E versionado | `npm run e2e`: 11/11 PASS en público y autenticado (login, feed, menú, preferencias, emoción) |
+| Restauración | Dump real restaurado en base temporal: users 27, stories 25, sessions 120; base eliminada |
 | Relato compartido | Selector de idioma visible también sin sesión; sin desbordamiento a 360 px |
 | Modales | `Escape` cierra el registro de emoción y el modal de compartir |
 | i18n pendiente | Mensajes del backend, correos transaccionales y categorías personalizadas nuevas; ver `docs/I18N_PLAN.md` |

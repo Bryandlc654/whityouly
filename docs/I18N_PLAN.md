@@ -12,6 +12,12 @@
   recargar. La preferencia de cuenta solo ofrece Español/English y aplica el
   cambio al instante.
 - Nombres de países en el idioma activo.
+- Detección inicial por `Accept-Language` si no hay cookie; al iniciar sesión se
+  aplica el idioma guardado en la cuenta.
+- Fallback invertido: una clave ausente en inglés nunca muestra español.
+- Script `npm run i18n:check` que falla si se rompe la paridad ES/EN.
+- Correos transaccionales (verificación, recuperación, contraseña, cambio de
+  correo y baja) en el idioma de la cuenta.
 
 ### Verificado en producción (modo EN, móvil 390 px)
 
@@ -28,7 +34,7 @@
 | Feed, explorar, lector, comentarios, notificaciones, crear, compartir | Sin restos en español |
 | Taxonomía | Categorías, emociones, etiquetas e intereses con etiqueta inglesa; el valor canónico no cambia |
 
-## Único pendiente real
+## Pendiente real
 
 ### 1. Mensajes del backend
 
@@ -36,29 +42,22 @@ Las excepciones y mensajes de validación se siguen mostrando tal cual llegan en
 español. Hace falta un `code` estable por error y un mapa en cliente. Es el
 mayor resto visible posible en modo EN.
 
-### 2. Correos transaccionales
-
-Verificación, recuperación y cambio de correo siguen solo en español. Requiere
-plantillas bilingües según `preferences.language` o declarar un único idioma
-para el correo.
-
-### 3. Taxonomía personalizada
+### 2. Taxonomía personalizada
 
 Las 18 categorías, 13 emociones, 10 etiquetas y 30 intereses del catálogo actual
 tienen traducción. Si un administrador crea una categoría nueva, se mostrará su
 nombre canónico hasta añadirla al mapa `lib/i18n/taxonomy.ts`.
 
-### 4. Contenido de usuarios
+### 3. Contenido de usuarios
 
 Títulos, relatos, comentarios y biografías no se traducen: son contenido. El
 relato conserva su propio idioma.
 
 ## Mejoras recomendadas
 
-1. Script de paridad ES/EN en CI que falle si falta una clave.
-2. Fallback invertido: si falta una clave en EN, no mostrar español en modo EN.
-3. Al iniciar sesión, aplicar la preferencia de idioma guardada en la cuenta.
-4. Detección inicial con `Accept-Language`.
+1. Códigos estables en los DTO y excepciones del backend, con mapa en cliente.
+2. Panel de administración para traducir categorías nuevas al crearlas.
+3. Medir el tamaño del bundle de los diccionarios si siguen creciendo.
 
 ## Criterios de aceptación
 

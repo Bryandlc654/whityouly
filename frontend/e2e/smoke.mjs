@@ -600,6 +600,14 @@ const authTests = [
       await goto(page, '/feed');
       await waitForHome(page, 'menu del relato');
 
+      // El feed carga las tarjetas después del marco: esperamos al primer menú
+      // antes de decidir que no hay relatos.
+      await page
+        .locator('.more-btn:visible')
+        .first()
+        .waitFor({ state: 'visible', timeout: 15000 })
+        .catch(() => {});
+
       const more = page.locator('.more-btn:visible').first();
       if ((await more.count()) === 0) {
         throw new SkipTest('el feed no tiene relatos para abrir el menu');

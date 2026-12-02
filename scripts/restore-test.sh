@@ -272,7 +272,6 @@ if ! "$PG_RESTORE" \
     --no-privileges \
     --no-tablespaces \
     --exit-on-error \
-    --quiet \
     -d "$RESTORE_URL" \
     "$BACKUP_FILE"; then
   die "pg_restore falló. Usa KEEP_DB=1 si necesitas inspeccionar la base temporal."
