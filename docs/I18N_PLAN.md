@@ -6,9 +6,12 @@
   traducción.
 - Diccionario con **2.540 claves** en español y **2.540** en inglés, paridad
   exacta y **0 claves usadas sin definir**.
-- Selector con nombre completo (**Español / English**) en móvil y escritorio.
+- Selector con nombre completo (**Español / English**) en móvil y escritorio,
+  también en relatos compartidos sin sesión.
 - La preferencia se guarda en cookie y `localStorage`; `<html lang>` cambia sin
-  recargar.
+  recargar. La preferencia de cuenta solo ofrece Español/English y aplica el
+  cambio al instante.
+- Nombres de países en el idioma activo.
 
 ### Verificado en producción (modo EN, móvil 390 px)
 
@@ -54,9 +57,8 @@ relato conserva su propio idioma.
 
 1. Script de paridad ES/EN en CI que falle si falta una clave.
 2. Fallback invertido: si falta una clave en EN, no mostrar español en modo EN.
-3. Sincronizar la preferencia de idioma con `UserPreference.language`.
+3. Al iniciar sesión, aplicar la preferencia de idioma guardada en la cuenta.
 4. Detección inicial con `Accept-Language`.
-5. Retirar `pt`/`fr` de preferencias mientras no existan.
 
 ## Criterios de aceptación
 

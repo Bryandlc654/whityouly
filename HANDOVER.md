@@ -84,7 +84,7 @@ El runbook completo está en [`docs/OPERATIONS.md`](docs/OPERATIONS.md). Resumen
 Es idempotente, pero para producción se recomienda migrar/sembrar en el release
 y arrancar solo `node dist/main.js`.
 
-**Despliegue realizado:** 2 de diciembre de 2026, commit `3aeb2b6`, con
+**Despliegue realizado:** 2 de diciembre de 2026, commit `0a568a6`, con
 migración `20261201120000_session_revoked_reason` aplicada y health 200.
 
 ## 4. Respaldos
@@ -199,6 +199,9 @@ Recomendado antes de abrir al público:
 | «Estoy contigo» | El corazón se rellena en morado (`#6246F5`) al marcarlo, en feed y lector |
 | Selector de idioma | «Español / English» completos en móvil (360/390), sin recorte ni desbordamiento |
 | i18n | 2.540 claves ES/EN con paridad exacta y 0 claves usadas sin definir; todas las rutas de usuario y staff traducidas, incluida taxonomía visible |
+| Preferencia de idioma | Solo Español/English, cambia la UI al instante y los países se muestran en el idioma activo |
+| Relato compartido | Selector de idioma visible también sin sesión; sin desbordamiento a 360 px |
+| Modales | `Escape` cierra el registro de emoción y el modal de compartir |
 | i18n pendiente | Mensajes del backend, correos transaccionales y categorías personalizadas nuevas; ver `docs/I18N_PLAN.md` |
 | Rutas escritorio/móvil | 37 × 2, 0 incidencias, 0 desbordes |
 | Notificaciones SSE | Seguir, comentar, acompañar, etapa y respuesta en 200–260 ms sin recargar |
