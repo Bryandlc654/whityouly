@@ -32,7 +32,7 @@ import { REPORT_REASONS, type ReportReason } from '@/lib/moderation';
 import type { FeedStory } from '@/components/wy/feedData';
 import { useI18n } from '@/components/providers/I18nProvider';
 import { timeAgo } from '@/lib/i18n/format';
-import { taxonomyLabel } from '@/lib/i18n/taxonomy';
+import { taxonomyDescription, taxonomyLabel } from '@/lib/i18n/taxonomy';
 import PageSkeleton, { SkeletonList } from '@/components/wy/PageSkeleton';
 
 type SearchTab = 'all' | 'stories' | 'people' | 'categories';
@@ -1019,7 +1019,7 @@ export default function ExplorePage() {
                     <Icon name={topic.icon} />
                   </span>
                   <b>{taxonomyLabel(language, 'category', topic.name)}</b>
-                  <small>{topic.description}</small>
+                  <small>{taxonomyDescription(language, topic.name, topic.description)}</small>
                 </button>
               ))}
             </div>

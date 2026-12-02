@@ -97,6 +97,25 @@ const MAPS: Record<TaxonomyKind, Record<string, string>> = {
   interest: INTERESTS,
 };
 
+const CATEGORY_DESCRIPTIONS: Record<string, string> = {
+  'Mi día a día': 'Everyday moments, thoughts and experiences',
+  Pareja: 'Love, living together, breakups and reconciliations',
+  Familia: 'Family ties, parenting and living together',
+  Amistad: 'Companionship, distance and reunions',
+  'Trabajo y estudios': 'Experiences, challenges and achievements',
+  'Relación conmigo': 'Self-esteem, identity, boundaries and growth',
+  'Pérdidas y cambios': 'Goodbyes, grief and new chapters',
+};
+
+/**
+ * Descripción visible de una categoría. Si no hay traducción, conserva el
+ * texto original que acompaña al tema.
+ */
+export function taxonomyDescription(language: Language, name: string, fallback: string): string {
+  if (language !== 'en') return fallback;
+  return CATEGORY_DESCRIPTIONS[name] ?? fallback;
+}
+
 /**
  * Devuelve la etiqueta visible de un nombre canónico de taxonomía. En español
  * (idioma por defecto) devuelve exactamente el nombre original y, si no hay
