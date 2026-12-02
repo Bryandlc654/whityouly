@@ -234,6 +234,33 @@ sudo chown -R withyouly:withyouly /srv/withyouly/media
 sudo systemctl start withyouly-api
 ```
 
+### Ensayo de restauración automatizado
+
+`scripts/restore-test.sh` crea una base temporal en el mismo PostgreSQL,
+restaura el dump y comprueba tablas y conteos (`users`, `stories`, `sessions`).
+No se conecta a la base real: usa la base de mantenimiento (`ADMIN_DB`,
+`postgres` por defecto) y borra la temporal al terminar.
+
+```bash
+# En la VM (o contra una copia aislada), nunca en local apuntando a producción.
+sudo chmod 700 /srv/withyouly/scripts/restore-test.sh
+sudo bash -c 'set -a; . /etc/withyouly/backup.env; set +a; \
+  BACKUP_FILE=/var/backups/withyouly/withyouly-db-<UTC>.dump \
+  MEDIA_BACKUP=/var/backups/withyouly/withyouly-media-<UTC>.tar.gz \
+  /srv/withyouly/scripts/restore-test.sh'
+```
+
+- Requiere permiso `CREATEDB` y un dump sin `-C` (el script rechaza
+  `CREATE DATABASE` y dumps que no sean formato custom).
+- `RESTORE_DB` por defecto `withyouly_restore_test_<UTC>`; no puede coincidir
+  con la base real. `KEEP_DB=1` conserva la base para inspeccionarla.
+- Con Neon usa `DIRECT_DATABASE_URL` (sin `-pooler`). El script nunca imprime la
+  cadena de conexión ni contraseñas.
+- Falla con código distinto de 0 si el dump, la restauración, las tablas o los
+  conteos no son válidos (`users` no puede quedar vacío).
+- **Advertencia:** ejecútalo en la VM o contra una copia/rama, no desde tu
+  equipo contra producción. Crea y elimina una base en el mismo servidor.
+
 ## 8. Logs y disco
 
 - **journald:** limita el uso y la retención en `/etc/systemd/journald.conf`
@@ -301,6 +328,11 @@ se comprueban con `redis-cli ping` y `test -r "$MEDIA_LOCAL_DIR"`.
 11. En hosts multiusuario evita pasar cadenas de conexión como argv (son
     visibles en `ps`): usa `~/.pgpass`/`PGSERVICE` para PostgreSQL y
     `REDISCLI_AUTH` para Redis.
+12. **MFA obligatorio para staff:** `SUPERADMIN`, `ADMIN` y `MODERATOR` necesitan
+    `mfaEnabled` en cualquier ruta de administración o moderación; el
+    `SUPERADMIN` además exige step-up (`x-step-up`, 5 min) en mutaciones. Una
+    cuenta staff sin MFA recibe `403 { code: 'MFA_ENROLL_REQUIRED' }`: revisa las
+    cuentas staff antes de desplegar para no dejar el panel inaccesible.
 
 ## 12. Pendientes externos
 

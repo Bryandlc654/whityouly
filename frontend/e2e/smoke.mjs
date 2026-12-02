@@ -1,0 +1,921 @@
+#!/usr/bin/env node
+/**
+ * Withyouly E2E smoke
+ * -------------------
+ * Pruebas de aceptación públicas y autenticadas opcionales contra una URL real.
+ * Usa el Chrome instalado en el sistema a través de `playwright-core`: no
+ * descarga navegadores ni instala binarios.
+ *
+ * Uso:
+ *   npm run e2e
+ *   E2E_BASE_URL=http://localhost:3000 npm run e2e
+ *   E2E_EMAIL=... E2E_PASSWORD=... npm run e2e
+ *
+ * Salida: PASS/FAIL por prueba, SKIP cuando falta un dato externo.
+ * Código de salida: 1 si alguna prueba falla; 0 si todo pasa o se omite.
+ * Evidencia: solo las capturas de los fallos, en e2e/.artifacts/.
+ *
+ * Este script no escribe datos de contenido: no publica, no comenta, no guarda
+ * relatos, no sigue cuentas y no cambia preferencias. Los tests autenticados
+ * abren menús y modales y los cierran; el único estado creado es una sesión de
+ * login que se revoca al final.
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ARTIFACTS_DIR = path.join(__dirname, '.artifacts');
+
+const BASE_URL = (process.env.E2E_BASE_URL || 'https://withyouly.com').replace(/\/+$/, '');
+const STORY_ID = (process.env.E2E_STORY_ID || '').trim();
+const EMAIL = (process.env.E2E_EMAIL || '').trim();
+const PASSWORD = process.env.E2E_PASSWORD || '';
+const HEADLESS = process.env.E2E_HEADLESS !== '0';
+const NAV_TIMEOUT = toInt(process.env.E2E_NAV_TIMEOUT, 45000);
+const ACTION_TIMEOUT = toInt(process.env.E2E_ACTION_TIMEOUT, 15000);
+
+const VIEWPORTS = {
+  small: { width: 360, height: 800 },
+  mobile: { width: 390, height: 844 },
+  desktop: { width: 1440, height: 900 },
+};
+const SPANISH_PRESENTATION = [
+  'Tu santuario personal de empatía',
+  'Crear mi personaje',
+  'Ya tengo cuenta',
+  'Identidad anónima',
+  'Empezar ahora',
+  'Tu voz merece un lugar sin rostro',
+  'Ingresar',
+];
+
+const ENGLISH_PRESENTATION = [
+  'Your personal sanctuary of empathy.',
+  'Create my character',
+  'I already have an account',
+  'Start now',
+];
+
+const SPANISH_HELP = [
+  'Withyouly acompaña',
+  '¿Tú o alguien está en peligro inmediato?',
+  'Reportar contenido',
+  'Centro de seguridad',
+  'Protege tu identidad',
+  'Contactar soporte',
+  'Normas de la comunidad',
+];
+
+const ENGLISH_HELP = [
+  'Withyouly accompanies you',
+  'Are you or someone else in immediate danger?',
+  'Report content',
+  'Community rules',
+];
+
+const SPANISH_COUNTRIES = [
+  'Perú',
+  'México',
+  'España',
+  'Alemania',
+  'Estados Unidos',
+  'Reino Unido',
+  'Japón',
+  'Corea del Sur',
+  'Canadá',
+  'Francia',
+  'Italia',
+];
+
+const useColor = Boolean(process.stdout.isTTY) && !process.env.NO_COLOR;
+const paint = (code, text) => (useColor ? `\u001b[${code}m${text}\u001b[0m` : text);
+const green = (text) => paint('32', text);
+const red = (text) => paint('31', text);
+const yellow = (text) => paint('33', text);
+const dim = (text) => paint('2', text);
+
+const results = { pass: 0, fail: 0, skip: 0, rows: [] };
+
+class SkipTest extends Error {}
+function toInt(value, fallback) {
+  const parsed = Number.parseInt(String(value ?? ''), 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+function assertEqual(actual, expected, label) {
+  const a = JSON.stringify(actual);
+  const e = JSON.stringify(expected);
+  if (a !== e) throw new Error(`${label}: esperado ${e}, obtenido ${a}`);
+}
+
+function assertIncludes(text, needle, label) {
+  if (!text.includes(needle)) {
+    throw new Error(`${label}: falta el texto esperado "${needle}"`);
+  }
+}
+
+function assertNotIncludes(text, needle, label) {
+  if (text.includes(needle)) {
+    throw new Error(`${label}: aparece el texto que no debería estar "${needle}"`);
+  }
+}
+
+function slug(value) {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80) || 'test';
+}
+function recordPass(name, detail, warning, duration) {
+  results.pass += 1;
+  results.rows.push({ status: 'PASS', name, detail, warning, duration });
+  console.log('  ' + green('\u2713 PASS') + '  ' + name + ' ' + dim('(' + duration + ' ms)') + (detail ? ' - ' + detail : ''));
+  if (warning) console.log('          ' + yellow('aviso') + ': ' + warning);
+}
+
+function recordFail(name, message, shot, duration) {
+  results.fail += 1;
+  results.rows.push({ status: 'FAIL', name, detail: message, shot, duration });
+  console.log('  ' + red('\u2717 FAIL') + '  ' + name + ' ' + dim('(' + duration + ' ms)'));
+  console.log('          ' + red(message));
+  if (shot) console.log('          captura: ' + shot);
+}
+
+function recordSkip(name, reason) {
+  results.skip += 1;
+  results.rows.push({ status: 'SKIP', name, detail: reason });
+  console.log('  ' + yellow('- SKIP') + '  ' + name + ' - ' + reason);
+}
+function chromeCandidates() {
+  const candidates = [];
+  if (process.env.CHROME_PATH) candidates.push(process.env.CHROME_PATH);
+
+  if (process.platform === 'win32') {
+    if (process.env.LOCALAPPDATA) {
+      candidates.push(path.join(process.env.LOCALAPPDATA, 'Google', 'Chrome', 'Application', 'chrome.exe'));
+    }
+    candidates.push(
+      'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+      'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+      'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+    );
+  } else if (process.platform === 'darwin') {
+    candidates.push(
+      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+      '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    );
+  } else {
+    candidates.push(
+      '/usr/bin/google-chrome',
+      '/usr/bin/google-chrome-stable',
+      '/usr/bin/chromium',
+      '/usr/bin/chromium-browser',
+      '/snap/bin/chromium',
+    );
+  }
+
+  return candidates.filter((candidate) => {
+    try {
+      return Boolean(candidate) && fs.statSync(candidate).isFile();
+    } catch {
+      return false;
+    }
+  });
+}
+function monitorPage(page) {
+  const state = { pageErrors: [], consoleErrors: [], serverErrors: [] };
+
+  page.on('pageerror', (error) => {
+    state.pageErrors.push(error.message);
+  });
+
+  page.on('console', (message) => {
+    if (message.type() !== 'error') return;
+    const text = message.text().trim();
+    if (!text) return;
+    if (/^Failed to load resource/i.test(text)) return;
+    if (/^net::ERR_ABORTED/i.test(text)) return;
+    if (state.consoleErrors.length < 10) state.consoleErrors.push(text.slice(0, 300));
+  });
+
+  page.on('response', (response) => {
+    const status = response.status();
+    if (status < 500) return;
+    const type = response.request().resourceType();
+    if (!['document', 'xhr', 'fetch'].includes(type)) return;
+    if (state.serverErrors.length < 10) {
+      state.serverErrors.push(status + ' ' + response.url());
+    }
+  });
+
+  return state;
+}
+
+function isFatalConsole(text) {
+  return /hydration|hydrating|minified react error|maximum update depth|uncaught/i.test(text);
+}
+
+function checkMonitor(state) {
+  if (state.pageErrors.length) {
+    throw new Error('Error de pagina no capturado: ' + state.pageErrors.slice(0, 3).join(' | '));
+  }
+  if (state.serverErrors.length) {
+    throw new Error('Respuesta 5xx: ' + state.serverErrors.slice(0, 3).join(' | '));
+  }
+
+  const fatal = state.consoleErrors.filter(isFatalConsole);
+  if (fatal.length) {
+    throw new Error('Error de consola critico: ' + fatal.slice(0, 2).join(' | '));
+  }
+
+  if (!state.consoleErrors.length) return '';
+  const preview = state.consoleErrors.slice(0, 2).join(' | ');
+  return state.consoleErrors.length + ' error(es) de consola no critica(s): ' + preview;
+}
+async function screenshot(page, name) {
+  try {
+    fs.mkdirSync(ARTIFACTS_DIR, { recursive: true });
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const file = path.join(ARTIFACTS_DIR, stamp + '_' + slug(name) + '.png');
+    await page.screenshot({ path: file, fullPage: true });
+    return path.relative(process.cwd(), file);
+  } catch (error) {
+    return '(no se pudo guardar la captura: ' + error.message + ')';
+  }
+}
+
+async function goto(page, route) {
+  const url = route.startsWith('http') ? route : BASE_URL + route;
+  const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: NAV_TIMEOUT });
+  if (response && response.status() >= 400) {
+    throw new Error('GET ' + route + ' devolvio HTTP ' + response.status());
+  }
+  return response;
+}
+
+async function isVisible(locator) {
+  try {
+    return await locator.isVisible();
+  } catch {
+    return false;
+  }
+}
+
+async function visibleLanguageSelect(page) {
+  const selects = page.locator('.lang-switch select');
+  const count = await selects.count();
+  for (let index = 0; index < count; index += 1) {
+    const select = selects.nth(index);
+    if (await select.isVisible()) return select;
+  }
+  throw new Error('No hay un selector de idioma visible (.lang-switch select)');
+}
+
+async function optionTexts(select) {
+  return (await select.locator('option').allTextContents()).map((text) =>
+    text.replace(/\s+/g, ' ').trim(),
+  );
+}
+async function measureOverflow(page) {
+  return page.evaluate(() => {
+    const doc = document.documentElement;
+    const body = document.body;
+    const offenders = [];
+
+    for (const element of document.querySelectorAll('body *')) {
+      const style = getComputedStyle(element);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
+        continue;
+      }
+      const rect = element.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) continue;
+      if (rect.right > window.innerWidth + 1) {
+        const className = typeof element.className === 'string' ? element.className : '';
+        offenders.push({
+          tag: element.tagName.toLowerCase(),
+          className: className.slice(0, 80),
+          right: Math.round(rect.right),
+          width: Math.round(rect.width),
+        });
+        if (offenders.length >= 5) break;
+      }
+    }
+
+    return {
+      innerWidth: window.innerWidth,
+      docScrollWidth: doc.scrollWidth,
+      docClientWidth: doc.clientWidth,
+      bodyScrollWidth: body ? body.scrollWidth : 0,
+      offenders,
+    };
+  });
+}
+
+async function assertNoHorizontalOverflow(page, label) {
+  await page.evaluate(() => (document.fonts ? document.fonts.ready : Promise.resolve()));
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+
+  const metrics = await measureOverflow(page);
+  if (metrics.docScrollWidth > metrics.docClientWidth + 1) {
+    const offenders = metrics.offenders.length
+      ? ' | elementos: ' + metrics.offenders
+          .map((item) => item.tag + '.' + item.className + ' (right=' + item.right + ', width=' + item.width + ')')
+          .join(' | ')
+      : '';
+    throw new Error(
+      label + ': desbordamiento horizontal. innerWidth=' + metrics.innerWidth +
+        ', documentElement.scrollWidth=' + metrics.docScrollWidth +
+        ', clientWidth=' + metrics.docClientWidth +
+        ', body.scrollWidth=' + metrics.bodyScrollWidth + offenders,
+    );
+  }
+  return metrics;
+}
+async function forceEnglish(context) {
+  await context.addCookies([{ name: 'withyouly-language', value: 'en', url: BASE_URL }]);
+  await context.addInitScript(() => {
+    try {
+      window.localStorage.setItem('withyouly-language', 'en');
+      // Evita que el tutorial de bienvenida tape el feed en cuentas nuevas.
+      window.localStorage.setItem('withyouly-how-to-start-v58', 'seen');
+    } catch {
+      /* almacenamiento bloqueado */
+    }
+  });
+}
+
+async function waitForHome(page, label) {
+  try {
+    await page.locator('.home-screen').waitFor({ state: 'visible', timeout: 35000 });
+  } catch {
+    throw new Error(label + ': el feed no llego a cargar (.home-screen no visible en 35 s)');
+  }
+}
+
+async function runTest(browser, test) {
+  const started = Date.now();
+  let context;
+  let page;
+
+  try {
+    context = await browser.newContext({
+      viewport: test.viewport,
+      locale: 'es-ES',
+    });
+    if (test.english) await forceEnglish(context);
+
+    page = await context.newPage();
+    page.setDefaultTimeout(ACTION_TIMEOUT);
+    page.setDefaultNavigationTimeout(NAV_TIMEOUT);
+    const monitor = monitorPage(page);
+
+    const detail = await test.run(page);
+    const warning = checkMonitor(monitor);
+    recordPass(test.name, detail || '', warning, Date.now() - started);
+  } catch (error) {
+    if (error instanceof SkipTest) {
+      recordSkip(test.name, error.message);
+    } else {
+      const shot = page ? await screenshot(page, test.name) : null;
+      recordFail(test.name, error.message, shot, Date.now() - started);
+    }
+  } finally {
+    if (context) await context.close().catch(() => {});
+  }
+}
+
+async function runTestInContext(context, test) {
+  const started = Date.now();
+  let page;
+
+  try {
+    page = await context.newPage();
+    page.setDefaultTimeout(ACTION_TIMEOUT);
+    page.setDefaultNavigationTimeout(NAV_TIMEOUT);
+    if (test.viewport) await page.setViewportSize(test.viewport);
+    const monitor = monitorPage(page);
+
+    const detail = await test.run(page);
+    const warning = checkMonitor(monitor);
+    recordPass(test.name, detail || '', warning, Date.now() - started);
+  } catch (error) {
+    if (error instanceof SkipTest) {
+      recordSkip(test.name, error.message);
+    } else {
+      const shot = page ? await screenshot(page, test.name) : null;
+      recordFail(test.name, error.message, shot, Date.now() - started);
+    }
+  } finally {
+    if (page) await page.close().catch(() => {});
+  }
+}
+const publicTests = [
+  {
+    name: 'login: carga y selector con exactamente Español e English',
+    viewport: VIEWPORTS.desktop,
+    async run(page) {
+      await goto(page, '/login');
+      await page.locator('#identifier').waitFor({ state: 'visible' });
+
+      const select = await visibleLanguageSelect(page);
+      const options = await optionTexts(select);
+      assertEqual(options, ['Español', 'English'], 'Opciones del selector de idioma');
+
+      assert(await page.locator('#password').isVisible(), 'El campo de contrasena no esta visible');
+      return 'opciones=' + JSON.stringify(options);
+    },
+  },
+  {
+    name: 'login 360px: selector visible y sin desbordamiento horizontal',
+    viewport: VIEWPORTS.small,
+    async run(page) {
+      await goto(page, '/login');
+      await page.locator('#identifier').waitFor({ state: 'visible' });
+
+      const select = await visibleLanguageSelect(page);
+      assert(await select.isVisible(), 'El selector de idioma no esta visible a 360 px');
+
+      const metrics = await assertNoHorizontalOverflow(page, 'login a 360 px');
+      return 'innerWidth=' + metrics.innerWidth + ', scrollWidth=' + metrics.docScrollWidth;
+    },
+  },
+  {
+    name: 'idioma: English actualiza html lang y persiste al recargar',
+    viewport: VIEWPORTS.desktop,
+    async run(page) {
+      await goto(page, '/login');
+      await page.locator('#identifier').waitFor({ state: 'visible' });
+
+      const select = await visibleLanguageSelect(page);
+      await select.selectOption('en');
+      await page.waitForFunction(
+        () => document.documentElement.lang === 'en',
+        undefined,
+        { timeout: 5000 },
+      );
+
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.locator('#identifier').waitFor({ state: 'visible' });
+      await page.waitForFunction(
+        () => document.documentElement.lang === 'en',
+        undefined,
+        { timeout: 5000 },
+      );
+
+      const value = await (await visibleLanguageSelect(page)).inputValue();
+      assertEqual(value, 'en', 'Valor del selector tras recargar');
+      assertEqual(
+        await page.evaluate(() => document.documentElement.lang),
+        'en',
+        'html lang tras recargar',
+      );
+
+      const stored = await page.evaluate(() => {
+        try {
+          return window.localStorage.getItem('withyouly-language');
+        } catch {
+          return null;
+        }
+      });
+      assertEqual(stored, 'en', 'Idioma en localStorage');
+      return 'html lang=en, localStorage=en tras recargar';
+    },
+  },
+  {
+    name: 'presentacion EN: sin textos clave en español',
+    viewport: VIEWPORTS.desktop,
+    english: true,
+    async run(page) {
+      await goto(page, '/presentacion');
+      await page.locator('h1').first().waitFor({ state: 'visible' });
+      await page.waitForFunction(
+        () => document.documentElement.lang === 'en',
+        undefined,
+        { timeout: 8000 },
+      );
+
+      const text = await page.locator('body').innerText();
+      for (const needle of ENGLISH_PRESENTATION) assertIncludes(text, needle, 'Presentacion EN');
+      for (const needle of SPANISH_PRESENTATION) assertNotIncludes(text, needle, 'Presentacion EN');
+
+      await assertNoHorizontalOverflow(page, 'presentacion a 1440 px');
+      return ENGLISH_PRESENTATION.length + ' textos EN presentes, 0 textos ES';
+    },
+  },
+  {
+    name: 'ayuda EN: sin textos clave en español',
+    viewport: VIEWPORTS.desktop,
+    english: true,
+    async run(page) {
+      await goto(page, '/ayuda');
+      await page.locator('h1').first().waitFor({ state: 'visible' });
+      await page.waitForFunction(
+        () => document.documentElement.lang === 'en',
+        undefined,
+        { timeout: 8000 },
+      );
+
+      const heading = (await page.locator('h1').first().innerText()).trim();
+      assertEqual(heading, 'Help and safety', 'Titulo de /ayuda en ingles');
+
+      const text = await page.locator('body').innerText();
+      for (const needle of ENGLISH_HELP) assertIncludes(text, needle, 'Ayuda EN');
+      for (const needle of SPANISH_HELP) assertNotIncludes(text, needle, 'Ayuda EN');
+
+      return 'titulo, subtitulo y tarjetas en ingles';
+    },
+  },
+];
+
+const storyTest = {
+  name: 'relato invitado: selector de idioma y sin desbordamiento',
+  viewport: VIEWPORTS.mobile,
+  async run(page) {
+    if (!STORY_ID) {
+      throw new SkipTest('define E2E_STORY_ID con un relato publico para ejecutar esta prueba');
+    }
+
+    await goto(page, '/relato/' + encodeURIComponent(STORY_ID));
+    await page.locator('.guest-story').waitFor({ state: 'visible', timeout: 30000 });
+
+    const select = await visibleLanguageSelect(page);
+    const options = await optionTexts(select);
+    assertEqual(options, ['Español', 'English'], 'Opciones del selector en el relato invitado');
+
+    const mobile = await assertNoHorizontalOverflow(page, 'relato invitado a 390 px');
+
+    await page.setViewportSize(VIEWPORTS.desktop);
+    const desktop = await assertNoHorizontalOverflow(page, 'relato invitado a 1440 px');
+
+    return '390 px: scrollWidth=' + mobile.docScrollWidth + '; 1440 px: scrollWidth=' + desktop.docScrollWidth;
+  },
+};
+
+const authTests = [
+  {
+    name: 'feed EN: navegacion y saludo en ingles',
+    viewport: VIEWPORTS.desktop,
+    async run(page) {
+      await goto(page, '/feed');
+      await waitForHome(page, 'feed EN');
+
+      await page.waitForFunction(
+        () => document.documentElement.lang === 'en',
+        undefined,
+        { timeout: 8000 },
+      );
+
+      const nav = await page.locator('.left-rail').innerText();
+      assertIncludes(nav, 'My space', 'Feed en ingles');
+      assertIncludes(nav, 'Home', 'Feed en ingles');
+      assertNotIncludes(nav, 'Mi espacio', 'Feed en ingles');
+      assertNotIncludes(nav, 'Inicio', 'Feed en ingles');
+
+      const greeting = (await page.locator('.welcome-row h1').innerText()).trim();
+      assert(/^Hi,/.test(greeting), 'Saludo del feed: esperado "Hi, ...", obtenido "' + greeting + '"');
+
+      return 'saludo="' + greeting + '"';
+    },
+  },
+  {
+    name: 'menu del relato EN: etiquetas en ingles y Escape lo cierra',
+    viewport: VIEWPORTS.mobile,
+    async run(page) {
+      await goto(page, '/feed');
+      await waitForHome(page, 'menu del relato');
+
+      const more = page.locator('.more-btn:visible').first();
+      if ((await more.count()) === 0) {
+        throw new SkipTest('el feed no tiene relatos para abrir el menu');
+      }
+
+      await more.click();
+      const sheet = page.locator('.sheet[role="dialog"]');
+      await sheet.waitFor({ state: 'visible' });
+      const sheetText = await sheet.innerText();
+
+      for (const needle of ['Story options', 'Save story', 'Share story']) {
+        assertIncludes(sheetText, needle, 'Menu del relato EN');
+      }
+      for (const needle of ['Opciones del relato', 'Guardar relato', 'Compartir relato']) {
+        assertNotIncludes(sheetText, needle, 'Menu del relato EN');
+      }
+
+      await page.keyboard.press('Escape');
+      await sheet.waitFor({ state: 'hidden' });
+      return 'etiquetas EN y cierre con Escape';
+    },
+  },
+  {
+    name: 'preferencias: solo Español/English y paises en ingles',
+    viewport: VIEWPORTS.desktop,
+    async run(page) {
+      await goto(page, '/cuenta/preferencias');
+      await page.locator('#preferenceLanguage').waitFor({ state: 'visible', timeout: 35000 });
+
+      const languages = await optionTexts(page.locator('#preferenceLanguage'));
+      assertEqual(languages, ['Español', 'English'], 'Idiomas ofrecidos en preferencias');
+
+      await page.waitForFunction(
+        () => document.documentElement.lang === 'en',
+        undefined,
+        { timeout: 8000 },
+      );
+
+      const countries = await optionTexts(page.locator('#preferenceCountry'));
+      assert(countries.length >= 15, 'Lista de paises demasiado corta: ' + countries.length + ' opciones');
+      for (const needle of SPANISH_COUNTRIES) {
+        assert(!countries.includes(needle), 'Pais en espanol en la lista EN: "' + needle + '"');
+      }
+      for (const needle of ['Peru', 'United States', 'Germany', 'Canada', 'France', 'Italy']) {
+        assert(countries.includes(needle), 'Falta el pais en ingles "' + needle + '"');
+      }
+
+      return languages.length + ' idiomas, ' + countries.length + ' paises en ingles';
+    },
+  },
+  {
+    name: 'modal de emocion: Escape lo cierra',
+    viewport: VIEWPORTS.mobile,
+    async run(page) {
+      await goto(page, '/mi-estado');
+      const trigger = page.locator('.emotion-register50');
+      await trigger.waitFor({ state: 'visible', timeout: 35000 });
+      await trigger.scrollIntoViewIfNeeded();
+      await trigger.click();
+
+      const modal = page.locator('.mood-modal[role="dialog"]');
+      await modal.waitFor({ state: 'visible' });
+
+      const heading = (await modal.locator('h2').first().innerText()).trim();
+      assert(heading.length > 0, 'El modal de emocion no tiene titulo');
+
+      await page.keyboard.press('Escape');
+      await modal.waitFor({ state: 'hidden' });
+      return 'titulo="' + heading + '", cerrado con Escape';
+    },
+  },
+];
+
+async function attemptLogin(browser) {
+  const started = Date.now();
+  const context = await browser.newContext({
+    viewport: VIEWPORTS.desktop,
+    locale: 'es-ES',
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(ACTION_TIMEOUT);
+  page.setDefaultNavigationTimeout(NAV_TIMEOUT);
+  const monitor = monitorPage(page);
+  let apiOrigin = '';
+
+  page.on('request', (request) => {
+    try {
+      const url = new URL(request.url());
+      if (request.method() === 'POST' && url.pathname.endsWith('/auth/login')) {
+        apiOrigin = url.origin;
+      }
+    } catch {
+      /* URL no valida */
+    }
+  });
+
+  try {
+    await goto(page, '/login');
+    await page.locator('#identifier').waitFor({ state: 'visible' });
+    await page.fill('#identifier', EMAIL);
+    await page.fill('#password', PASSWORD);
+    await page.locator('form.reference-form button[type="submit"]').click();
+
+    let outcome = null;
+    const deadline = Date.now() + 40000;
+    while (!outcome && Date.now() < deadline) {
+      const pathname = new URL(page.url()).pathname;
+      if (!pathname.startsWith('/login')) {
+        outcome = { kind: 'ok', pathname };
+        break;
+      }
+      if (await isVisible(page.locator('#mfa-code'))) {
+        outcome = { kind: 'mfa' };
+        break;
+      }
+      if (await isVisible(page.locator('.verify-code-form'))) {
+        outcome = { kind: 'verify' };
+        break;
+      }
+      const errorBox = page.locator('.auth-error').first();
+      if (await isVisible(errorBox)) {
+        outcome = { kind: 'error', text: (await errorBox.innerText()).trim() };
+        break;
+      }
+      await sleep(250);
+    }
+
+    if (!outcome) {
+      throw new Error('El login no termino en 40 s (sin redireccion, MFA, verificacion ni error visible)');
+    }
+    if (outcome.kind === 'error') {
+      throw new Error('Login rechazado: ' + (outcome.text || 'sin mensaje'));
+    }
+    if (outcome.kind === 'mfa') {
+      recordSkip('login', 'MFA activo: pide codigo de 6 digitos y no se proporciona E2E_MFA_CODE');
+      await context.close().catch(() => {});
+      return null;
+    }
+    if (outcome.kind === 'verify') {
+      recordSkip('login', 'La cuenta exige verificacion por correo; bloqueado sin acceso al buzon');
+      await context.close().catch(() => {});
+      return null;
+    }
+
+    const warning = checkMonitor(monitor);
+    await forceEnglish(context);
+    await page.close().catch(() => {});
+
+    recordPass(
+      'login',
+      'redirigio a ' + outcome.pathname + '; sesion unica para los tests autenticados',
+      warning,
+      Date.now() - started,
+    );
+    return { context, pathname: outcome.pathname, apiOrigin };
+  } catch (error) {
+    const shot = await screenshot(page, 'login');
+    recordFail('login', error.message, shot, Date.now() - started);
+    await context.close().catch(() => {});
+    return null;
+  }
+}
+async function revokeSession(context, apiOrigin) {
+  let page;
+  let uiError = null;
+
+  try {
+    page = await context.newPage();
+    page.setDefaultTimeout(ACTION_TIMEOUT);
+    page.setDefaultNavigationTimeout(NAV_TIMEOUT);
+    await goto(page, '/feed');
+    await page.locator('.home-screen').waitFor({ state: 'visible', timeout: 30000 });
+
+    const avatar = page.locator('.topbar .avatar').first();
+    await avatar.click();
+    const sheet = page.locator('.sheet[role="dialog"]');
+    await sheet.waitFor({ state: 'visible' });
+
+    const logout = sheet.getByRole('button', { name: /^(Cerrar sesión|Log out)$/ });
+    await logout.click();
+    await page.waitForURL((url) => url.pathname.startsWith('/login'), { timeout: 20000 });
+    console.log('\n  ' + dim('sesion de prueba revocada desde la interfaz'));
+    return;
+  } catch (error) {
+    uiError = error;
+  } finally {
+    if (page) await page.close().catch(() => {});
+  }
+
+  if (apiOrigin) {
+    try {
+      const response = await context.request.post(apiOrigin + '/auth/logout', {
+        headers: { Origin: BASE_URL, Referer: BASE_URL + '/' },
+        timeout: 15000,
+      });
+      if (!response.ok()) {
+        throw new Error('HTTP ' + response.status());
+      }
+      console.log('\n  ' + dim('sesion de prueba revocada por API'));
+      return;
+    } catch (error) {
+      console.log(
+        '\n  ' + yellow('aviso') + ': no se pudo revocar la sesion de prueba. Interfaz: ' +
+          (uiError ? uiError.message : 'sin detalle') + '. API: ' + error.message,
+      );
+      return;
+    }
+  }
+
+  console.log(
+    '\n  ' + yellow('aviso') + ': no se pudo revocar la sesion de prueba: ' +
+      (uiError ? uiError.message : 'sin detalle'),
+  );
+}
+async function main() {
+  console.log('Withyouly E2E smoke | ' + BASE_URL);
+  console.log(
+    'Chrome del sistema | ' + (HEADLESS ? 'headless' : 'visible') +
+      ' | timeout navegacion ' + NAV_TIMEOUT + ' ms, acciones ' + ACTION_TIMEOUT + ' ms\n',
+  );
+
+  const executablePath = chromeCandidates()[0];
+  const launchOptions = {
+    headless: HEADLESS,
+    args: ['--disable-dev-shm-usage'],
+  };
+  if (executablePath) {
+    launchOptions.executablePath = executablePath;
+  } else {
+    launchOptions.channel = 'chrome';
+  }
+
+  console.log(executablePath ? 'Navegador: ' + executablePath + '\n' : 'Navegador: canal chrome\n');
+
+  let browser;
+  try {
+    browser = await chromium.launch(launchOptions);
+  } catch (error) {
+    console.error(red('\u2717 FAIL') + '  No se pudo abrir Chrome: ' + error.message);
+    process.exitCode = 1;
+    return;
+  }
+
+  try {
+    console.log('PUBLICAS');
+    for (const test of publicTests) {
+      await runTest(browser, test);
+    }
+
+    console.log('\nRELATO INVITADO');
+    if (STORY_ID) {
+      await runTest(browser, storyTest);
+    } else {
+      recordSkip(storyTest.name, 'define E2E_STORY_ID con un relato publico');
+    }
+
+    console.log('\nAUTENTICADAS (opcionales)');
+    if (!EMAIL || !PASSWORD) {
+      recordSkip('login', 'define E2E_EMAIL y E2E_PASSWORD para ejecutar los tests autenticados');
+      for (const test of authTests) {
+        recordSkip(test.name, 'requiere E2E_EMAIL y E2E_PASSWORD');
+      }
+    } else {
+      const auth = await attemptLogin(browser);
+      if (!auth) {
+        for (const test of authTests) {
+          recordSkip(test.name, 'no hay sesion autenticada (ver resultado de login)');
+        }
+      } else {
+        if (auth.pathname.startsWith('/onboarding')) {
+          for (const test of authTests) {
+            recordSkip(test.name, 'la cuenta no tiene personaje (el login redirige a /onboarding)');
+          }
+        } else {
+          for (const test of authTests) {
+            await runTestInContext(auth.context, test);
+          }
+        }
+        await revokeSession(auth.context, auth.apiOrigin);
+      }
+      if (auth) await auth.context.close().catch(() => {});
+    }
+  } finally {
+    await browser.close().catch(() => {});
+  }
+  const total = results.pass + results.fail + results.skip;
+  console.log('\nRESUMEN');
+  console.log(
+    total + ' pruebas | ' + green(results.pass + ' PASS') + ' | ' +
+      (results.fail ? red(results.fail + ' FAIL') : results.fail + ' FAIL') + ' | ' +
+      yellow(results.skip + ' SKIP'),
+  );
+
+  if (results.fail) {
+    console.log('\n' + red('FALLOS'));
+    for (const row of results.rows.filter((item) => item.status === 'FAIL')) {
+      console.log('  ' + red('\u2717') + ' ' + row.name);
+      console.log('    ' + row.detail);
+      if (row.shot) console.log('    evidencia: ' + row.shot);
+    }
+  }
+
+  if (results.skip) {
+    console.log('\n' + yellow('OMITIDAS'));
+    for (const row of results.rows.filter((item) => item.status === 'SKIP')) {
+      console.log('  - ' + row.name + ': ' + row.detail);
+    }
+  }
+
+  console.log(
+    results.fail
+      ? '\n' + red('Veredicto: FAIL') + ' - corrige los fallos antes de aceptar la entrega.'
+      : '\n' + green('Veredicto: PASS') + ' - sin fallos en las pruebas ejecutadas.',
+  );
+
+  process.exitCode = results.fail ? 1 : 0;
+}
+
+await main();

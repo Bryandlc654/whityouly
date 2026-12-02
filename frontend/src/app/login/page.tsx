@@ -11,6 +11,7 @@ import VerifyCodeForm from '@/components/wy/VerifyCodeForm';
 import { consumeReturnTo } from '@/lib/returnTo';
 import { useI18n } from '@/components/providers/I18nProvider';
 import { useHydrated } from '@/lib/useHydrated';
+import { fetchAccount } from '@/lib/account';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -33,7 +34,7 @@ export default function LoginPage() {
   const hydrated = useHydrated();
 
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, setLanguage } = useI18n();
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -88,6 +89,18 @@ export default function LoginPage() {
     setVerifyMode(false);
     tokenStorage.setAccess(accessToken);
     window.dispatchEvent(new Event('withyouly:session-changed'));
+
+    // El idioma guardado en la cuenta manda al entrar, pero un fallo al leerlo
+    // nunca debe bloquear el acceso.
+    try {
+      const account = await fetchAccount();
+      const accountLanguage = account.status === 'ok' ? account.data.preferences.language : null;
+      if (accountLanguage === 'es' || accountLanguage === 'en') {
+        setLanguage(accountLanguage);
+      }
+    } catch {
+      /* se mantiene el idioma actual */
+    }
 
     setSuccess(true);
 

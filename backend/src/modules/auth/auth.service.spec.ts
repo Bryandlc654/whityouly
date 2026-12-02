@@ -23,6 +23,7 @@ interface Mocks {
     setEmailVerificationCode: ReturnType<typeof vi.fn>;
     recordEmailVerificationFailure: ReturnType<typeof vi.fn>;
     replaceRecoveryCodes: ReturnType<typeof vi.fn>;
+    getLanguage: ReturnType<typeof vi.fn>;
   };
   sessionsService: {
     create: ReturnType<typeof vi.fn>;
@@ -78,6 +79,7 @@ describe('AuthService', () => {
         setEmailVerificationCode: vi.fn().mockResolvedValue(undefined),
         recordEmailVerificationFailure: vi.fn().mockResolvedValue(1),
         replaceRecoveryCodes: vi.fn().mockResolvedValue(undefined),
+        getLanguage: vi.fn().mockResolvedValue('es'),
       },
       sessionsService: {
         create: vi.fn().mockResolvedValue({}),
@@ -515,6 +517,38 @@ describe('AuthService', () => {
 
     expect(mocks.mailerService.sendMail).not.toHaveBeenCalled();
     expect(result.message).toContain('Si el correo existe');
+  });
+
+  it('envía la recuperación en inglés cuando la preferencia es en', async () => {
+    mocks.usersService.findByEmail.mockResolvedValue({
+      id: 'user-1',
+      email: 'user@example.com',
+      passwordHash: 'hash',
+    });
+    mocks.usersService.getLanguage.mockResolvedValue('en');
+
+    await service.forgotPassword({ email: 'user@example.com' } as any);
+
+    const mail = mocks.mailerService.sendMail.mock.calls[0][0];
+    expect(mail.subject).toBe('Whityouly - Password recovery');
+    expect(mail.text).toContain('reset your password');
+    expect(mail.html).toContain('Reset Password');
+  });
+
+  it('mantiene la recuperación en español para cualquier otra preferencia', async () => {
+    mocks.usersService.findByEmail.mockResolvedValue({
+      id: 'user-1',
+      email: 'user@example.com',
+      passwordHash: 'hash',
+    });
+    mocks.usersService.getLanguage.mockResolvedValue('es');
+
+    await service.forgotPassword({ email: 'user@example.com' } as any);
+
+    const mail = mocks.mailerService.sendMail.mock.calls[0][0];
+    expect(mail.subject).toBe('Whityouly - Recuperación de contraseña');
+    expect(mail.text).toContain('restablecer tu contraseña');
+    expect(mail.html).toContain('Restablecer Contraseña');
   });
 
   it('marca la sesión actual al listar sesiones', async () => {

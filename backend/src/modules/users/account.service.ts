@@ -156,18 +156,10 @@ export class AccountService {
 
     await this.usersService.updatePassword(user.id, dto.newPassword);
     const revoked = await this.sessionsService.revokeAllForUser(user.id);
+    const language = await this.usersService.getLanguage(user.id);
 
     this.dispatchMail(
-      {
-        to: user.email,
-        subject: 'Whityouly - Tu contraseña fue actualizada',
-        text: 'La contraseña de tu cuenta se cambió correctamente. Si no fuiste tú, restablece tu contraseña de inmediato y contacta a soporte.',
-        html: `
-          <h3>Contraseña actualizada</h3>
-          <p>La contraseña de tu cuenta se cambió correctamente.</p>
-          <p>Si no fuiste tú, restablece tu contraseña de inmediato y contacta a soporte.</p>
-        `,
-      },
+      this.passwordChangedMessage(user.email, language),
       'notificación de cambio de contraseña',
     );
 
@@ -213,36 +205,17 @@ export class AccountService {
     );
 
     const confirmLink = `${env.frontendUrl}/confirm-email?token=${encodeURIComponent(token)}`;
+    const language = await this.usersService.getLanguage(user.id);
 
     this.dispatchMail(
-      {
-        to: newEmail,
-        subject: 'Whityouly - Confirma tu nuevo correo',
-        text: `Has pedido cambiar el correo de tu cuenta. Confírmalo con este enlace (expira en 1 hora): \n\n${confirmLink}\n\nSi no fuiste tú, ignora este correo y avisa a soporte.`,
-        html: `
-          <h3>Confirma tu nuevo correo</h3>
-          <p>Has pedido cambiar el correo de tu cuenta a <strong>${newEmail}</strong>.</p>
-          <a href="${confirmLink}" style="padding: 10px 20px; background-color: #4648d4; color: white; text-decoration: none; border-radius: 5px;">Confirmar cambio de correo</a>
-          <p>O copia este enlace: <br/> ${confirmLink}</p>
-          <p>Si no fuiste tú, ignora este mensaje: nada cambiará.</p>
-        `,
-      },
+      this.emailChangeConfirmationMessage(newEmail, language, confirmLink),
       'confirmación de cambio de correo',
     );
 
     // Aviso al correo antiguo: es la única señal para la persona titular si alguien
     // intenta quedarse con la cuenta.
     this.dispatchMail(
-      {
-        to: user.email,
-        subject: 'Whityouly - Se ha pedido cambiar el correo de tu cuenta',
-        text: `Se ha solicitado cambiar el correo de tu cuenta. Si no fuiste tú, no hagas nada: el cambio solo se aplica al confirmar el enlace enviado al correo nuevo.`,
-        html: `
-          <h3>Cambio de correo solicitado</h3>
-          <p>Se ha solicitado cambiar el correo de tu cuenta. El cambio solo se aplica si alguien confirma el enlace enviado al correo nuevo.</p>
-          <p>Si no fuiste tú, ignora este mensaje y consideremos que tu cuenta está a salvo.</p>
-        `,
-      },
+      this.emailChangeWarningMessage(user.email, language),
       'aviso de cambio de correo',
     );
 
@@ -384,17 +357,10 @@ export class AccountService {
       return { request, revoked: revoked.count };
     });
 
+    const language = await this.usersService.getLanguage(user.id);
+
     this.dispatchMail(
-      {
-        to: user.email,
-        subject: 'Whityouly - Solicitud de baja recibida',
-        text: `Recibimos tu solicitud de baja. La cuenta se eliminará el ${eligibleAt.toLocaleDateString('es-ES')} salvo que la canceles antes iniciando sesión en Configuración. Si no fuiste tú, cambia tu contraseña y contacta con soporte.`,
-        html: `
-          <h3>Solicitud de baja recibida</h3>
-          <p>Tu cuenta se eliminará el <strong>${eligibleAt.toLocaleDateString('es-ES')}</strong> salvo que canceles la solicitud antes.</p>
-          <p>Puedes cancelarla iniciando sesión y entrando en Configuración. Si no fuiste tú, cambia tu contraseña y contacta con soporte cuanto antes.</p>
-        `,
-      },
+      this.deletionRequestMessage(user.email, language, eligibleAt),
       'aviso de baja programada',
     );
 
@@ -516,6 +482,131 @@ export class AccountService {
       ...(dto.theme === undefined ? {} : { theme: dto.theme }),
       ...(dto.language === undefined ? {} : { language: dto.language }),
       ...(dto.countryCode === undefined ? {} : { countryCode: dto.countryCode }),
+    };
+  }
+
+  private passwordChangedMessage(
+    to: string,
+    language: 'es' | 'en',
+  ): { to: string; subject: string; text: string; html: string } {
+    if (language === 'en') {
+      return {
+        to,
+        subject: 'Whityouly - Your password was updated',
+        text: 'The password for your account was changed successfully. If this wasn\'t you, reset your password immediately and contact support.',
+        html: `
+          <h3>Password updated</h3>
+          <p>The password for your account was changed successfully.</p>
+          <p>If this wasn't you, reset your password immediately and contact support.</p>
+        `,
+      };
+    }
+
+    return {
+      to,
+      subject: 'Whityouly - Tu contraseña fue actualizada',
+      text: 'La contraseña de tu cuenta se cambió correctamente. Si no fuiste tú, restablece tu contraseña de inmediato y contacta a soporte.',
+      html: `
+          <h3>Contraseña actualizada</h3>
+          <p>La contraseña de tu cuenta se cambió correctamente.</p>
+          <p>Si no fuiste tú, restablece tu contraseña de inmediato y contacta a soporte.</p>
+        `,
+    };
+  }
+
+  private emailChangeConfirmationMessage(
+    to: string,
+    language: 'es' | 'en',
+    confirmLink: string,
+  ): { to: string; subject: string; text: string; html: string } {
+    if (language === 'en') {
+      return {
+        to,
+        subject: 'Whityouly - Confirm your new email',
+        text: `You asked to change the email for your account. Confirm it with this link (expires in 1 hour): \n\n${confirmLink}\n\nIf this wasn't you, ignore this email and contact support.`,
+        html: `
+          <h3>Confirm your new email</h3>
+          <p>You asked to change your account email to <strong>${to}</strong>.</p>
+          <a href="${confirmLink}" style="padding: 10px 20px; background-color: #4648d4; color: white; text-decoration: none; border-radius: 5px;">Confirm email change</a>
+          <p>Or copy this link: <br/> ${confirmLink}</p>
+          <p>If this wasn't you, ignore this message: nothing will change.</p>
+        `,
+      };
+    }
+
+    return {
+      to,
+      subject: 'Whityouly - Confirma tu nuevo correo',
+      text: `Has pedido cambiar el correo de tu cuenta. Confírmalo con este enlace (expira en 1 hora): \n\n${confirmLink}\n\nSi no fuiste tú, ignora este correo y avisa a soporte.`,
+      html: `
+          <h3>Confirma tu nuevo correo</h3>
+          <p>Has pedido cambiar el correo de tu cuenta a <strong>${to}</strong>.</p>
+          <a href="${confirmLink}" style="padding: 10px 20px; background-color: #4648d4; color: white; text-decoration: none; border-radius: 5px;">Confirmar cambio de correo</a>
+          <p>O copia este enlace: <br/> ${confirmLink}</p>
+          <p>Si no fuiste tú, ignora este mensaje: nada cambiará.</p>
+        `,
+    };
+  }
+
+  private emailChangeWarningMessage(
+    to: string,
+    language: 'es' | 'en',
+  ): { to: string; subject: string; text: string; html: string } {
+    if (language === 'en') {
+      return {
+        to,
+        subject: 'Whityouly - A change to your account email was requested',
+        text: `A change to your account email has been requested. If this wasn't you, do nothing: the change only applies when the link sent to the new email is confirmed.`,
+        html: `
+          <h3>Email change requested</h3>
+          <p>A change to your account email has been requested. The change only applies if someone confirms the link sent to the new email.</p>
+          <p>If this wasn't you, ignore this message and consider your account safe.</p>
+        `,
+      };
+    }
+
+    return {
+      to,
+      subject: 'Whityouly - Se ha pedido cambiar el correo de tu cuenta',
+      text: `Se ha solicitado cambiar el correo de tu cuenta. Si no fuiste tú, no hagas nada: el cambio solo se aplica al confirmar el enlace enviado al correo nuevo.`,
+      html: `
+          <h3>Cambio de correo solicitado</h3>
+          <p>Se ha solicitado cambiar el correo de tu cuenta. El cambio solo se aplica si alguien confirma el enlace enviado al correo nuevo.</p>
+          <p>Si no fuiste tú, ignora este mensaje y consideremos que tu cuenta está a salvo.</p>
+        `,
+    };
+  }
+
+  private deletionRequestMessage(
+    to: string,
+    language: 'es' | 'en',
+    eligibleAt: Date,
+  ): { to: string; subject: string; text: string; html: string } {
+    const dateLocale = language === 'en' ? 'en-US' : 'es-ES';
+    const date = eligibleAt.toLocaleDateString(dateLocale);
+
+    if (language === 'en') {
+      return {
+        to,
+        subject: 'Whityouly - Deletion request received',
+        text: `We received your deletion request. Your account will be deleted on ${date} unless you cancel it first by signing in to Settings. If this wasn't you, change your password and contact support.`,
+        html: `
+          <h3>Deletion request received</h3>
+          <p>Your account will be deleted on <strong>${date}</strong> unless you cancel the request first.</p>
+          <p>You can cancel it by signing in and going to Settings. If this wasn't you, change your password and contact support as soon as possible.</p>
+        `,
+      };
+    }
+
+    return {
+      to,
+      subject: 'Whityouly - Solicitud de baja recibida',
+      text: `Recibimos tu solicitud de baja. La cuenta se eliminará el ${date} salvo que la canceles antes iniciando sesión en Configuración. Si no fuiste tú, cambia tu contraseña y contacta con soporte.`,
+      html: `
+          <h3>Solicitud de baja recibida</h3>
+          <p>Tu cuenta se eliminará el <strong>${date}</strong> salvo que canceles la solicitud antes.</p>
+          <p>Puedes cancelarla iniciando sesión y entrando en Configuración. Si no fuiste tú, cambia tu contraseña y contacta con soporte cuanto antes.</p>
+        `,
     };
   }
 

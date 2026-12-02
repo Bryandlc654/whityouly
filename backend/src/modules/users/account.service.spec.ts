@@ -17,7 +17,7 @@ import { PasswordBreachService } from '../auth/password-breach.service';
 describe('AccountService', () => {
   let service: AccountService;
   let prisma: any;
-  let usersService: { updatePassword: ReturnType<typeof vi.fn> };
+  let usersService: { updatePassword: ReturnType<typeof vi.fn>; getLanguage: ReturnType<typeof vi.fn> };
   let sessions: {
     revokeAllForUser: ReturnType<typeof vi.fn>;
     listActiveForUser: ReturnType<typeof vi.fn>;
@@ -54,7 +54,10 @@ describe('AccountService', () => {
     (prisma as { $transaction?: unknown }).$transaction = vi.fn(
       (callback: (tx: unknown) => unknown) => callback(prisma),
     );
-    usersService = { updatePassword: vi.fn().mockResolvedValue({}) };
+    usersService = {
+      updatePassword: vi.fn().mockResolvedValue({}),
+      getLanguage: vi.fn().mockResolvedValue('es'),
+    };
     sessions = {
       revokeAllForUser: vi.fn().mockResolvedValue(3),
       listActiveForUser: vi.fn().mockResolvedValue([{ id: 's1' }, { id: 's2' }]),
@@ -227,6 +230,22 @@ describe('AccountService', () => {
         expect.objectContaining({ to: 'a@correo.com' }),
       );
     });
+
+    it('usa el aviso de contraseña en inglés si la preferencia es en', async () => {
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u-1',
+        email: 'a@correo.com',
+        passwordHash: currentHash,
+      });
+      usersService.getLanguage.mockResolvedValue('en');
+
+      await service.changePassword('u-1', dto);
+
+      const mail = mailer.sendMail.mock.calls[0][0];
+      expect(mail.subject).toBe('Whityouly - Your password was updated');
+      expect(mail.text).toContain('was changed successfully');
+      expect(mail.html).toContain('Password updated');
+    });
   });
 
   describe('requestEmailChange', () => {
@@ -251,6 +270,25 @@ describe('AccountService', () => {
       const destinations = mailer.sendMail.mock.calls.map((call) => call[0].to);
       expect(destinations).toEqual(['nuevo@correo.com', 'viejo@correo.com']);
       expect(result.message).toContain('nuevo@correo.com');
+    });
+
+    it('traduce la confirmación y el aviso al inglés', async () => {
+      prisma.user.findUnique
+        .mockResolvedValueOnce({
+          id: 'u-1',
+          email: 'viejo@correo.com',
+          passwordHash: currentHash,
+        })
+        .mockResolvedValueOnce(null);
+      usersService.getLanguage.mockResolvedValue('en');
+
+      await service.requestEmailChange('u-1', dto);
+
+      const [confirmation, warning] = mailer.sendMail.mock.calls.map((call) => call[0]);
+      expect(confirmation.subject).toBe('Whityouly - Confirm your new email');
+      expect(confirmation.text).toContain('Confirm it with this link');
+      expect(warning.subject).toBe('Whityouly - A change to your account email was requested');
+      expect(warning.text).toContain('the change only applies');
     });
 
     it('no aplica el cambio: solo envía el enlace', async () => {
@@ -452,6 +490,20 @@ describe('AccountService', () => {
       expect(result.deletion.id).toBe('del-1');
       expect(result.message).toContain('Solicitud');
       expect(mailer.sendMail).toHaveBeenCalled();
+    });
+
+    it('usa la fecha en-US y el texto en inglés para la baja', async () => {
+      prisma.user.findUnique.mockResolvedValue(userRow());
+      usersService.getLanguage.mockResolvedValue('en');
+
+      await service.requestDeletion('u-1', dto);
+
+      const eligibleAt = prisma.accountDeletionRequest.create.mock.calls[0][0].data
+        .eligibleAt as Date;
+      const mail = mailer.sendMail.mock.calls[0][0];
+      expect(mail.subject).toBe('Whityouly - Deletion request received');
+      expect(mail.text).toContain(eligibleAt.toLocaleDateString('en-US'));
+      expect(mail.text).toContain('deletion request');
     });
 
     it('no permite dos solicitudes pendientes', async () => {

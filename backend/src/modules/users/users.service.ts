@@ -50,6 +50,23 @@ export class UsersService {
     return this.prisma.user.findUnique({ where: { id } });
   }
 
+  /**
+   * Idioma preferido para los correos transaccionales. Solo `en` activa el
+   * inglés; cualquier otro valor (o la ausencia de preferencias) usa español.
+   */
+  async getLanguage(userId: string): Promise<'es' | 'en'> {
+    try {
+      const preference = await this.prisma.userPreference.findUnique({
+        where: { userId },
+        select: { language: true },
+      });
+      return preference?.language === 'en' ? 'en' : 'es';
+    } catch {
+      // Un fallo al leer preferencias no debe bloquear el correo ni el flujo.
+      return 'es';
+    }
+  }
+
   async updatePassword(id: string, newPassword: string): Promise<User> {
     const hash = await bcrypt.hash(newPassword, SALT_ROUNDS);
 

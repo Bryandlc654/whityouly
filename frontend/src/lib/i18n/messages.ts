@@ -1363,7 +1363,23 @@ export const messages: Record<Language, Messages> = {
 
 export function translate(language: Language, key: string, vars?: Record<string, string | number>): string {
   const table = messages[language] ?? messages.es;
-  let value = table[key] ?? messages.es[key] ?? key;
+  let value: string;
+
+  if (Object.prototype.hasOwnProperty.call(table, key)) {
+    value = table[key];
+  } else if (language !== 'en' && Object.prototype.hasOwnProperty.call(messages.es, key)) {
+    // El español conserva su comportamiento: si falta en la tabla activa, se
+    // usa la base española.
+    value = messages.es[key];
+  } else {
+    // En inglés no se filtra texto en español por accidente: se devuelve la
+    // propia clave para que el hueco sea evidente (y se avisa en desarrollo).
+    if (language === 'en' && process.env.NODE_ENV !== 'production') {
+      console.warn(`[i18n] Falta la traducción al inglés de "${key}".`);
+    }
+    value = key;
+  }
+
   if (vars) {
     // Una sola pasada: evita que el texto de un valor (por ejemplo un título
     // con "$&" o "{otraClave}") se interprete como patrón de reemplazo.

@@ -15,6 +15,17 @@ import { ROLES_KEY } from '../decorators/roles.decorator';
 
 type AuthenticatedRequest = Request & { user?: { userId?: string } };
 
+/** Roles con acceso a las áreas de administración o moderación. */
+const STAFF_ROLES: Role[] = ['SUPERADMIN', 'ADMIN', 'MODERATOR'];
+const ADMIN_ROLES: Role[] = ['MODERATOR', 'ADMIN'];
+const MUTATION_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
+
+/** Mismo cuerpo para cualquier cuenta staff sin MFA: la UI abre el alta. */
+const MFA_ENROLL_REQUIRED = {
+  message: 'Activa la verificación en dos pasos para usar el panel de administración.',
+  code: 'MFA_ENROLL_REQUIRED',
+} as const;
+
 @Injectable()
 export class RolesGuard implements CanActivate {
   constructor(
@@ -62,27 +73,28 @@ export class RolesGuard implements CanActivate {
       throw new ForbiddenException('No tienes permiso para realizar esta acción.');
     }
 
-    // El SUPERADMIN debe tener MFA activo para usar cualquier ruta de
-    // administración. Las mutaciones exigen además un token de step-up fresco
-    // (5 minutos) obtenido con el código TOTP.
-    if (account.role === 'SUPERADMIN') {
-      if (!account.mfaEnabled) {
-        throw new ForbiddenException({
-          message: 'Activa la verificación en dos pasos para usar el panel de administración.',
-          code: 'MFA_ENROLL_REQUIRED',
-        });
-      }
+    // Todo el staff (SUPERADMIN, ADMIN y MODERATOR) necesita MFA activo para
+    // usar una ruta de administración o moderación. El SUPERADMIN lo exige en
+    // cualquier ruta y, además, un step-up fresco (5 minutos) en mutaciones.
+    const staffRoute = Boolean(required?.some((role) => STAFF_ROLES.includes(role)));
+    const requiresMfa =
+      account.role === 'SUPERADMIN' || (staffRoute && STAFF_ROLES.includes(account.role));
 
-      if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method.toUpperCase())) {
-        const token = request.headers['x-step-up'];
-        const valid =
-          typeof token === 'string' && (await this.validStepUpToken(token, userId));
-        if (!valid) {
-          throw new ForbiddenException({
-            message: 'Confirma la acción con tu código de verificación.',
-            code: 'STEP_UP_REQUIRED',
-          });
-        }
+    if (requiresMfa && !account.mfaEnabled) {
+      throw new ForbiddenException(MFA_ENROLL_REQUIRED);
+    }
+
+    if (
+      account.role === 'SUPERADMIN' &&
+      MUTATION_METHODS.includes(request.method.toUpperCase())
+    ) {
+      const token = request.headers['x-step-up'];
+      const valid = typeof token === 'string' && (await this.validStepUpToken(token, userId));
+      if (!valid) {
+        throw new ForbiddenException({
+          message: 'Confirma la acción con tu código de verificación.',
+          code: 'STEP_UP_REQUIRED',
+        });
       }
     }
 
@@ -114,5 +126,3 @@ function isAllowed(role: Role, required: Role[]): boolean {
   }
   return role === 'SUPERADMIN' && required.some((candidate) => ADMIN_ROLES.includes(candidate));
 }
-
-const ADMIN_ROLES: Role[] = ['MODERATOR', 'ADMIN'];

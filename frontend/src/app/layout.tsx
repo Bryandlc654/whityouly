@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import "./globals.css";
 // Sistema visual del prototipo Withyouly v7: las reglas viven bajo .wy, así que
 // solo afectan a las pantallas que envuelven su contenido en esa clase.
@@ -58,6 +58,29 @@ export const viewport: Viewport = {
   themeColor: "#6246F5",
 };
 
+/**
+ * Elige el idioma inicial a partir de `accept-language` cuando aún no hay
+ * cookie: gana el idioma que aparezca antes en la cabecera; si no hay
+ * preferencia reconocible, se mantiene el español por defecto.
+ */
+function preferredLanguage(acceptLanguage: string | null): Language {
+  if (!acceptLanguage) return DEFAULT_LANGUAGE;
+
+  let englishAt = -1;
+  let spanishAt = -1;
+
+  acceptLanguage.split(",").forEach((entry, index) => {
+    const code = entry.trim().toLowerCase().split(";")[0]?.trim().slice(0, 2);
+    if (code === "en" && englishAt === -1) englishAt = index;
+    if (code === "es" && spanishAt === -1) spanishAt = index;
+  });
+
+  if (englishAt !== -1 && (spanishAt === -1 || englishAt < spanishAt)) {
+    return "en";
+  }
+  return DEFAULT_LANGUAGE;
+}
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -65,7 +88,12 @@ export default async function RootLayout({
 }>) {
   const store = await cookies();
   const value = store.get("withyouly-language")?.value?.toLowerCase().slice(0, 2);
-  const language: Language = value === "en" ? "en" : DEFAULT_LANGUAGE;
+  // La cookie manda; sin cookie (o con un valor desconocido) se negocia con
+  // `accept-language` antes de caer en el español por defecto.
+  const language: Language =
+    value === "en" || value === "es"
+      ? value
+      : preferredLanguage((await headers()).get("accept-language"));
 
   return (
     <html lang={language}>

@@ -669,21 +669,12 @@ export class AuthService {
     );
 
     const resetLink = `${env.frontendUrl}/reset-password?token=${encodeURIComponent(token)}`;
+    const language = await this.usersService.getLanguage(user.id);
 
     // Envío no bloqueante: la respuesta no depende del SMTP (evita filtrar por
     // tiempo si el correo existe) y no mantiene ocupado el request.
     this.dispatchMail(
-      {
-        to: user.email,
-        subject: 'Whityouly - Recuperación de contraseña',
-        text: `Hola, has solicitado restablecer tu contraseña. Ingresa al siguiente enlace (expira en 15 minutos): \n\n${resetLink}\n\nSi no fuiste tú, ignora este correo.`,
-        html: `
-          <h3>Recuperación de contraseña</h3>
-          <p>Has solicitado restablecer tu contraseña. Haz clic en el siguiente botón (expira en 15 minutos):</p>
-          <a href="${resetLink}" style="padding: 10px 20px; background-color: #4648d4; color: white; text-decoration: none; border-radius: 5px;">Restablecer Contraseña</a>
-          <p>O copia este enlace: <br/> ${resetLink}</p>
-        `,
-      },
+      this.passwordResetMessage(user.email, language, resetLink),
       'correo de recuperación',
     );
 
@@ -731,7 +722,7 @@ export class AuthService {
       email: user.email,
     });
 
-    this.sendPasswordChangedEmail(user);
+    await this.sendPasswordChangedEmail(user);
 
     return { message: 'Contraseña actualizada exitosamente. Ya puedes iniciar sesión.' };
   }
@@ -804,26 +795,12 @@ export class AuthService {
       new Date(Date.now() + EMAIL_CODE_TTL_MS),
     );
 
+    const language = await this.usersService.getLanguage(user.id);
+
     try {
-      await this.mailService.sendMail({
-        to: user.email,
-        subject: `${code} es tu código de verificación de Withyouly`,
-        text:
-          `Bienvenido a Withyouly.\n\nTu código de verificación es: ${code}\n\n` +
-          `Vence en 15 minutos. También puedes verificar tu cuenta con este enlace:\n${verifyLink}\n\n` +
-          'Si no creaste una cuenta, ignora este correo.',
-        html: `
-          <div style="font-family: Arial, Helvetica, sans-serif; max-width: 480px; margin: 0 auto; padding: 32px 24px; color: #151b2d;">
-            <h2 style="margin: 0 0 8px; color: #5b3df5;">Bienvenido a Withyouly</h2>
-            <p style="margin: 0 0 24px; color: #4a5068;">Solo falta un paso. Ingresa este código para verificar tu correo:</p>
-            <div style="font-size: 36px; font-weight: 700; letter-spacing: 10px; text-align: center; padding: 18px 0; background: #f1edff; border-radius: 14px; color: #151b2d;">${code}</div>
-            <p style="margin: 16px 0 28px; font-size: 14px; color: #6b7184;">El código vence en 15 minutos.</p>
-            <p style="margin: 0 0 12px; font-size: 14px; color: #4a5068;">¿Prefieres un enlace? También puedes verificar desde aquí:</p>
-            <a href="${verifyLink}" style="display: inline-block; padding: 12px 22px; background-color: #5b3df5; color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: 600;">Verificar mi cuenta</a>
-            <p style="margin: 28px 0 0; font-size: 12px; color: #9aa0b2;">Si no creaste una cuenta en Withyouly, ignora este correo.</p>
-          </div>
-        `,
-      });
+      await this.mailService.sendMail(
+        this.verificationEmailMessage(user.email, language, code, verifyLink),
+      );
     } catch (e) {
       // No bloqueamos el registro por un fallo del proveedor de correo,
       // pero lo registramos para poder diagnosticarlo.
@@ -884,20 +861,122 @@ export class AuthService {
     return birthDate;
   }
 
-  private sendPasswordChangedEmail(user: User) {
+  private async sendPasswordChangedEmail(user: User) {
+    const language = await this.usersService.getLanguage(user.id);
     this.dispatchMail(
-      {
-        to: user.email,
-        subject: 'Whityouly - Tu contraseña fue actualizada',
-        text: 'La contraseña de tu cuenta fue restablecida correctamente. Si no fuiste tú, restablece tu contraseña de inmediato y contacta a soporte.',
+      this.passwordChangedMessage(user.email, language),
+      'notificación de cambio de contraseña',
+    );
+  }
+
+  private passwordResetMessage(
+    to: string,
+    language: 'es' | 'en',
+    resetLink: string,
+  ): { to: string; subject: string; text: string; html: string } {
+    if (language === 'en') {
+      return {
+        to,
+        subject: 'Whityouly - Password recovery',
+        text: `Hello, you requested to reset your password. Open the following link (expires in 15 minutes): \n\n${resetLink}\n\nIf this wasn't you, ignore this email.`,
         html: `
+          <h3>Password recovery</h3>
+          <p>You requested to reset your password. Click the following button (expires in 15 minutes):</p>
+          <a href="${resetLink}" style="padding: 10px 20px; background-color: #4648d4; color: white; text-decoration: none; border-radius: 5px;">Reset Password</a>
+          <p>Or copy this link: <br/> ${resetLink}</p>
+        `,
+      };
+    }
+
+    return {
+      to,
+      subject: 'Whityouly - Recuperación de contraseña',
+      text: `Hola, has solicitado restablecer tu contraseña. Ingresa al siguiente enlace (expira en 15 minutos): \n\n${resetLink}\n\nSi no fuiste tú, ignora este correo.`,
+      html: `
+          <h3>Recuperación de contraseña</h3>
+          <p>Has solicitado restablecer tu contraseña. Haz clic en el siguiente botón (expira en 15 minutos):</p>
+          <a href="${resetLink}" style="padding: 10px 20px; background-color: #4648d4; color: white; text-decoration: none; border-radius: 5px;">Restablecer Contraseña</a>
+          <p>O copia este enlace: <br/> ${resetLink}</p>
+        `,
+    };
+  }
+
+  private verificationEmailMessage(
+    to: string,
+    language: 'es' | 'en',
+    code: string,
+    verifyLink: string,
+  ): { to: string; subject: string; text: string; html: string } {
+    if (language === 'en') {
+      return {
+        to,
+        subject: `${code} is your Withyouly verification code`,
+        text:
+          `Welcome to Withyouly.\n\nYour verification code is: ${code}\n\n` +
+          `It expires in 15 minutes. You can also verify your account with this link:\n${verifyLink}\n\n` +
+          'If you did not create an account, ignore this email.',
+        html: `
+          <div style="font-family: Arial, Helvetica, sans-serif; max-width: 480px; margin: 0 auto; padding: 32px 24px; color: #151b2d;">
+            <h2 style="margin: 0 0 8px; color: #5b3df5;">Welcome to Withyouly</h2>
+            <p style="margin: 0 0 24px; color: #4a5068;">Just one step left. Enter this code to verify your email:</p>
+            <div style="font-size: 36px; font-weight: 700; letter-spacing: 10px; text-align: center; padding: 18px 0; background: #f1edff; border-radius: 14px; color: #151b2d;">${code}</div>
+            <p style="margin: 16px 0 28px; font-size: 14px; color: #6b7184;">The code expires in 15 minutes.</p>
+            <p style="margin: 0 0 12px; font-size: 14px; color: #4a5068;">Prefer a link? You can also verify from here:</p>
+            <a href="${verifyLink}" style="display: inline-block; padding: 12px 22px; background-color: #5b3df5; color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: 600;">Verify my account</a>
+            <p style="margin: 28px 0 0; font-size: 12px; color: #9aa0b2;">If you did not create a Withyouly account, ignore this email.</p>
+          </div>
+        `,
+      };
+    }
+
+    return {
+      to,
+      subject: `${code} es tu código de verificación de Withyouly`,
+      text:
+        `Bienvenido a Withyouly.\n\nTu código de verificación es: ${code}\n\n` +
+        `Vence en 15 minutos. También puedes verificar tu cuenta con este enlace:\n${verifyLink}\n\n` +
+        'Si no creaste una cuenta, ignora este correo.',
+      html: `
+          <div style="font-family: Arial, Helvetica, sans-serif; max-width: 480px; margin: 0 auto; padding: 32px 24px; color: #151b2d;">
+            <h2 style="margin: 0 0 8px; color: #5b3df5;">Bienvenido a Withyouly</h2>
+            <p style="margin: 0 0 24px; color: #4a5068;">Solo falta un paso. Ingresa este código para verificar tu correo:</p>
+            <div style="font-size: 36px; font-weight: 700; letter-spacing: 10px; text-align: center; padding: 18px 0; background: #f1edff; border-radius: 14px; color: #151b2d;">${code}</div>
+            <p style="margin: 16px 0 28px; font-size: 14px; color: #6b7184;">El código vence en 15 minutos.</p>
+            <p style="margin: 0 0 12px; font-size: 14px; color: #4a5068;">¿Prefieres un enlace? También puedes verificar desde aquí:</p>
+            <a href="${verifyLink}" style="display: inline-block; padding: 12px 22px; background-color: #5b3df5; color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: 600;">Verificar mi cuenta</a>
+            <p style="margin: 28px 0 0; font-size: 12px; color: #9aa0b2;">Si no creaste una cuenta en Withyouly, ignora este correo.</p>
+          </div>
+        `,
+    };
+  }
+
+  private passwordChangedMessage(
+    to: string,
+    language: 'es' | 'en',
+  ): { to: string; subject: string; text: string; html: string } {
+    if (language === 'en') {
+      return {
+        to,
+        subject: 'Whityouly - Your password was updated',
+        text: 'The password for your account was reset successfully. If this wasn\'t you, reset your password immediately and contact support.',
+        html: `
+          <h3>Password updated</h3>
+          <p>The password for your account was reset successfully.</p>
+          <p>If this wasn't you, reset your password immediately and contact support.</p>
+        `,
+      };
+    }
+
+    return {
+      to,
+      subject: 'Whityouly - Tu contraseña fue actualizada',
+      text: 'La contraseña de tu cuenta fue restablecida correctamente. Si no fuiste tú, restablece tu contraseña de inmediato y contacta a soporte.',
+      html: `
           <h3>Contraseña actualizada</h3>
           <p>La contraseña de tu cuenta fue restablecida correctamente.</p>
           <p>Si no fuiste tú, restablece tu contraseña de inmediato y contacta a soporte.</p>
         `,
-      },
-      'notificación de cambio de contraseña',
-    );
+    };
   }
 
   private dispatchMail(
