@@ -6,6 +6,7 @@ import Icon from './Icon';
 import VisualStoryCard from './VisualStoryCard';
 import type { FeedStory } from './feedData';
 import { useI18n } from '@/components/providers/I18nProvider';
+import { taxonomyLabel } from '@/lib/i18n/taxonomy';
 
 interface PostCardProps {
   story: FeedStory;
@@ -58,7 +59,7 @@ export default function PostCard({
   audioUrl,
   supportCount,
 }: PostCardProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const [translated, setTranslated] = useState(Boolean(story.translation));
   const [warningRevealed, setWarningRevealed] = useState(!story.contentWarning);
@@ -113,7 +114,7 @@ export default function PostCard({
       </div>
 
       <div className="post-tags">
-        <span className="tag">{story.category}</span>
+        <span className="tag">{taxonomyLabel(language, 'category', story.category)}</span>
         {recent ? <span className="tag update">{t('post.recent')}</span> : null}
         {story.updateKind && story.updateKind !== t('post.story') ? (
           <span className="tag update">{story.updateKind}</span>

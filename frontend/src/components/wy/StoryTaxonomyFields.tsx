@@ -6,6 +6,7 @@ import type { IconName } from './icons';
 import type { TaxonomyCatalog } from '@/lib/taxonomy';
 import type { StoryVisibility } from '@/lib/stories';
 import { useI18n } from '@/components/providers/I18nProvider';
+import { taxonomyLabel } from '@/lib/i18n/taxonomy';
 
 /** Emoji por emoción del catálogo, para reconocerlas de un vistazo. */
 export const EMOTION_EMOJI: Record<string, string> = {
@@ -81,7 +82,7 @@ export default function StoryTaxonomyFields({
   maxEmotions = 5,
   maxTags = 10,
 }: Props) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [showTags, setShowTags] = useState(false);
 
   const categories = catalog?.categories ?? [];
@@ -138,7 +139,8 @@ export default function StoryTaxonomyFields({
               <option value="">{t('create.categoryEmpty')}</option>
               {categories.map((item) => (
                 <option key={item.id} value={item.name}>
-                  {emojiFor(item.name, CATEGORY_EMOJI, '🏷️')} {item.name}
+                  {emojiFor(item.name, CATEGORY_EMOJI, '🏷️')}{' '}
+                  {taxonomyLabel(language, 'category', item.name)}
                 </option>
               ))}
             </select>
@@ -171,7 +173,7 @@ export default function StoryTaxonomyFields({
                   <span className="emoji-chip-ico" aria-hidden>
                     {emojiFor(item.name, EMOTION_EMOJI, '💗')}
                   </span>
-                  {item.name}
+                  {taxonomyLabel(language, 'emotion', item.name)}
                 </button>
               );
             })}
@@ -199,7 +201,7 @@ export default function StoryTaxonomyFields({
             <div className="mini-tags">
               {tags.map((tag) => (
                 <span key={tag} className="mini-tag">
-                  {tag}
+                  {taxonomyLabel(language, 'tag', tag)}
                 </span>
               ))}
             </div>
@@ -215,7 +217,7 @@ export default function StoryTaxonomyFields({
                   aria-pressed={tags.includes(item.name)}
                   onClick={() => toggle(tags, onTags, item.name, maxTags)}
                 >
-                  {item.name}
+                  {taxonomyLabel(language, 'tag', item.name)}
                 </button>
               ))}
             </div>

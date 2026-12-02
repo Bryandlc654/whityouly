@@ -34,6 +34,7 @@ import type { FeedStory } from '@/components/wy/feedData';
 import { createEmotionalLog, daypartToLoggedAt, getEmotionalTodayStatus } from '@/lib/emotionalMap';
 import { useI18n } from '@/components/providers/I18nProvider';
 import { timeAgo } from '@/lib/i18n/format';
+import { taxonomyLabel } from '@/lib/i18n/taxonomy';
 import PageSkeleton, { SkeletonList } from '@/components/wy/PageSkeleton';
 import StoryMetaModal, { type EditableStory } from '@/components/wy/StoryMetaModal';
 
@@ -471,7 +472,9 @@ export default function FeedPage() {
       text: story.opening?.content ?? '',
       author: story.author.name,
       initials: initialsOf(story.author.name),
-      category: story.categories[0],
+      category: story.categories[0]
+        ? taxonomyLabel(language, 'category', story.categories[0])
+        : story.categories[0],
       externalShare: story.externalShare,
       guestReadable: story.guestReadable,
       format: story.opening?.audioUrl
@@ -702,7 +705,9 @@ export default function FeedPage() {
               text: entry.text,
               author: entry.author,
               initials: entry.initials,
-              category: entry.category,
+              category: entry.category
+                ? taxonomyLabel(language, 'category', entry.category)
+                : entry.category,
               externalShare: entry.externalShare,
               guestReadable: entry.guestReadable,
               format: entry.audioUrl

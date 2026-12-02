@@ -32,6 +32,7 @@ import { REPORT_REASONS, type ReportReason } from '@/lib/moderation';
 import type { FeedStory } from '@/components/wy/feedData';
 import { useI18n } from '@/components/providers/I18nProvider';
 import { timeAgo } from '@/lib/i18n/format';
+import { taxonomyLabel } from '@/lib/i18n/taxonomy';
 import PageSkeleton, { SkeletonList } from '@/components/wy/PageSkeleton';
 
 type SearchTab = 'all' | 'stories' | 'people' | 'categories';
@@ -131,7 +132,7 @@ function toEntry(
 export default function ExplorePage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { t } = useI18n();
+  const { t, language } = useI18n();
 
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -530,7 +531,9 @@ export default function ExplorePage() {
       text: entry.text,
       author: entry.author,
       initials: entry.initials,
-      category: entry.category,
+      category: entry.category
+        ? taxonomyLabel(language, 'category', entry.category)
+        : entry.category,
       externalShare: entry.externalShare,
       guestReadable: entry.guestReadable,
       format: entry.audioUrl
@@ -633,8 +636,8 @@ export default function ExplorePage() {
     : [];
 
   const activeFilters: { key: string; label: string }[] = [];
-  if (selCat) activeFilters.push({ key: 'category', label: selCat });
-  if (selEmo) activeFilters.push({ key: 'emotion', label: selEmo });
+  if (selCat) activeFilters.push({ key: 'category', label: taxonomyLabel(language, 'category', selCat) });
+  if (selEmo) activeFilters.push({ key: 'emotion', label: taxonomyLabel(language, 'emotion', selEmo) });
   if (selKind) activeFilters.push({ key: 'kind', label: t(KIND_LABEL_KEYS[selKind]) });
   if (selSort) activeFilters.push({ key: 'sort', label: t('explore.filters.recent') });
   if (selScope) activeFilters.push({
@@ -732,7 +735,7 @@ export default function ExplorePage() {
             else setSelEmo(active ? null : item.name);
           }}
         >
-          {item.name}
+          {taxonomyLabel(language, item.kind === 'category' ? 'category' : 'emotion', item.name)}
         </button>
       );
     });
@@ -823,7 +826,7 @@ export default function ExplorePage() {
                     <option value="">{t('explore.filters.allTopics')}</option>
                     {categories.map((item) => (
                       <option key={item.id} value={item.name}>
-                        {item.name}
+                        {taxonomyLabel(language, 'category', item.name)}
                       </option>
                     ))}
                   </select>
@@ -834,7 +837,7 @@ export default function ExplorePage() {
                     <option value="">{t('explore.filters.allEmotions')}</option>
                     {emotions.map((item) => (
                       <option key={item.id} value={item.name}>
-                        {item.name}
+                        {taxonomyLabel(language, 'emotion', item.name)}
                       </option>
                     ))}
                   </select>
@@ -992,14 +995,14 @@ export default function ExplorePage() {
                 type="button"
                 onClick={() => setSelEmo('Esperanza')}
               >
-                Esperanza
+                {taxonomyLabel(language, 'emotion', 'Esperanza')}
               </button>
               <button
                 className={`filter-pill${selCat === 'Relación conmigo' ? ' active' : ''}`}
                 type="button"
                 onClick={() => setSelCat('Relación conmigo')}
               >
-                Relación conmigo
+                {taxonomyLabel(language, 'category', 'Relación conmigo')}
               </button>
             </div>
 
@@ -1015,7 +1018,7 @@ export default function ExplorePage() {
                   <span>
                     <Icon name={topic.icon} />
                   </span>
-                  <b>{topic.name}</b>
+                  <b>{taxonomyLabel(language, 'category', topic.name)}</b>
                   <small>{topic.description}</small>
                 </button>
               ))}
@@ -1031,7 +1034,7 @@ export default function ExplorePage() {
                     type="button"
                     onClick={() => setSelEmo(item.name)}
                   >
-                    {item.name}
+                    {taxonomyLabel(language, 'emotion', item.name)}
                   </button>
                 ))}
               </div>

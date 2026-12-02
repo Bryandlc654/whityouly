@@ -15,6 +15,7 @@ import {
 import { checkNameAvailability, listInterests, type OwnerCharacter } from '@/lib/characters';
 import type { PrivacySettings } from '@/components/feed/types';
 import { useI18n } from '@/components/providers/I18nProvider';
+import { taxonomyLabel } from '@/lib/i18n/taxonomy';
 
 const NAME_MIN = 3;
 const NAME_MAX = 30;
@@ -97,7 +98,7 @@ export default function ProfileEditor({
   onSubmit,
   onCancel,
 }: Props) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [name, setName] = useState(initial?.name ?? '');
   const [tagline, setTagline] = useState(initial?.tagline ?? '');
   const [bio, setBio] = useState(initial?.bio ?? '');
@@ -492,7 +493,7 @@ export default function ProfileEditor({
                 disabled={busy || blocked}
                 onClick={() => toggleInterest(topic)}
               >
-                {topic}
+                {taxonomyLabel(language, 'interest', topic)}
               </button>
             );
           })

@@ -14,6 +14,7 @@ import Icon from '@/components/wy/Icon';
 import LanguageSwitcher from '@/components/wy/LanguageSwitcher';
 import { consumeReturnTo } from '@/lib/returnTo';
 import { useI18n } from '@/components/providers/I18nProvider';
+import { taxonomyLabel } from '@/lib/i18n/taxonomy';
 
 const NAME_MIN = 3;
 const NAME_MAX = 30;
@@ -54,7 +55,7 @@ type NameStatusState = 'idle' | 'checking' | 'available' | 'unavailable' | 'erro
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
@@ -387,7 +388,7 @@ export default function OnboardingPage() {
                         disabled={blocked}
                         onClick={() => toggleInterest(topic)}
                       >
-                        {topic}
+                        {taxonomyLabel(language, 'interest', topic)}
                       </button>
                     );
                   })
