@@ -1,8 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Icon from './Icon';
 import StoryTaxonomyFields from './StoryTaxonomyFields';
+import { useI18n } from '@/components/providers/I18nProvider';
+import { localeFor } from '@/lib/i18n/format';
+import type { Language } from '@/lib/i18n/messages';
 import { fetchTaxonomy, type TaxonomyCatalog } from '@/lib/taxonomy';
 import { updateStory, type MyStory, type StoryVisibility } from '@/lib/stories';
 import { COUNTRIES, LANGUAGES } from '@/lib/locales';
@@ -34,7 +37,16 @@ interface Props {
   onSaved: (story: MyStory) => void;
 }
 
+function regionNameFormatter(language: Language) {
+  try {
+    return new Intl.DisplayNames([localeFor(language)], { type: 'region' });
+  } catch {
+    return null;
+  }
+}
+
 export default function StoryMetaModal({ story, onClose, onSaved }: Props) {
+  const { t, language: uiLanguage } = useI18n();
   const [catalog, setCatalog] = useState<TaxonomyCatalog | null>(null);
   const [title, setTitle] = useState(story.title);
   const [visibility, setVisibility] = useState<StoryVisibility>(story.visibility);
@@ -52,6 +64,7 @@ export default function StoryMetaModal({ story, onClose, onSaved }: Props) {
   const [guestReadable, setGuestReadable] = useState(story.guestReadable !== false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const regionNames = useMemo(() => regionNameFormatter(uiLanguage), [uiLanguage]);
 
   useEffect(() => {
     let active = true;
@@ -101,13 +114,13 @@ export default function StoryMetaModal({ story, onClose, onSaved }: Props) {
   }
 
   return (
-    <div className="modal" role="dialog" aria-modal="true" aria-label="Editar relato">
+    <div className="modal" role="dialog" aria-modal="true" aria-label={t('storyEdit.aria')}>
       <div className="modal-head">
         <div>
-          <h2>Editar relato</h2>
-          <p>Cambia el título, la visibilidad y las etiquetas. El texto se edita por etapas.</p>
+          <h2>{t('storyEdit.title')}</h2>
+          <p>{t('storyEdit.subtitle')}</p>
         </div>
-        <button className="close" type="button" onClick={onClose} aria-label="Cerrar">
+        <button className="close" type="button" onClick={onClose} aria-label={t('common.close')}>
           <Icon name="x" />
         </button>
       </div>
@@ -119,7 +132,7 @@ export default function StoryMetaModal({ story, onClose, onSaved }: Props) {
       ) : null}
 
       <label className="field-label" style={{ marginTop: 14 }}>
-        Título
+        {t('create.titleLabel')}
         <input
           className="field"
           type="text"
@@ -132,8 +145,8 @@ export default function StoryMetaModal({ story, onClose, onSaved }: Props) {
       <div className="story-card-picker">
         <div className="story-card-picker-head">
           <div>
-            <b>Formato de publicación</b>
-            <span className="hint">Cambia entre relato de lectura y tarjeta visual.</span>
+            <b>{t('storyEdit.formatTitle')}</b>
+            <span className="hint">{t('storyEdit.formatHint')}</span>
           </div>
           <div className="segmented">
             <button
@@ -142,7 +155,7 @@ export default function StoryMetaModal({ story, onClose, onSaved }: Props) {
               aria-pressed={!cardTheme}
               onClick={() => setCardTheme(null)}
             >
-              Relato
+              {t('storyEdit.formatStory')}
             </button>
             <button
               type="button"
@@ -150,12 +163,12 @@ export default function StoryMetaModal({ story, onClose, onSaved }: Props) {
               aria-pressed={Boolean(cardTheme)}
               onClick={() => setCardTheme((value) => value ?? 'lavender')}
             >
-              Tarjeta visual
+              {t('storyEdit.formatCard')}
             </button>
           </div>
         </div>
         {cardTheme ? (
-          <div className="story-card-themes" role="group" aria-label="Tema de la tarjeta visual">
+          <div className="story-card-themes" role="group" aria-label={t('storyEdit.cardThemeAria')}>
             {VISUAL_CARD_THEMES.map((theme) => (
               <button
                 key={theme.id}
@@ -164,11 +177,11 @@ export default function StoryMetaModal({ story, onClose, onSaved }: Props) {
                   cardTheme === theme.id ? ' active' : ''
                 }`}
                 aria-pressed={cardTheme === theme.id}
-                title={theme.description}
+                title={t(`storyEdit.theme.${theme.id}.hint`)}
                 onClick={() => setCardTheme(theme.id)}
               >
                 <span aria-hidden />
-                {theme.label}
+                {t(`storyEdit.theme.${theme.id}`)}
               </button>
             ))}
           </div>
@@ -177,34 +190,34 @@ export default function StoryMetaModal({ story, onClose, onSaved }: Props) {
 
       <div className="compose-advanced-settings">
         <label className="field-label" htmlFor="metaStoryWarning">
-          Aviso de contenido <span>(opcional)</span>
+          {t('create.warning.title')} <span>{t('create.optional')}</span>
           <select
             id="metaStoryWarning"
             value={contentWarning}
             onChange={(event) => setContentWarning(event.target.value)}
           >
-            <option value="">Sin aviso</option>
-            <option value="Duelo">Duelo</option>
-            <option value="Violencia">Violencia</option>
-            <option value="Autolesión">Autolesión</option>
-            <option value="Tema difícil">Tema difícil</option>
+            <option value="">{t('storyEdit.noWarning')}</option>
+            <option value="Duelo">{t('storyEdit.warning.duel')}</option>
+            <option value="Violencia">{t('storyEdit.warning.violence')}</option>
+            <option value="Autolesión">{t('storyEdit.warning.selfHarm')}</option>
+            <option value="Tema difícil">{t('storyEdit.warning.hard')}</option>
           </select>
         </label>
         <label className="field-label" htmlFor="metaStoryMusic">
-          Canción vinculada <span>(opcional)</span>
+          {t('storyEdit.music')} <span>{t('create.optional')}</span>
           <input
             id="metaStoryMusic"
             className="field"
             value={musicLabel}
             maxLength={120}
-            placeholder="Canción — Artista"
+            placeholder={t('storyEdit.musicPlaceholder')}
             onChange={(event) => setMusicLabel(event.target.value)}
           />
         </label>
         <label className="compose-toggle">
           <span>
-            <b>Permitir compartir fuera de Withyouly</b>
-            <small>Habilita enlace, imagen y tarjeta visual.</small>
+            <b>{t('create.privacy.externalShare')}</b>
+            <small>{t('storyEdit.externalShareHint')}</small>
           </span>
           <input
             type="checkbox"
@@ -217,8 +230,8 @@ export default function StoryMetaModal({ story, onClose, onSaved }: Props) {
         </label>
         <label className="compose-toggle">
           <span>
-            <b>Permitir lectura sin iniciar sesión</b>
-            <small>Solo aplica a relatos públicos.</small>
+            <b>{t('create.privacy.guestRead')}</b>
+            <small>{t('storyEdit.guestReadHint')}</small>
           </span>
           <input
             type="checkbox"
@@ -231,7 +244,7 @@ export default function StoryMetaModal({ story, onClose, onSaved }: Props) {
 
       <div className="story-locale-fields">
         <label className="field-label" htmlFor="metaStoryLanguage">
-          Idioma del relato
+          {t('create.language.label')}
           <select id="metaStoryLanguage" value={language} onChange={(event) => setLanguage(event.target.value)}>
             {LANGUAGES.map((item) => (
               <option key={item.code} value={item.code}>{item.label}</option>
@@ -239,11 +252,13 @@ export default function StoryMetaModal({ story, onClose, onSaved }: Props) {
           </select>
         </label>
         <label className="field-label" htmlFor="metaStoryCountry">
-          País <span>(opcional)</span>
+          {t('storyEdit.country')} <span>{t('create.optional')}</span>
           <select id="metaStoryCountry" value={countryCode} onChange={(event) => setCountryCode(event.target.value)}>
-            <option value="">Sin país</option>
+            <option value="">{t('storyEdit.noCountry')}</option>
             {COUNTRIES.map((item) => (
-              <option key={item.code} value={item.code}>{item.label}</option>
+              <option key={item.code} value={item.code}>
+                {regionNames?.of(item.code) ?? item.label}
+              </option>
             ))}
           </select>
         </label>
@@ -265,7 +280,7 @@ export default function StoryMetaModal({ story, onClose, onSaved }: Props) {
 
       <div className="modal-actions">
         <button className="ghost" type="button" onClick={onClose} disabled={saving}>
-          Cancelar
+          {t('common.cancel')}
         </button>
         <button
           className="primary"
@@ -274,7 +289,7 @@ export default function StoryMetaModal({ story, onClose, onSaved }: Props) {
           onClick={() => void submit()}
           disabled={!canSubmit}
         >
-          {saving ? 'Guardando…' : 'Guardar cambios'}
+          {saving ? t('storyEdit.saving') : t('common.saveChanges')}
         </button>
       </div>
     </div>

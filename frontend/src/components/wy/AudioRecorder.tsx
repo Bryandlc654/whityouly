@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 import { uploadAudio } from '@/lib/files';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 interface RecordedAudio {
   id: string;
@@ -83,6 +84,7 @@ export default function AudioRecorder({
   onClear,
   onTranscriptChange,
 }: Props) {
+  const { t } = useI18n();
   const [speechSupported, setSpeechSupported] = useState(false);
   const [transcribe, setTranscribe] = useState(true);
   const [recording, setRecording] = useState(false);
@@ -196,7 +198,7 @@ export default function AudioRecorder({
     setLiveTranscript(transcriptText);
 
     if (chunks.length === 0) {
-      setError('No se recibió audio. Inténtalo de nuevo.');
+      setError(t('audio.error.noAudio'));
       return;
     }
 
@@ -215,7 +217,7 @@ export default function AudioRecorder({
       onRecorded({
         id: result.data.id,
         url: result.data.fileUrl,
-        name: 'Grabación de voz',
+        name: t('audio.recordingName'),
         transcript: transcriptText,
       });
       return;
@@ -236,14 +238,14 @@ export default function AudioRecorder({
 
     if (!navigator.mediaDevices?.getUserMedia) {
       setStarting(false);
-      setError('Este navegador no permite grabar audio. Puedes subir un archivo de audio.');
+      setError(t('create.toast.recordingUnsupported'));
       return;
     }
 
     const mimeType = supportedMimeType();
     if (!mimeType) {
       setStarting(false);
-      setError('Este navegador no puede grabar en un formato compatible. Sube un archivo de audio.');
+      setError(t('audio.error.incompatibleFormat'));
       return;
     }
 
@@ -288,8 +290,8 @@ export default function AudioRecorder({
       const name = (cause as { name?: string } | null)?.name;
       setError(
         name === 'NotAllowedError'
-          ? 'No hay permiso para usar el micrófono. Actívalo en tu navegador o sube un audio.'
-          : 'No se pudo acceder al micrófono. Puedes subir un archivo de audio.',
+          ? t('audio.error.permission')
+          : t('audio.error.micAccess'),
       );
     }
   };
@@ -305,14 +307,12 @@ export default function AudioRecorder({
     <div className="audio-recorder">
       <div className="audio-recorder-head">
         <div>
-          <b>Audio</b>
-          <span className="hint">
-            Graba tu voz desde el navegador o sube un archivo. La transcripción es opcional.
-          </span>
+          <b>{t('create.tab.audio')}</b>
+          <span className="hint">{t('audio.headHint')}</span>
         </div>
         {audioUrl ? (
           <button className="text-link" type="button" onClick={onClear} disabled={disabled || recording}>
-            Quitar audio
+            {t('audio.remove')}
           </button>
         ) : null}
       </div>
@@ -330,9 +330,9 @@ export default function AudioRecorder({
             ))}
           </div>
           <span className="audio-recording-dot" aria-hidden />
-          <b>Grabando {formatTime(elapsed)}</b>
+          <b>{t('audio.recordingWithTime', { time: formatTime(elapsed) })}</b>
           <button className="secondary sm" type="button" onClick={stopRecording}>
-            Detener y guardar
+            {t('audio.stopAndSave')}
           </button>
         </div>
       ) : audioUrl ? (
@@ -344,7 +344,7 @@ export default function AudioRecorder({
             disabled={disabled || starting || uploading}
           >
             <Icon name="music" />
-            Grabar de nuevo
+            {t('create.audio.rerecord')}
           </button>
         </div>
       ) : (
@@ -355,12 +355,12 @@ export default function AudioRecorder({
               type="button"
               onClick={() => void startRecording()}
               disabled={disabled || starting || uploading}
-              aria-label="Iniciar grabación"
+              aria-label={t('create.audio.startRecording')}
             >
               <Icon name="music" />
             </button>
-            <b>{starting ? 'Abriendo micrófono…' : 'Toca para comenzar'}</b>
-            <p>Duración máxima: 2:00 minutos</p>
+            <b>{starting ? t('audio.openingMic') : t('create.audio.start')}</b>
+            <p>{t('create.audio.maxDuration')}</p>
             <div className="record-wave" aria-hidden>
               {Array.from({ length: 28 }, (_, index) => (
                 <i key={index} style={{ height: `${8 + ((index * 7) % 24)}px` }} />
@@ -375,25 +375,19 @@ export default function AudioRecorder({
                 disabled={!speechSupported || disabled}
                 onChange={(event) => setTranscribe(event.target.checked)}
               />
-              Transcribir mientras grabo
+              {t('audio.transcribeWhileRecording')}
             </label>
           </div>
         </>
       )}
 
       {!speechSupported ? (
-        <p className="hint audio-recorder-note">
-          Este navegador no ofrece reconocimiento de voz. Puedes grabar igualmente y escribir la
-          transcripción a mano.
-        </p>
+        <p className="hint audio-recorder-note">{t('audio.speechUnsupported')}</p>
       ) : !audioUrl ? (
-        <p className="hint audio-recorder-note">
-          La transcripción usa el servicio de voz de tu navegador. Puedes revisarla antes de
-          publicar.
-        </p>
+        <p className="hint audio-recorder-note">{t('audio.speechNote')}</p>
       ) : null}
 
-      {uploading ? <p className="hint">Guardando el audio…</p> : null}
+      {uploading ? <p className="hint">{t('create.audio.savingAudio')}</p> : null}
       {liveTranscript && recording ? (
         <p className="audio-live-transcript" aria-live="polite">
           {liveTranscript}
@@ -408,23 +402,21 @@ export default function AudioRecorder({
       {audioUrl ? (
         <div className="audio-transcript">
           <label htmlFor="story-transcript">
-            Transcripción <span>(opcional)</span>
+            {t('audio.transcriptLabel')} <span>{t('create.optional')}</span>
           </label>
           <textarea
             id="story-transcript"
             className="field"
             value={transcript}
             maxLength={MAX_TRANSCRIPT}
-            placeholder="Escribe o revisa aquí lo que se dice en el audio."
+            placeholder={t('audio.transcriptPlaceholder')}
             onChange={(event) => onTranscriptChange(event.target.value)}
             disabled={disabled || recording || uploading}
           />
           <span className="char-count">
             {transcript.length}/{MAX_TRANSCRIPT}
           </span>
-          <p className="hint">
-            Ayuda a que el audio sea accesible sin tener que escucharlo. Puedes dejarla vacía.
-          </p>
+          <p className="hint">{t('audio.transcriptAccessibility')}</p>
         </div>
       ) : null}
     </div>

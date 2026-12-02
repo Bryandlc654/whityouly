@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 type CountryChoice = 'PE' | 'OTHER';
 
@@ -9,6 +10,7 @@ interface EmergencyResourcesProps {
 }
 
 export default function EmergencyResources({ buttonClassName = 'primary' }: EmergencyResourcesProps) {
+  const { t } = useI18n();
   const [country, setCountry] = useState<CountryChoice>('PE');
   const resultRef = useRef<HTMLDivElement>(null);
 
@@ -19,51 +21,42 @@ export default function EmergencyResources({ buttonClassName = 'primary' }: Emer
   return (
     <>
       <section className="card urgent">
-        <h2>Si existe peligro inmediato</h2>
-        <p>
-          Contacta ahora al servicio de emergencias de tu país o acude al centro de salud más cercano.
-          Si puedes, permanece con una persona de confianza.
-        </p>
+        <h2>{t('safety.emergency.title')}</h2>
+        <p>{t('safety.emergency.copy')}</p>
         <button className={buttonClassName} type="button" onClick={showResources}>
-          Ver recursos del país elegido
+          {t('safety.emergency.show')}
         </button>
       </section>
 
       <section className="control-card card">
-        <label htmlFor="helpCountry">País o región</label>
+        <label htmlFor="helpCountry">{t('safety.emergency.country')}</label>
         <select
           id="helpCountry"
           value={country}
           onChange={(event) => setCountry(event.target.value as CountryChoice)}
         >
-          <option value="PE">Perú</option>
-          <option value="OTHER">Otro país</option>
+          <option value="PE">{t('safety.emergency.countryPeru')}</option>
+          <option value="OTHER">{t('safety.emergency.countryOther')}</option>
         </select>
 
         <div ref={resultRef} className="resource-result">
           {country === 'PE' ? (
             <>
-              <b>Perú · Línea 113 Salud</b>
-              <p>
-                Servicio de información y orientación en salud del Ministerio de Salud, incluida
-                orientación en salud mental.
-              </p>
+              <b>{t('safety.emergency.peruTitle')}</b>
+              <p>{t('safety.emergency.peruCopy')}</p>
               <a
                 className="text-link"
                 href="https://www.gob.pe/555"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Consultar información oficial de Línea 113 Salud
+                {t('safety.emergency.peruLink')}
               </a>
             </>
           ) : (
             <>
-              <b>No hay un directorio internacional verificado</b>
-              <p>
-                Contacta el número oficial de emergencias de tu país o acude al centro de salud más
-                cercano. No esperes una respuesta de la comunidad si existe peligro inmediato.
-              </p>
+              <b>{t('safety.emergency.otherTitle')}</b>
+              <p>{t('safety.emergency.otherCopy')}</p>
             </>
           )}
         </div>

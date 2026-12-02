@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { cookies } from 'next/headers';
 import { API_URL } from '@/lib/api';
 
 /**
@@ -12,10 +13,23 @@ import { API_URL } from '@/lib/api';
 type Params = { id: string };
 
 const SITE_NAME = 'Withyouly';
-const FALLBACK: Metadata = {
-  title: `Un relato en ${SITE_NAME}`,
-  description: 'Lee relatos compartidos con seudónimo y acompaña a otras personas en Withyouly.',
-};
+
+function fallbackMetadata(language: 'es' | 'en'): Metadata {
+  return language === 'en'
+    ? {
+        title: `A story on ${SITE_NAME}`,
+        description: 'Read stories shared under a pseudonym and support other people on Withyouly.',
+      }
+    : {
+        title: `Un relato en ${SITE_NAME}`,
+        description: 'Lee relatos compartidos con seudónimo y acompaña a otras personas en Withyouly.',
+      };
+}
+
+async function requestLanguage(): Promise<'es' | 'en'> {
+  const value = (await cookies()).get('withyouly-language')?.value;
+  return value === 'en' ? 'en' : 'es';
+}
 
 function excerpt(text: string, max = 180): string {
   const clean = text.replace(/\s+/g, ' ').trim();
@@ -24,24 +38,26 @@ function excerpt(text: string, max = 180): string {
 
 export async function generateMetadata({ params }: { params: Promise<Params> | Params }): Promise<Metadata> {
   const { id } = await params;
+  const language = await requestLanguage();
+  const fallback = fallbackMetadata(language);
   try {
     const response = await fetch(`${API_URL}/stories/${encodeURIComponent(id)}`, {
       headers: { Accept: 'application/json' },
       next: { revalidate: 300 },
       signal: AbortSignal.timeout(4000),
     });
-    if (!response.ok) return FALLBACK;
+    if (!response.ok) return fallback;
     const story = (await response.json()) as {
       title?: string;
       author?: { name?: string } | null;
       updates?: { content?: string }[];
       withdrawn?: boolean;
     };
-    if (!story.title || story.withdrawn) return FALLBACK;
+    if (!story.title || story.withdrawn) return fallback;
 
     const author = story.author?.name ? ` · ${story.author.name}` : '';
     const title = `${story.title}${author}`;
-    const description = excerpt(story.updates?.[0]?.content ?? '') || FALLBACK.description!;
+    const description = excerpt(story.updates?.[0]?.content ?? '') || fallback.description!;
 
     return {
       title: `${title} | ${SITE_NAME}`,
@@ -56,7 +72,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> | P
       twitter: { card: 'summary_large_image', title, description, images: ['/withyouly-community.jpeg'] },
     };
   } catch {
-    return FALLBACK;
+    return fallback;
   }
 }
 

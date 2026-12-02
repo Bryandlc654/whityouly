@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Icon from './Icon';
+import { useI18n } from '@/components/providers/I18nProvider';
 import type { GuideContent } from '@/lib/guideContent';
 
 interface Props {
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export default function GuideModal({ guide, onClose, onShowChoices }: Props) {
+  const { t } = useI18n();
   const [index, setIndex] = useState(0);
   const step = guide.steps[index];
   const last = index === guide.steps.length - 1;
@@ -19,11 +21,11 @@ export default function GuideModal({ guide, onClose, onShowChoices }: Props) {
     <div className="modal guide-modal" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
       <div className="modal-head">
         <div>
-          <span className="micro-label">GUÍA RÁPIDA</span>
+          <span className="micro-label">{t('guide.quick')}</span>
           <h2 id="guideTitle">{guide.title}</h2>
           <p>{guide.intro}</p>
         </div>
-        <button className="close" type="button" onClick={onClose} aria-label="Cerrar">
+        <button className="close" type="button" onClick={onClose} aria-label={t('common.close')}>
           <Icon name="x" />
         </button>
       </div>
@@ -51,18 +53,18 @@ export default function GuideModal({ guide, onClose, onShowChoices }: Props) {
 
       {onShowChoices ? (
         <button className="intro-start54" type="button" onClick={onShowChoices}>
-          Ver opciones para empezar
+          {t('guide.showChoices')}
         </button>
       ) : null}
 
       <div className="modal-actions guide-modal-actions">
         <button className="ghost" type="button" onClick={onClose}>
-          Omitir guía
+          {t('guide.skip')}
         </button>
         <div>
           {index > 0 ? (
             <button className="secondary" type="button" onClick={() => setIndex((value) => value - 1)}>
-              Anterior
+              {t('common.previous')}
             </button>
           ) : null}
           <button
@@ -73,7 +75,7 @@ export default function GuideModal({ guide, onClose, onShowChoices }: Props) {
               else setIndex((value) => value + 1);
             }}
           >
-            {last ? 'Entendido' : 'Siguiente'}
+            {last ? t('guide.done') : t('common.next')}
           </button>
         </div>
       </div>

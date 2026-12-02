@@ -18,6 +18,7 @@ import {
   unfollowCharacter,
   type SocialConnection,
 } from '@/lib/follows';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 type Tab = 'followers' | 'following';
 type PageStatus = 'loading' | 'ready' | 'missing' | 'unavailable';
@@ -45,6 +46,7 @@ function decodeSegment(value?: string | null) {
 export default function ConnectionsPage() {
   const router = useRouter();
   const params = useParams<{ name: string }>();
+  const { t } = useI18n();
   const rawName = Array.isArray(params.name) ? params.name[0] : params.name;
   const name = decodeSegment(rawName);
 
@@ -263,8 +265,8 @@ export default function ConnectionsPage() {
 
     notify(
       wasFollowing
-        ? `Dejaste de seguir a ${person.name}.`
-        : `Ahora sigues a ${person.name}.`,
+        ? t('feed.toast.authorUnfollowed', { name: person.name })
+        : t('feed.toast.authorFollowed', { name: person.name }),
     );
   };
 
@@ -283,16 +285,16 @@ export default function ConnectionsPage() {
 
   const openAccount = () => {
     setSheet({
-      title: 'Tu cuenta',
+      title: t('nav.account'),
       rows: [
-        { label: 'Ir al Feed', icon: 'home', onClick: () => router.push('/feed') },
-        { label: 'Mis relatos', icon: 'book', onClick: () => router.push('/mis-relatos') },
-        { label: 'Lo que sigo', icon: 'users', onClick: () => router.push('/siguiendo') },
-        { label: 'Editar perfil', icon: 'edit', onClick: () => router.push('/perfil/editar') },
-        { label: 'Mis reportes', icon: 'flag', onClick: () => router.push('/mis-reportes') },
-        { label: 'Ayuda y soporte', icon: 'mail', onClick: () => router.push('/soporte') },
-        { label: 'Configuración de la cuenta', icon: 'settings', onClick: () => router.push('/cuenta/configuracion') },
-        { label: 'Cerrar sesión', icon: 'user', danger: true, onClick: () => void logout() },
+        { label: t('accountMenu.goToFeed'), icon: 'home', onClick: () => router.push('/feed') },
+        { label: t('nav.myStories'), icon: 'book', onClick: () => router.push('/mis-relatos') },
+        { label: t('accountMenu.whatIFollow'), icon: 'users', onClick: () => router.push('/siguiendo') },
+        { label: t('accountMenu.editProfile'), icon: 'edit', onClick: () => router.push('/perfil/editar') },
+        { label: t('accountMenu.myReports'), icon: 'flag', onClick: () => router.push('/mis-reportes') },
+        { label: t('accountMenu.helpSupport'), icon: 'mail', onClick: () => router.push('/soporte') },
+        { label: t('nav.settings'), icon: 'settings', onClick: () => router.push('/cuenta/configuracion') },
+        { label: t('nav.logout'), icon: 'user', danger: true, onClick: () => void logout() },
       ],
     });
   };
@@ -324,7 +326,7 @@ export default function ConnectionsPage() {
         router.push('/mi-arbol');
         break;
       default:
-        notify('Esta sección llega con los próximos módulos.');
+        notify(t('common.comingSoon'));
     }
   };
 
@@ -359,35 +361,35 @@ export default function ConnectionsPage() {
                 )
               }
             >
-              ← {isOwnProfile ? 'Mi cuenta' : 'Perfil'}
+              ← {isOwnProfile ? t('connections.myAccount') : t('nav.profile')}
             </button>
-            <h1>{tab === 'followers' ? 'Seguidores' : 'Siguiendo'}</h1>
+            <h1>{tab === 'followers' ? t('common.followers') : t('common.following')}</h1>
             <p>{profileName}</p>
           </div>
         </div>
 
-        {status === 'loading' ? <p className="muted small">Cargando…</p> : null}
+        {status === 'loading' ? <p className="muted small">{t('common.loading')}</p> : null}
 
         {status === 'missing' || status === 'unavailable' ? (
           <div className="empty card">
             <div className="empty-icon">
               <Icon name="users" />
             </div>
-            <h2>Perfil no disponible</h2>
+            <h2>{t('connections.unavailableTitle')}</h2>
             <p>
               {status === 'missing'
-                ? 'Este perfil no existe o prefiere no mostrarse en la comunidad.'
-                : 'No se pudo comprobar el perfil. Inténtalo de nuevo en un momento.'}
+                ? t('connections.missingCopy')
+                : t('connections.unavailableCopy')}
             </p>
             <button className="secondary" type="button" onClick={() => router.push('/feed')}>
-              Volver al inicio
+              {t('connections.backHome')}
             </button>
           </div>
         ) : null}
 
         {status === 'ready' && profile ? (
           <>
-            <div className="segmented" role="tablist" aria-label="Listas del perfil">
+            <div className="segmented" role="tablist" aria-label={t('connections.listsAria')}>
               <button
                 type="button"
                 role="tab"
@@ -395,7 +397,9 @@ export default function ConnectionsPage() {
                 className={tab === 'followers' ? 'active' : undefined}
                 onClick={() => changeTab('followers')}
               >
-                Seguidores ({tab === 'followers' ? total : profile.stats?.followers ?? 0})
+                {t('connections.followersTab', {
+                  count: tab === 'followers' ? total : profile.stats?.followers ?? 0,
+                })}
               </button>
               {canSeeFollowing ? (
                 <button
@@ -405,18 +409,20 @@ export default function ConnectionsPage() {
                   className={tab === 'following' ? 'active' : undefined}
                   onClick={() => changeTab('following')}
                 >
-                  Siguiendo ({tab === 'following' ? total : profile.stats?.following ?? 0})
+                  {t('connections.followingTab', {
+                    count: tab === 'following' ? total : profile.stats?.following ?? 0,
+                  })}
                 </button>
               ) : null}
             </div>
 
             {!canSeeFollowing ? (
               <p className="hint" style={{ margin: 0 }}>
-                <Icon name="lock" /> Este perfil no comparte a quién sigue.
+                <Icon name="lock" /> {t('connections.hiddenFollowing')}
               </p>
             ) : null}
 
-            {listLoading ? <p className="muted small">Cargando la lista…</p> : null}
+            {listLoading ? <p className="muted small">{t('connections.loadingList')}</p> : null}
 
             {!listLoading && listError ? (
               <div className="auth-error" role="alert">
@@ -431,16 +437,16 @@ export default function ConnectionsPage() {
                 </div>
                 <h2>
                   {tab === 'followers'
-                    ? 'Todavía no hay seguidores'
-                    : 'Aún no sigue a nadie'}
+                    ? t('connections.emptyFollowersTitle')
+                    : t('connections.emptyFollowingTitle')}
                 </h2>
                 <p>
                   {tab === 'followers'
-                    ? 'Cuando alguien siga este perfil aparecerá aquí.'
-                    : 'Explora relatos y autores para descubrir nuevas voces.'}
+                    ? t('connections.emptyFollowersCopy')
+                    : t('connections.emptyFollowingCopy')}
                 </p>
                 <button className="secondary" type="button" onClick={() => router.push('/explorar')}>
-                  Explorar relatos
+                  {t('feed.empty.cta')}
                 </button>
               </div>
             ) : null}
@@ -454,7 +460,7 @@ export default function ConnectionsPage() {
                         className="explore-person-avatar"
                         type="button"
                         onClick={() => openProfile(person)}
-                        aria-label={`Ver perfil de ${person.name}`}
+                        aria-label={t('explore.viewProfileAria', { name: person.name })}
                       >
                         <Avatar
                           initials={initialsOf(person.name)}
@@ -469,7 +475,9 @@ export default function ConnectionsPage() {
                           onClick={() => openProfile(person)}
                         >
                           {person.name}
-                          {person.isSelf ? <span className="muted small"> (tú)</span> : null}
+                          {person.isSelf ? (
+                            <span className="muted small"> {t('connections.you')}</span>
+                          ) : null}
                         </button>
                         <small>
                           @{person.name.toLowerCase().replace(/\s+/g, '')}
@@ -482,7 +490,7 @@ export default function ConnectionsPage() {
                           type="button"
                           onClick={() => router.push('/cuenta')}
                         >
-                          Mi cuenta
+                          {t('connections.myAccount')}
                         </button>
                       ) : (
                         <button
@@ -492,7 +500,7 @@ export default function ConnectionsPage() {
                           disabled={busyName === person.name}
                           onClick={() => void toggleFollow(person)}
                         >
-                          {person.following ? 'Siguiendo' : 'Seguir'}
+                          {person.following ? t('common.following') : t('connections.follow')}
                         </button>
                       )}
                     </article>
@@ -509,7 +517,7 @@ export default function ConnectionsPage() {
                   disabled={loadingMore}
                   onClick={() => void loadMore()}
                 >
-                  {loadingMore ? 'Cargando…' : 'Ver más'}
+                  {loadingMore ? t('common.loading') : t('connections.loadMore')}
                 </button>
               </div>
             ) : null}

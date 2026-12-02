@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Icon from '@/components/wy/Icon';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 const STORAGE_KEY = 'withyouly-content-controls';
 
@@ -33,6 +34,7 @@ function readControls(): Controls {
 }
 
 export default function ContentControlsSection() {
+  const { t } = useI18n();
   const [controls, setControls] = useState<Controls>(DEFAULTS);
 
   useEffect(() => {
@@ -58,15 +60,15 @@ export default function ContentControlsSection() {
             <Icon name="eye" />
           </span>
           <div>
-            <h2>Visualización segura</h2>
-            <p>Puedes reducir contenido que no deseas ver en este momento.</p>
+            <h2>{t('contentControls.safeTitle')}</h2>
+            <p>{t('contentControls.safeCopy')}</p>
           </div>
         </div>
 
         <label className="control-toggle">
           <span>
-            <b>Advertir antes de contenido sensible</b>
-            <small>Oculta el texto hasta que decidas verlo</small>
+            <b>{t('contentControls.sensitive')}</b>
+            <small>{t('contentControls.sensitiveHint')}</small>
           </span>
           <input
             type="checkbox"
@@ -77,8 +79,8 @@ export default function ContentControlsSection() {
 
         <label className="control-toggle">
           <span>
-            <b>Priorizar relatos de esperanza</b>
-            <small>Equilibra el feed sin ocultar otras emociones</small>
+            <b>{t('contentControls.hope')}</b>
+            <small>{t('contentControls.hopeHint')}</small>
           </span>
           <input
             type="checkbox"
@@ -89,8 +91,8 @@ export default function ContentControlsSection() {
 
         <label className="control-toggle">
           <span>
-            <b>Pausa de bienestar</b>
-            <small>Sugerir un descanso tras 20 minutos de lectura</small>
+            <b>{t('contentControls.wellness')}</b>
+            <small>{t('contentControls.wellnessHint')}</small>
           </span>
           <input
             type="checkbox"
@@ -106,12 +108,12 @@ export default function ContentControlsSection() {
             <Icon name="settings" />
           </span>
           <div>
-            <h2>Temas que quieres ver menos</h2>
-            <p>Se aprende de tus elecciones “Ver menos de este tema”.</p>
+            <h2>{t('contentControls.topicsTitle')}</h2>
+            <p>{t('contentControls.topicsCopy')}</p>
           </div>
         </div>
         <div className="chip-list">
-          <span>Sin preferencias todavía</span>
+          <span>{t('contentControls.empty')}</span>
         </div>
       </section>
     </>

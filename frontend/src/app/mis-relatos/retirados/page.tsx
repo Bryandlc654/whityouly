@@ -16,17 +16,19 @@ import {
   type MyStoryListItem,
 } from '@/lib/stories';
 import { SkeletonList } from '@/components/wy/PageSkeleton';
+import { useI18n } from '@/components/providers/I18nProvider';
+import { localeFor } from '@/lib/i18n/format';
 
 function initialsOf(name?: string | null) {
   if (!name) return '?';
   return name.trim().slice(0, 2).toUpperCase();
 }
 
-function formatDate(value: string | null): string {
+function formatDate(value: string | null, locale: string): string {
   if (!value) return '';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('es-ES', {
+  return new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -35,6 +37,7 @@ function formatDate(value: string | null): string {
 
 export default function WithdrawnStoriesPage() {
   const router = useRouter();
+  const { t, language } = useI18n();
 
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -104,7 +107,7 @@ export default function WithdrawnStoriesPage() {
 
         await load();
       } catch {
-        setListError('No se pudieron cargar tus relatos retirados.');
+        setListError('myStories.withdrawnLoadError');
       } finally {
         setLoading(false);
       }
@@ -120,23 +123,23 @@ export default function WithdrawnStoriesPage() {
 
   const openAccount = () => {
     setSheet({
-      title: 'Tu cuenta',
+      title: t('nav.account'),
       rows: [
-        { label: 'Ir al Feed', icon: 'home', onClick: () => router.push('/feed') },
-        { label: 'Mis relatos', icon: 'book', onClick: () => router.push('/mis-relatos') },
+        { label: t('accountMenu.goToFeed'), icon: 'home', onClick: () => router.push('/feed') },
+        { label: t('nav.myStories'), icon: 'book', onClick: () => router.push('/mis-relatos') },
         {
-          label: 'Editar perfil',
+          label: t('accountMenu.editProfile'),
           icon: 'edit',
           onClick: () => router.push('/perfil/editar'),
         },
-        { label: 'Mis reportes', icon: 'flag', onClick: () => router.push('/mis-reportes') },
-        { label: 'Ayuda y soporte', icon: 'mail', onClick: () => router.push('/soporte') },
+        { label: t('accountMenu.myReports'), icon: 'flag', onClick: () => router.push('/mis-reportes') },
+        { label: t('accountMenu.helpSupport'), icon: 'mail', onClick: () => router.push('/soporte') },
         {
-          label: 'Configuración de la cuenta',
+          label: t('nav.settings'),
           icon: 'settings',
           onClick: () => router.push('/cuenta'),
         },
-        { label: 'Cerrar sesión', icon: 'user', danger: true, onClick: () => void logout() },
+        { label: t('nav.logout'), icon: 'user', danger: true, onClick: () => void logout() },
       ],
     });
   };
@@ -171,7 +174,7 @@ export default function WithdrawnStoriesPage() {
         router.push('/ayuda');
         break;
       default:
-        notify('Esta sección llega con los próximos módulos.');
+        notify(t('common.comingSoon'));
     }
   };
 
@@ -182,7 +185,7 @@ export default function WithdrawnStoriesPage() {
 
     if (result.status === 'ok') {
       setStories((prev) => prev.filter((item) => item.id !== story.id));
-      notify('Relato restaurado. Ya vuelve a estar publicado.');
+      notify(t('myStories.toast.restored'));
       return;
     }
 
@@ -191,15 +194,15 @@ export default function WithdrawnStoriesPage() {
 
   const confirmDelete = (story: MyStoryListItem) => {
     setSheet({
-      title: '¿Eliminar definitivamente?',
+      title: t('myStories.withdrawn.deleteTitle'),
       rows: [
         {
-          label: 'Conservar relato retirado',
+          label: t('myStories.withdrawn.keep'),
           icon: 'shield',
           onClick: () => setSheet(null),
         },
         {
-          label: 'Eliminar definitivamente',
+          label: t('myStories.deletePermanently'),
           icon: 'trash',
           danger: true,
           onClick: () => void remove(story),
@@ -215,7 +218,7 @@ export default function WithdrawnStoriesPage() {
 
     if (result.status === 'ok') {
       setStories((prev) => prev.filter((item) => item.id !== story.id));
-      notify('Relato eliminado definitivamente.');
+      notify(t('myStories.toast.deletedPermanently'));
       return;
     }
 
@@ -243,11 +246,11 @@ export default function WithdrawnStoriesPage() {
         <div className="welcome-row">
           <div>
             <button className="ghost" type="button" onClick={() => router.push('/mis-relatos')}>
-              ← Mis relatos
+              ← {t('nav.myStories')}
             </button>
-            <h1>Relatos retirados</h1>
+            <h1>{t('myStories.withdrawn.title')}</h1>
             <p className="muted small">
-              Conservan sus etapas y comentarios. Puedes restaurarlos cuando quieras.
+              {t('myStories.withdrawn.subtitle')}
             </p>
           </div>
         </div>
@@ -256,14 +259,14 @@ export default function WithdrawnStoriesPage() {
 
         {!loading && listError ? (
           <div className="auth-error" role="alert">
-            {listError}
+            {t(listError)}
             <button
               className="text-link"
               type="button"
               style={{ marginLeft: 8 }}
               onClick={() => void load()}
             >
-              Reintentar
+              {t('common.retry')}
             </button>
           </div>
         ) : null}
@@ -273,15 +276,15 @@ export default function WithdrawnStoriesPage() {
             <div className="empty-icon">
               <Icon name="lock" />
             </div>
-            <h2>No tienes relatos retirados</h2>
-            <p>Cuando retires un relato aparecerá aquí y podrás restaurarlo.</p>
+            <h2>{t('myStories.withdrawn.emptyTitle')}</h2>
+            <p>{t('myStories.withdrawn.emptyCopy')}</p>
             <button
               className="primary"
               type="button"
               style={{ padding: '12px 18px' }}
               onClick={() => router.push('/mis-relatos')}
             >
-              Volver a mis relatos
+              {t('myStories.withdrawn.backToStories')}
             </button>
           </div>
         ) : null}
@@ -292,18 +295,24 @@ export default function WithdrawnStoriesPage() {
               <article key={story.id} className="card story-row">
                 <div className="story-row-head">
                   <h2>{story.title}</h2>
-                  <span className="status-pill featured">Retirado</span>
+                  <span className="status-pill featured">{t('myStories.status.withdrawn')}</span>
                 </div>
 
                 <p className="story-row-meta">
                   <Icon name="lock" />
-                  <span>Retirado el {formatDate(story.withdrawnAt)}</span>
-                  <span className="dot" aria-hidden />
                   <span>
-                    {story.stageCount} {story.stageCount === 1 ? 'etapa' : 'etapas'}
+                    {t('myStories.withdrawnOn', {
+                      date: formatDate(story.withdrawnAt, localeFor(language)),
+                    })}
                   </span>
                   <span className="dot" aria-hidden />
-                  <span>{story.commentCount} comentarios</span>
+                  <span>
+                    {t(story.stageCount === 1 ? 'story.stages.one' : 'story.stages.many', {
+                      count: story.stageCount,
+                    })}
+                  </span>
+                  <span className="dot" aria-hidden />
+                  <span>{t('post.commentCount', { count: story.commentCount })}</span>
                 </p>
 
                 <div className="story-row-actions">
@@ -313,7 +322,7 @@ export default function WithdrawnStoriesPage() {
                     disabled={busyId === story.id}
                     onClick={() => void restore(story)}
                   >
-                    <Icon name="globe" /> Restaurar
+                    <Icon name="globe" /> {t('myStories.restore')}
                   </button>
                   <button
                     className="action-link danger"
@@ -321,7 +330,7 @@ export default function WithdrawnStoriesPage() {
                     disabled={busyId === story.id}
                     onClick={() => confirmDelete(story)}
                   >
-                    <Icon name="trash" /> Eliminar definitivamente
+                    <Icon name="trash" /> {t('myStories.deletePermanently')}
                   </button>
                 </div>
               </article>
@@ -341,7 +350,7 @@ export default function WithdrawnStoriesPage() {
                 void load(nextCursor).finally(() => setLoadingMore(false));
               }}
             >
-              {loadingMore ? 'Cargando…' : 'Ver más'}
+              {loadingMore ? t('common.loading') : t('myStories.loadMore')}
             </button>
           </div>
         ) : null}

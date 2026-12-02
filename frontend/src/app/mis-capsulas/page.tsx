@@ -12,16 +12,31 @@ import RightRail from '@/components/wy/RightRail';
 import WyFrame, { type WyRoute } from '@/components/wy/Shell';
 import { Sheet, type SheetRow } from '@/components/wy/Overlays';
 import { MOODS, MOOD_EMOJI } from '@/components/wy/MoodModal';
+import { useI18n } from '@/components/providers/I18nProvider';
+import { localeFor } from '@/lib/i18n/format';
+import type { Language } from '@/lib/i18n/messages';
 import { createCapsule, deleteCapsule, listCapsules, updateCapsule, type Capsule } from '@/lib/capsules';
 import PageSkeleton, { SkeletonList } from '@/components/wy/PageSkeleton';
 
 const DATE_OPTIONS = [
-  { value: '7', label: '7 días' },
-  { value: '30', label: '30 días' },
-  { value: '90', label: '3 meses' },
-  { value: '365', label: '1 año' },
-  { value: 'custom', label: 'Elegir fecha' },
+  { value: '7', labelKey: 'capsules.period.7' },
+  { value: '30', labelKey: 'capsules.period.30' },
+  { value: '90', labelKey: 'capsules.period.90' },
+  { value: '365', labelKey: 'capsules.period.365' },
+  { value: 'custom', labelKey: 'capsules.period.custom' },
 ];
+
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
+
+const MOOD_KEY_BY_NAME: Record<string, string> = MOODS.reduce(
+  (map, item) => ({ ...map, [item.name]: item.key }),
+  { Neutral: 'neutral' } as Record<string, string>,
+);
+
+function moodLabel(t: Translate, name: string) {
+  const key = MOOD_KEY_BY_NAME[name];
+  return key ? t(`mood.${key}`) : name;
+}
 
 function initialsOf(name?: string | null) {
   if (!name) return '?';
@@ -32,10 +47,12 @@ function dateOnly(value: Date) {
   return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(value);
 }
 
-function dateLabel(value: string) {
+function dateLabel(value: string, language: Language) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+  return new Intl.DateTimeFormat(localeFor(language), { day: 'numeric', month: 'long', year: 'numeric' }).format(
+    date,
+  );
 }
 
 function openDateFromChoice(choice: string, custom: string): Date | null {
@@ -52,19 +69,20 @@ function openDateFromChoice(choice: string, custom: string): Date | null {
   return date;
 }
 
-function remainingLabel(capsule: Capsule) {
+function remainingLabel(capsule: Capsule, t: Translate, language: Language) {
   const open = new Date(capsule.openAt);
   if (Number.isNaN(open.getTime()) || open.getTime() <= Date.now()) {
-    return `Abierta el ${dateLabel(capsule.openAt)}`;
+    return t('capsules.openedOn', { date: dateLabel(capsule.openAt, language) });
   }
   const days = Math.floor((open.getTime() - Date.now()) / 86_400_000);
-  if (days <= 0) return 'Se abre hoy';
-  if (days === 1) return 'Se abre mañana';
-  return `Se abre en ${days} días`;
+  if (days <= 0) return t('capsules.opensToday');
+  if (days === 1) return t('capsules.opensTomorrow');
+  return t('capsules.opensInDays', { count: days });
 }
 
 export default function CapsulesPage() {
   const router = useRouter();
+  const { t, language } = useI18n();
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
   const [capsules, setCapsules] = useState<Capsule[]>([]);
   const [loading, setLoading] = useState(true);
@@ -152,19 +170,19 @@ export default function CapsulesPage() {
 
   const openAccount = () => {
     setSheet({
-      title: 'Tu cuenta',
+      title: t('nav.account'),
       rows: [
-        { label: 'Ir al Feed', icon: 'home', onClick: () => router.push('/feed') },
-        { label: 'Mis relatos', icon: 'book', onClick: () => router.push('/mis-relatos') },
-        { label: 'Mi perfil', icon: 'user', onClick: () => router.push('/cuenta') },
-        { label: 'Mis reportes', icon: 'flag', onClick: () => router.push('/mis-reportes') },
-        { label: 'Ayuda y soporte', icon: 'mail', onClick: () => router.push('/soporte') },
+        { label: t('accountMenu.goToFeed'), icon: 'home', onClick: () => router.push('/feed') },
+        { label: t('nav.myStories'), icon: 'book', onClick: () => router.push('/mis-relatos') },
+        { label: t('nav.myProfile'), icon: 'user', onClick: () => router.push('/cuenta') },
+        { label: t('accountMenu.myReports'), icon: 'flag', onClick: () => router.push('/mis-reportes') },
+        { label: t('accountMenu.helpSupport'), icon: 'mail', onClick: () => router.push('/soporte') },
         {
-          label: 'Privacidad y configuración',
+          label: t('nav.settings'),
           icon: 'settings',
           onClick: () => router.push('/cuenta/configuracion'),
         },
-        { label: 'Cerrar sesión', icon: 'user', danger: true, onClick: () => void logout() },
+        { label: t('nav.logout'), icon: 'user', danger: true, onClick: () => void logout() },
       ],
     });
   };
@@ -202,20 +220,20 @@ export default function CapsulesPage() {
         router.push('/ayuda');
         break;
       default:
-        notify('Esta sección llega con los próximos módulos.');
+        notify(t('common.comingSoon'));
     }
   };
 
   const save = async () => {
     const text = content.trim();
     if (!text) {
-      setFormError('Escribe un mensaje para tu yo futuro.');
+      setFormError(t('capsules.error.empty'));
       return;
     }
 
     const openDate = openDateFromChoice(dateChoice, customDate);
     if (!openDate || openDate.getTime() <= Date.now()) {
-      setFormError('Elige una fecha futura para abrir tu cápsula.');
+      setFormError(t('capsules.error.futureDate'));
       return;
     }
 
@@ -232,7 +250,7 @@ export default function CapsulesPage() {
     setContent('');
     setDateChoice('30');
     setCustomDate('');
-    notify('Cápsula guardada solo para ti.');
+    notify(t('capsules.toast.saved'));
     await load();
   };
 
@@ -251,7 +269,7 @@ export default function CapsulesPage() {
     const sealed = !editing.isOpen;
     const text = editContent.trim();
     if (!sealed && !text) {
-      setEditError('Escribe un mensaje para tu yo futuro.');
+      setEditError(t('capsules.error.empty'));
       return;
     }
 
@@ -259,7 +277,7 @@ export default function CapsulesPage() {
     const originalDate = dateOnly(new Date(editing.openAt));
     const dateChanged = Boolean(editDate && editDate !== originalDate);
     if (dateChanged && date && date.getTime() <= Date.now()) {
-      setEditError('Elige una fecha futura para abrir tu cápsula.');
+      setEditError(t('capsules.error.futureDate'));
       return;
     }
 
@@ -280,18 +298,18 @@ export default function CapsulesPage() {
     }
 
     setEditing(null);
-    notify('Cápsula actualizada.');
+    notify(t('capsules.toast.updated'));
     await load();
   };
 
   const confirmDelete = (capsule: Capsule) => {
     setEditing(null);
     setSheet({
-      title: '¿Eliminar esta cápsula?',
+      title: t('capsules.delete.title'),
       rows: [
-        { label: 'Conservar cápsula', icon: 'shield', onClick: () => setSheet(null) },
+        { label: t('capsules.delete.keep'), icon: 'shield', onClick: () => setSheet(null) },
         {
-          label: 'Eliminar definitivamente',
+          label: t('capsules.delete.confirm'),
           icon: 'trash',
           danger: true,
           onClick: async () => {
@@ -301,7 +319,7 @@ export default function CapsulesPage() {
               return;
             }
             setCapsules((prev) => prev.filter((item) => item.id !== capsule.id));
-            notify('Cápsula eliminada.');
+            notify(t('capsules.toast.deleted'));
           },
         },
       ],
@@ -324,23 +342,19 @@ export default function CapsulesPage() {
       toast={toast}
       overlay={
         editing ? (
-          <div className="modal capsule-manage-modal" role="dialog" aria-modal="true" aria-label="Administrar cápsula">
+          <div className="modal capsule-manage-modal" role="dialog" aria-modal="true" aria-label={t('capsules.manage.aria')}>
             <div className="modal-head">
               <div>
-                <h2>Mi cápsula privada</h2>
-                <p>
-                  {editing.isOpen
-                    ? 'Puedes editar el mensaje o cambiar la fecha.'
-                    : 'Está sellada: puedes cambiar la emoción y la fecha, pero no el mensaje.'}
-                </p>
+                <h2>{t('capsules.manage.title')}</h2>
+                <p>{editing.isOpen ? t('capsules.manage.openCopy') : t('capsules.manage.sealedCopy')}</p>
               </div>
-              <button className="close" type="button" onClick={() => setEditing(null)} aria-label="Cerrar">
+              <button className="close" type="button" onClick={() => setEditing(null)} aria-label={t('common.close')}>
                 <Icon name="x" />
               </button>
             </div>
 
             <label className="field-label">
-              Mensaje
+              {t('capsules.manage.message')}
               {editing.isOpen ? (
                 <textarea
                   className="field"
@@ -349,17 +363,14 @@ export default function CapsulesPage() {
                   onChange={(event) => setEditContent(event.target.value)}
                 />
               ) : (
-                <p className="micro-label">
-                  El mensaje está sellado hasta la fecha de apertura. Puedes cambiar la emoción y
-                  la fecha, pero no leerlo ni editarlo todavía.
-                </p>
+                <p className="micro-label">{t('capsules.manage.sealedNote')}</p>
               )}
             </label>
 
             <div className="capsule-options">
               <div>
                 <label className="field-label" htmlFor="capsuleEditMood">
-                  Emoción
+                  {t('capsules.manage.mood')}
                 </label>
                 <select
                   id="capsuleEditMood"
@@ -368,14 +379,14 @@ export default function CapsulesPage() {
                 >
                   {MOODS.map((item) => (
                     <option key={item.name} value={item.name}>
-                      {item.emoji} {item.name}
+                      {item.emoji} {t(`mood.${item.key}`)}
                     </option>
                   ))}
                 </select>
               </div>
               <div>
                 <label className="field-label" htmlFor="capsuleEditDate">
-                  Fecha de apertura
+                  {t('capsules.manage.openDate')}
                 </label>
                 <input
                   id="capsuleEditDate"
@@ -395,10 +406,10 @@ export default function CapsulesPage() {
 
             <div className="modal-actions capsule-manage-actions">
               <button className="ghost danger" type="button" onClick={() => confirmDelete(editing)}>
-                Eliminar
+                {t('capsules.manage.delete')}
               </button>
               <button className="primary" type="button" onClick={() => void saveEdit()} disabled={editSaving}>
-                {editSaving ? 'Guardando…' : 'Guardar cambios'}
+                {editSaving ? t('capsules.saving') : t('common.saveChanges')}
               </button>
             </div>
           </div>
@@ -417,49 +428,43 @@ export default function CapsulesPage() {
         <MiEspacioNav active="capsules" />
         <section className="capsule-hero card space-description">
           <div>
-            <span className="micro-label">PRIVADA POR DEFECTO</span>
-            <h1>Cápsula para mi futuro</h1>
+            <span className="micro-label">{t('capsules.badge')}</span>
+            <h1>{t('capsules.title')}</h1>
             <div className="purpose-copy capsule-description49">
-              <b>¿Para qué sirve?</b>
-              <span>
-                Guarda un mensaje privado para tu yo del futuro. Cuando lo abras podrás recordar lo que
-                sentías, lo que aprendiste y reconocer cuánto has cambiado.
-              </span>
+              <b>{t('capsules.purposeTitle')}</b>
+              <span>{t('capsules.purposeCopy')}</span>
             </div>
           </div>
           <button
             className="guide-btn"
             type="button"
             onClick={() => setGuideOpen(true)}
-            aria-label="Cómo usar Cápsula para mi futuro"
+            aria-label={t('capsules.guideAria')}
           >
             <Icon name="help" />
-            <span>Cómo usarlo</span>
+            <span>{t('capsules.guide')}</span>
           </button>
         </section>
 
-        <p className="capsule-local49">
-          Solo para ti. Tus cápsulas se guardan de forma privada en tu cuenta y te avisaremos cuando llegue
-          la fecha de apertura.
-        </p>
+        <p className="capsule-local49">{t('capsules.localNote')}</p>
 
         <section className="card capsule-editor">
-          <label htmlFor="capsuleText">¿Qué quieres decirle a tu yo futuro?</label>
+          <label htmlFor="capsuleText">{t('capsules.editor.label')}</label>
           <textarea
             id="capsuleText"
             value={content}
             maxLength={5000}
-            placeholder="Hoy me siento… Quiero recordar… Espero que cuando leas esto…"
+            placeholder={t('capsules.editor.placeholder')}
             onChange={(event) => setContent(event.target.value)}
           />
 
           <div className="capsule-options">
             <div>
-              <label htmlFor="capsuleDate">Abrir dentro de</label>
+              <label htmlFor="capsuleDate">{t('capsules.editor.openIn')}</label>
               <select id="capsuleDate" value={dateChoice} onChange={(event) => setDateChoice(event.target.value)}>
                 {DATE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label}
+                    {t(option.labelKey)}
                   </option>
                 ))}
               </select>
@@ -469,16 +474,16 @@ export default function CapsulesPage() {
                   value={customDate}
                   min={dateOnly(new Date(Date.now() + 86_400_000))}
                   onChange={(event) => setCustomDate(event.target.value)}
-                  aria-label="Fecha personalizada de apertura"
+                  aria-label={t('capsules.editor.customDateAria')}
                 />
               ) : null}
             </div>
             <div>
-              <label htmlFor="capsuleMood">Emoción de hoy</label>
+              <label htmlFor="capsuleMood">{t('capsules.editor.mood')}</label>
               <select id="capsuleMood" value={mood} onChange={(event) => setMood(event.target.value)}>
                 {MOODS.map((item) => (
                   <option key={item.name} value={item.name}>
-                    {item.emoji} {item.name}
+                    {item.emoji} {t(`mood.${item.key}`)}
                   </option>
                 ))}
               </select>
@@ -488,8 +493,8 @@ export default function CapsulesPage() {
           <div className="privacy-explainer">
             <Icon name="lock" />
             <div>
-              <b>Solo tú podrás abrirla</b>
-              <span>Puedes editarla, aplazarla o eliminarla antes de la fecha.</span>
+              <b>{t('capsules.privacy.title')}</b>
+              <span>{t('capsules.privacy.copy')}</span>
             </div>
           </div>
 
@@ -500,11 +505,11 @@ export default function CapsulesPage() {
           ) : null}
 
           <button className="primary capsule-save" type="button" onClick={() => void save()} disabled={saving}>
-            {saving ? 'Guardando…' : 'Guardar cápsula'}
+            {saving ? t('capsules.saving') : t('capsules.save')}
           </button>
         </section>
 
-        {capsules.length > 0 ? <h2 className="discovery-section-title">Cápsulas guardadas</h2> : null}
+        {capsules.length > 0 ? <h2 className="discovery-section-title">{t('capsules.list.title')}</h2> : null}
 
         {listLoading ? <SkeletonList count={2} /> : null}
 
@@ -512,7 +517,7 @@ export default function CapsulesPage() {
           <div className="auth-error" role="alert">
             {error}
             <button className="text-link" type="button" onClick={() => void load()} style={{ marginLeft: 8 }}>
-              Reintentar
+              {t('common.retry')}
             </button>
           </div>
         ) : null}
@@ -529,13 +534,13 @@ export default function CapsulesPage() {
                   </div>
                   <div className="capsule-copy">
                     <span className="micro-label">
-                      {remainingLabel(capsule).toUpperCase()}
+                      {remainingLabel(capsule, t, language).toUpperCase()}
                     </span>
                     <h2>{capsule.title}</h2>
                     <p>
-                      Creada el {dateLabel(capsule.createdAt)} ·{' '}
-                      {capsule.mood ? `${MOOD_EMOJI[capsule.mood] ?? ''} ${capsule.mood} · ` : ''}
-                      Solo tú puedes verla
+                      {t('capsules.createdOn', { date: dateLabel(capsule.createdAt, language) })} ·{' '}
+                      {capsule.mood ? `${MOOD_EMOJI[capsule.mood] ?? ''} ${moodLabel(t, capsule.mood)} · ` : ''}
+                      {t('capsules.onlyYou')}
                     </p>
                     {isOpen && isRevealed ? <p className="capsule-content">{capsule.content}</p> : null}
                   </div>
@@ -553,11 +558,11 @@ export default function CapsulesPage() {
                           })
                         }
                       >
-                        {isRevealed ? 'Ocultar' : 'Abrir cápsula'}
+                        {isRevealed ? t('capsules.hide') : t('capsules.reveal')}
                       </button>
                     ) : null}
                     <button className="secondary" type="button" onClick={() => openManage(capsule)}>
-                      Administrar
+                      {t('capsules.manage')}
                     </button>
                   </div>
                 </article>

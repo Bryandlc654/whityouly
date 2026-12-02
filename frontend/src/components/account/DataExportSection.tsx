@@ -3,8 +3,10 @@
 import { useState } from 'react';
 import { exportAccountData } from '@/lib/account';
 import Icon from '@/components/wy/Icon';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 export default function DataExportSection() {
+  const { t } = useI18n();
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -32,7 +34,7 @@ export default function DataExportSection() {
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
-    setNotice('Copia de tus datos descargada.');
+    setNotice(t('exportData.downloaded'));
   };
 
   return (
@@ -42,8 +44,8 @@ export default function DataExportSection() {
           <Icon name="book" />
         </span>
         <div>
-          <h2>Descargar mis datos</h2>
-          <p>Prepara una copia de tus relatos, comentarios, registros y cápsulas.</p>
+          <h2>{t('exportData.title')}</h2>
+          <p>{t('exportData.copy')}</p>
         </div>
       </div>
 
@@ -60,7 +62,7 @@ export default function DataExportSection() {
       ) : null}
 
       <button className="secondary" type="button" onClick={() => void download()} disabled={exporting}>
-        <Icon name="book" /> {exporting ? 'Preparando…' : 'Solicitar archivo privado'}
+        <Icon name="book" /> {exporting ? t('exportData.preparing') : t('exportData.request')}
       </button>
     </section>
   );

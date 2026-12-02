@@ -13,6 +13,8 @@ import MiEspacioNav from '@/components/wy/MiEspacioNav';
 import Guide58Modal from '@/components/wy/Guide58Modal';
 import { Sheet, type SheetRow } from '@/components/wy/Overlays';
 import MoodModal, { MOOD_EMOJI } from '@/components/wy/MoodModal';
+import { useI18n } from '@/components/providers/I18nProvider';
+import { localeFor } from '@/lib/i18n/format';
 import {
   createEmotionalLog,
   daypartToLoggedAt,
@@ -28,31 +30,32 @@ import {
 
 type RangeDays = 1 | 7 | 30;
 
-const RANGES: { id: RangeDays; label: string }[] = [
-  { id: 1, label: 'Día' },
-  { id: 7, label: 'Semana' },
-  { id: 30, label: 'Mes' },
+const RANGES: { id: RangeDays; labelKey: string }[] = [
+  { id: 1, labelKey: 'moodSummary.range.day' },
+  { id: 7, labelKey: 'moodSummary.range.week' },
+  { id: 30, labelKey: 'moodSummary.range.month' },
 ];
 
-const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
-const WEEKDAY_LABELS: Record<string, string> = {
-  mon: 'Lun',
-  tue: 'Mar',
-  wed: 'Mié',
-  thu: 'Jue',
-  fri: 'Vie',
-  sat: 'Sáb',
-  sun: 'Dom',
+/** Emociones canónicas (se guardan en español) y su clave visible. */
+const MOOD_KEYS: Record<string, string> = {
+  'Alegría': 'mood.alegria',
+  Calma: 'mood.calma',
+  Esperanza: 'mood.esperanza',
+  Motivado: 'mood.motivado',
+  Tristeza: 'mood.tristeza',
+  Ansiedad: 'mood.ansiedad',
+  Enojo: 'mood.enojo',
+  Soledad: 'mood.soledad',
+  Cansancio: 'mood.cansancio',
+  Neutral: 'mood.neutral',
 };
-const WEEKDAY_ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
-const DAYPART_LABELS: Record<string, string> = {
-  madrugada: 'Madrugada',
-  manana: 'Mañana',
-  tarde: 'Tarde',
-  noche: 'Noche',
-};
-const DAYPART_ORDER = ['madrugada', 'manana', 'tarde', 'noche'];
+
+function moodLabel(t: Translate, name: string): string {
+  const key = MOOD_KEYS[name];
+  return key ? t(key) : name;
+}
 
 /** Color con transparencia para las celdas del mapa de momentos. */
 function hexToRgba(hex: string | null | undefined, alpha: number): string {
@@ -68,37 +71,42 @@ function hexToRgba(hex: string | null | undefined, alpha: number): string {
 }
 
 /** Texto de la evolución: la intensidad sube, baja o se mantiene. */
-function describeTrend(trend: EmotionalTrend | undefined): {
+function describeTrend(t: Translate, trend: EmotionalTrend | undefined): {
   title: string;
   detail: string;
   direction: EmotionalTrend['direction'];
 } {
   if (!trend || trend.previousEntries === 0 || trend.previousAverageIntensity === null || trend.delta === null) {
     return {
-      title: 'Aún sin comparación',
-      detail: 'Cuando haya registros del periodo anterior verás aquí cómo cambia tu energía emocional.',
+      title: t('moodSummary.trend.noComparisonTitle'),
+      detail: t('moodSummary.trend.noComparisonDetail'),
       direction: 'stable',
     };
   }
 
   const change =
     trend.topEmotionChanged && trend.previousTopEmotion
-      ? ` Tu emoción más frecuente cambió: antes era «${trend.previousTopEmotion.name}».`
+      ? t('moodSummary.trend.changed', { emotion: moodLabel(t, trend.previousTopEmotion.name) })
       : '';
   const from = trend.previousAverageIntensity;
   const to = Math.round((from + trend.delta) * 10) / 10;
 
   if (trend.direction === 'stable') {
     return {
-      title: 'Se mantiene estable',
-      detail: `Tu intensidad media sigue parecida: ${to}/10 frente a ${from}/10 del periodo anterior.${change}`,
+      title: t('moodSummary.trend.stableTitle'),
+      detail: t('moodSummary.trend.stableDetail', { from, to, change }),
       direction: 'stable',
     };
   }
 
   return {
-    title: trend.direction === 'up' ? 'Energía al alza' : 'Energía a la baja',
-    detail: `Tu intensidad media ${trend.direction === 'up' ? 'subió' : 'bajó'} ${Math.abs(trend.delta)} puntos: de ${from}/10 a ${to}/10.${change}`,
+    title: trend.direction === 'up' ? t('moodSummary.trend.upTitle') : t('moodSummary.trend.downTitle'),
+    detail: t(trend.direction === 'up' ? 'moodSummary.trend.upDetail' : 'moodSummary.trend.downDetail', {
+      delta: Math.abs(trend.delta),
+      from,
+      to,
+      change,
+    }),
     direction: trend.direction,
   };
 }
@@ -108,16 +116,16 @@ function initialsOf(name?: string | null) {
   return name.trim().slice(0, 2).toUpperCase();
 }
 
-function formatTime(value: string): string {
+function formatTime(value: string, locale: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' }).format(date);
+  return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(date);
 }
 
-function formatDayLong(value: string): string {
+function formatDayLong(value: string, locale: string): string {
   const date = new Date(`${value}T00:00:00`);
   if (Number.isNaN(date.getTime())) return value;
-  const label = new Intl.DateTimeFormat('es-ES', {
+  const label = new Intl.DateTimeFormat(locale, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -125,10 +133,10 @@ function formatDayLong(value: string): string {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-function shortDay(value: string): string {
+function shortDay(value: string, locale: string): string {
   const date = new Date(`${value}T00:00:00`);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('es-ES', { day: 'numeric' }).format(date);
+  return new Intl.DateTimeFormat(locale, { day: 'numeric' }).format(date);
 }
 
 /** Índice de columna (0 = lunes) de una fecha local en formato YYYY-MM-DD. */
@@ -182,8 +190,8 @@ function monthKeys(): string[] {
 }
 
 /** «10 de noviembre», como dateLabel() de v58. */
-function dateLabel(key: string): string {
-  return new Date(`${key}T12:00:00`).toLocaleDateString('es-PE', { day: 'numeric', month: 'long' });
+function dateLabel(key: string, locale: string): string {
+  return new Date(`${key}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long' });
 }
 
 /** Ventana en días que cubre la semana y el mes actuales. */
@@ -194,6 +202,8 @@ function summaryWindow(): number {
 
 export default function EmotionalMapPage() {
   const router = useRouter();
+  const { t, language } = useI18n();
+  const locale = localeFor(language);
 
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -344,15 +354,15 @@ export default function EmotionalMapPage() {
 
   const openAccount = () => {
     setSheet({
-      title: 'Tu cuenta',
+      title: t('nav.account'),
       rows: [
-        { label: 'Ir al Feed', icon: 'home', onClick: () => router.push('/feed') },
-        { label: 'Mis relatos', icon: 'book', onClick: () => router.push('/mis-relatos') },
-        { label: 'Editar perfil', icon: 'edit', onClick: () => router.push('/perfil/editar') },
-        { label: 'Mis reportes', icon: 'flag', onClick: () => router.push('/mis-reportes') },
-        { label: 'Ayuda y soporte', icon: 'mail', onClick: () => router.push('/soporte') },
-        { label: 'Configuración de la cuenta', icon: 'settings', onClick: () => router.push('/cuenta/configuracion') },
-        { label: 'Cerrar sesión', icon: 'user', danger: true, onClick: () => void logout() },
+        { label: t('accountMenu.goToFeed'), icon: 'home', onClick: () => router.push('/feed') },
+        { label: t('nav.myStories'), icon: 'book', onClick: () => router.push('/mis-relatos') },
+        { label: t('accountMenu.editProfile'), icon: 'edit', onClick: () => router.push('/perfil/editar') },
+        { label: t('accountMenu.myReports'), icon: 'flag', onClick: () => router.push('/mis-reportes') },
+        { label: t('accountMenu.helpSupport'), icon: 'mail', onClick: () => router.push('/soporte') },
+        { label: t('nav.settings'), icon: 'settings', onClick: () => router.push('/cuenta/configuracion') },
+        { label: t('nav.logout'), icon: 'user', danger: true, onClick: () => void logout() },
       ],
     });
   };
@@ -386,7 +396,7 @@ export default function EmotionalMapPage() {
         router.push('/ayuda');
         break;
       default:
-        notify('Esta sección llega con los próximos módulos.');
+        notify(t('common.comingSoon'));
     }
   };
 
@@ -434,7 +444,11 @@ export default function EmotionalMapPage() {
     }
 
     setModalOpen(false);
-    notify(editingId ? 'Registro actualizado.' : `${formName} ${formValue}/10 guardado.`);
+    notify(
+      editingId
+        ? t('moodSummary.toast.updated')
+        : t('moodSummary.toast.saved', { emotion: moodLabel(t, formName), value: formValue }),
+    );
     await refresh();
   };
 
@@ -450,7 +464,7 @@ export default function EmotionalMapPage() {
 
     setLogs((prev) => prev.filter((item) => item.id !== log.id));
     setDayLogs((prev) => prev.filter((item) => item.id !== log.id));
-    notify('Registro movido a tu papelera privada. Puedes restaurarlo en Mi diario.');
+    notify(t('moodSummary.toast.removed'));
     await loadSummary(range);
   };
 
@@ -463,15 +477,25 @@ export default function EmotionalMapPage() {
     () => new Map((summary?.days ?? []).map((day) => [day.date.slice(0, 10), day])),
     [summary],
   );
-  const periodName = range === 1 ? 'Día' : range === 30 ? 'Mes' : 'Semana';
+  const periodName = range === 1
+    ? t('moodSummary.range.day')
+    : range === 30
+      ? t('moodSummary.range.month')
+      : t('moodSummary.range.week');
   const periodKeys = range === 1 ? [dayKey(new Date())] : range === 30 ? monthKeys() : weekKeys();
+
+  // Cabecera del calendario con las iniciales del idioma activo (lunes primero).
+  const weekdayNarrow = useMemo(() => {
+    const formatter = new Intl.DateTimeFormat(locale, { weekday: 'narrow' });
+    return Array.from({ length: 7 }, (_, index) => formatter.format(new Date(2024, 0, 1 + index)));
+  }, [locale]);
 
   /** Barras del periodo, como slotsFor() de v58. */
   const slots: { key: string; label: string; value: number | null; emotion: string | null }[] =
     range === 1
       ? todayLogs.map((log) => ({
           key: log.id,
-          label: formatTime(log.loggedAt),
+          label: formatTime(log.loggedAt, locale),
           value: log.intensity,
           emotion: log.emotion.name,
         }))
@@ -483,7 +507,7 @@ export default function EmotionalMapPage() {
             label:
               range === 30
                 ? String(Number(key.slice(-2)))
-                : new Date(`${key}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'narrow' }).toUpperCase(),
+                : new Date(`${key}T12:00:00`).toLocaleDateString(locale, { weekday: 'narrow' }).toUpperCase(),
             value: has ? Math.round(day?.averageIntensity ?? 0) : null,
             emotion: has ? day?.emotion?.name ?? null : null,
           };
@@ -501,7 +525,7 @@ export default function EmotionalMapPage() {
   const trendPoints = slots.filter((slot) => slot.emotion === emotionFilter && slot.value !== null);
   const today = dayKey(new Date());
   const days = monthKeys();
-  const monthTitle = new Date().toLocaleDateString('es-PE', { month: 'long', year: 'numeric' });
+  const monthTitle = new Date().toLocaleDateString(locale, { month: 'long', year: 'numeric' });
 
   return (
     <WyFrame
@@ -534,7 +558,7 @@ export default function EmotionalMapPage() {
       rightRail={
         <RightRail
           summaryHidden={false}
-          onToggleSummary={() => notify('Tu resumen es privado: solo tú lo ves.')}
+          onToggleSummary={() => notify(t('moodSummary.toast.privateSummary'))}
           onMood={() => setRange(30)}
         />
       }
@@ -545,13 +569,10 @@ export default function EmotionalMapPage() {
         <header className="diary-heading summary-heading57 space-description">
           <div className="summary-heading-copy57">
             <span className="diary-private">
-              <Icon name="lock" /> Solo para ti
+              <Icon name="lock" /> {t('moodSummary.private')}
             </span>
-            <h1>Mi resumen emocional</h1>
-            <p>
-              Consulta tus registros emocionales, gráficas y calendario. Puedes registrar otro
-              momento cuando quieras.
-            </p>
+            <h1>{t('moodSummary.title')}</h1>
+            <p>{t('moodSummary.copy')}</p>
           </div>
           <div className="summary-actions57">
             <button
@@ -559,24 +580,24 @@ export default function EmotionalMapPage() {
               type="button"
               onClick={() => openCreate()}
             >
-              <Icon name="pulse" /> Registrar cómo me siento
+              <Icon name="pulse" /> {t('moodSummary.register')}
             </button>
             <button
               className="text-link summary-diary-link57"
               type="button"
               onClick={() => router.push('/mi-diario')}
             >
-              Volver a mi diario
+              {t('moodSummary.backToDiary')}
             </button>
           </div>
           <button className="guide-btn" type="button" onClick={() => setGuideOpen(true)}>
             <Icon name="help" />
-            <span>Cómo usarlo</span>
+            <span>{t('moodSummary.howToUse')}</span>
           </button>
         </header>
 
         <div className="period-row">
-          <div className="segmented" role="tablist" aria-label="Periodo">
+          <div className="segmented" role="tablist" aria-label={t('moodSummary.periodAria')}>
             {RANGES.map((item) => (
               <button
                 key={item.id}
@@ -585,7 +606,7 @@ export default function EmotionalMapPage() {
                 aria-current={range === item.id ? 'true' : undefined}
                 onClick={() => setRange(item.id)}
               >
-                {item.label}
+                {t(item.labelKey)}
               </button>
             ))}
           </div>
@@ -600,7 +621,7 @@ export default function EmotionalMapPage() {
               onClick={() => void loadSummary(range)}
               style={{ marginLeft: 8 }}
             >
-              Reintentar
+              {t('common.retry')}
             </button>
           </div>
         ) : null}
@@ -608,12 +629,12 @@ export default function EmotionalMapPage() {
         <section className="chart-card card">
           <div className="chart-head">
             <div>
-              <h2>Resumen de {periodName.toLowerCase()}</h2>
-              <p>Cada color representa una emoción; la altura representa intensidad.</p>
+              <h2>{t('moodSummary.chart.title', { period: periodName.toLowerCase() })}</h2>
+              <p>{t('moodSummary.chart.copy')}</p>
             </div>
             <div className="legend">
               <span>
-                <i style={{ background: '#62B878' }} /> Intensidad 1–10
+                <i style={{ background: '#62B878' }} /> {t('moodSummary.chart.legend')}
               </span>
             </div>
           </div>
@@ -624,7 +645,14 @@ export default function EmotionalMapPage() {
                 <div
                   className="bar-col"
                   key={slot.key}
-                  aria-label={slot.value !== null ? `${slot.emotion}, intensidad ${slot.value} de 10` : 'Sin registro'}
+                  aria-label={
+                    slot.value !== null
+                      ? t('moodSummary.barAria', {
+                          emotion: moodLabel(t, slot.emotion ?? ''),
+                          value: slot.value,
+                        })
+                      : t('moodSummary.noEntry')
+                  }
                 >
                   <b>{slot.value !== null ? slot.value : '—'}</b>
                   <i
@@ -639,7 +667,7 @@ export default function EmotionalMapPage() {
                 </div>
               ))
             ) : (
-              <p>Hoy todavía no has registrado cómo te sientes.</p>
+              <p>{t('moodSummary.chart.emptyToday')}</p>
             )}
           </div>
 
@@ -647,16 +675,21 @@ export default function EmotionalMapPage() {
             <span>
               {periodEmotion ? (
                 <>
-                  Emoción frecuente:{' '}
+                  {t('moodSummary.chart.frequent')}{' '}
                   <b>
-                    {periodEmotion} {EMOTION58[periodEmotion]?.emoji ?? moodEmoji(periodEmotion)}
+                    {moodLabel(t, periodEmotion)}{' '}
+                    {EMOTION58[periodEmotion]?.emoji ?? moodEmoji(periodEmotion)}
                   </b>
                 </>
               ) : (
-                'Sin registros en este periodo'
+                t('moodSummary.chart.noRecords')
               )}
             </span>
-            <span>{periodCount} registros</span>
+            <span>
+              {periodCount === 1
+                ? t('moodSummary.records.one')
+                : t('moodSummary.records.many', { count: periodCount })}
+            </span>
           </div>
         </section>
 
@@ -666,19 +699,19 @@ export default function EmotionalMapPage() {
         >
           <div className="chart-head">
             <div>
-              <h2>Tendencia por emoción</h2>
-              <p>Selecciona una emoción específica. No se mezclan emociones opuestas en un solo puntaje.</p>
+              <h2>{t('moodSummary.trend.title')}</h2>
+              <p>{t('moodSummary.trend.copy')}</p>
             </div>
             <select
               className="emotion-select"
               id="emotionSelect"
               value={emotionFilter}
               onChange={(event) => setEmotionFilter(event.target.value)}
-              aria-label="Emoción"
+              aria-label={t('moodSummary.trend.selectAria')}
             >
               {EMOTIONS58.map((emotion) => (
                 <option key={emotion.name} value={emotion.name}>
-                  {emotion.emoji} {emotion.name}
+                  {emotion.emoji} {moodLabel(t, emotion.name)}
                 </option>
               ))}
             </select>
@@ -703,31 +736,36 @@ export default function EmotionalMapPage() {
                 />
               </svg>
             ) : (
-              <p className="no-emotion-data">No hay registros de {emotionFilter.toLowerCase()} en este periodo.</p>
+              <p className="no-emotion-data">
+                {t('moodSummary.trend.empty', { emotion: moodLabel(t, emotionFilter).toLowerCase() })}
+              </p>
             )}
           </div>
           <div className="insight">
             {trendPoints.length
-              ? `${emotionFilter}: ${trendPoints.length} ${trendPoints.length === 1 ? 'registro' : 'registros'} en este periodo.`
-              : 'Puedes elegir otra emoción o registrar cómo te sientes ahora.'}
+              ? t(
+                  trendPoints.length === 1 ? 'moodSummary.trend.insightOne' : 'moodSummary.trend.insightMany',
+                  { emotion: moodLabel(t, emotionFilter), count: trendPoints.length },
+                )
+              : t('moodSummary.trend.insightEmpty')}
           </div>
         </section>
 
         <section className="chart-card card">
           <div className="chart-head">
             <div>
-              <h2>Tu mapa emocional — {monthTitle}</h2>
-              <p>Color: emoción predominante. Saturación: intensidad registrada.</p>
+              <h2>{t('moodSummary.map.title', { month: monthTitle })}</h2>
+              <p>{t('moodSummary.map.copy')}</p>
             </div>
             <button className="guide-btn" type="button" onClick={() => setGuideOpen(true)}>
               <Icon name="help" />
-              <span>Guía</span>
+              <span>{t('mood.modal.guide')}</span>
             </button>
           </div>
 
           <div className="calendar">
-            {WEEKDAYS.map((label) => (
-              <div className="weekday" key={label}>
+            {weekdayNarrow.map((label, index) => (
+              <div className="weekday" key={`weekday-${index}`}>
                 {label}
               </div>
             ))}
@@ -747,7 +785,15 @@ export default function EmotionalMapPage() {
                   disabled={key > today}
                   style={{ '--c': cfg?.soft ?? '#FFF', '--edge': cfg?.color ?? '#E5E7EB' } as CSSProperties}
                   onClick={() => void loadDay(key)}
-                  aria-label={`${dateLabel(key)}: ${has ? `${day?.emotion?.name ?? ''} ${value}/10` : 'sin registro'}`}
+                  aria-label={
+                    has
+                      ? t('moodSummary.dayAria', {
+                          date: dateLabel(key, locale),
+                          emotion: moodLabel(t, day?.emotion?.name ?? ''),
+                          value: value ?? 0,
+                        })
+                      : t('moodSummary.dayAriaEmpty', { date: dateLabel(key, locale) })
+                  }
                 >
                   <b>{Number(key.slice(-2))}</b>
                   {has ? (
@@ -766,26 +812,26 @@ export default function EmotionalMapPage() {
           <div className="calendar-legend">
             {EMOTIONS58.map((emotion) => (
               <span key={emotion.name} style={{ '--dot': emotion.color } as CSSProperties}>
-                {emotion.emoji} {emotion.name}
+                {emotion.emoji} {moodLabel(t, emotion.name)}
               </span>
             ))}
           </div>
 
           {selectedDay ? (
             <div className="day-detail show">
-              <h3>{dateLabel(selectedDay)}</h3>
+              <h3>{dateLabel(selectedDay, locale)}</h3>
               {dayLoading ? (
-                <p>Cargando…</p>
+                <p>{t('common.loading')}</p>
               ) : dayLogs.length === 0 ? (
-                <p>No hay registros en este día.</p>
+                <p>{t('moodSummary.dayEmpty')}</p>
               ) : (
                 dayLogs.map((log) => (
                   <div className="timeline-item" key={log.id}>
-                    <time>{formatTime(log.loggedAt)}</time>
+                    <time>{formatTime(log.loggedAt, locale)}</time>
                     <div>
                       <b>
-                        {EMOTION58[log.emotion.name]?.emoji ?? moodEmoji(log.emotion.name)} {log.emotion.name} ·{' '}
-                        {log.intensity}/10
+                        {EMOTION58[log.emotion.name]?.emoji ?? moodEmoji(log.emotion.name)}{' '}
+                        {moodLabel(t, log.emotion.name)} · {log.intensity}/10
                       </b>
                       {log.contextNote ? <p>{log.contextNote}</p> : null}
                     </div>

@@ -13,16 +13,15 @@ import {
   type MfaStatus,
 } from '@/lib/account';
 import { tokenStorage } from '@/lib/auth';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 type Status = { kind: 'ok' | 'error'; text: string } | null;
 
-const PASSWORD_RULES = [
-  'Al menos 8 caracteres',
-  'Una mayúscula, una minúscula y un número',
-];
+const PASSWORD_RULE_KEYS = ['security.rule.minLength', 'security.rule.mix'];
 
 export default function SecuritySection({ account }: { account: Account }) {
   const router = useRouter();
+  const { t } = useI18n();
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -122,7 +121,7 @@ export default function SecuritySection({ account }: { account: Account }) {
     setMfa({ enabled: true, recoveryCodesRemaining: result.data.recoveryCodes.length });
     setMfaSetup(null);
     setMfaCode('');
-    setMfaStatus({ kind: 'ok', text: 'Verificación en dos pasos activada.' });
+    setMfaStatus({ kind: 'ok', text: t('security.mfaEnabledToast') });
   }
 
   async function submitDisableMfa(event: React.FormEvent) {
@@ -139,7 +138,7 @@ export default function SecuritySection({ account }: { account: Account }) {
     setDisablePassword('');
     setDisableCode('');
     setRecoveryCodes(null);
-    setMfaStatus({ kind: 'ok', text: 'Verificación en dos pasos desactivada.' });
+    setMfaStatus({ kind: 'ok', text: t('security.mfaDisabledToast') });
   }
 
   return (
@@ -147,13 +146,13 @@ export default function SecuritySection({ account }: { account: Account }) {
       <form onSubmit={submitPassword} className="card pad stack">
         <div>
           <h2 id="seguridad-title" className="h-section">
-            Seguridad
+            {t('security.title')}
           </h2>
-          <label className="field-label">Contraseña</label>
+          <label className="field-label">{t('security.passwordLabel')}</label>
         </div>
 
         <label className="field-label" style={{ marginTop: 0 }}>
-          Contraseña actual
+          {t('security.currentPassword')}
           <input
             className="field"
             type="password"
@@ -165,7 +164,7 @@ export default function SecuritySection({ account }: { account: Account }) {
         </label>
 
         <label className="field-label" style={{ marginTop: 0 }}>
-          Nueva contraseña
+          {t('security.newPassword')}
           <input
             className="field"
             type="password"
@@ -177,7 +176,7 @@ export default function SecuritySection({ account }: { account: Account }) {
         </label>
 
         <label className="field-label" style={{ marginTop: 0 }}>
-          Repite la nueva contraseña
+          {t('security.repeatPassword')}
           <input
             className={`field ${repeatMismatch ? 'field-error' : ''}`}
             type="password"
@@ -191,12 +190,12 @@ export default function SecuritySection({ account }: { account: Account }) {
 
         {repeatMismatch ? (
           <p role="alert" className="auth-error" style={{ margin: 0 }}>
-            Las contraseñas no coinciden.
+            {t('security.mismatch')}
           </p>
         ) : null}
 
         <div className="tip">
-          <b>Requisitos:</b> {PASSWORD_RULES.join(' · ')}.
+          <b>{t('security.requirements')}</b> {PASSWORD_RULE_KEYS.map((key) => t(key)).join(' · ')}.
         </div>
 
         {passwordStatus ? (
@@ -206,22 +205,21 @@ export default function SecuritySection({ account }: { account: Account }) {
         ) : null}
 
         <p className="hint" style={{ margin: 0 }}>
-          Al cambiarla se cerrarán todas tus sesiones, incluido este dispositivo.
+          {t('security.sessionsWarning')}
         </p>
 
         <div>
           <button type="submit" className="primary" disabled={!passwordReady || savingPassword}>
-            {savingPassword ? 'Cambiando…' : 'Cambiar contraseña'}
+            {savingPassword ? t('security.changing') : t('security.changePassword')}
           </button>
         </div>
       </form>
 
       <div className="card pad stack">
         <div>
-          <h2 className="h-section">Verificación en dos pasos</h2>
+          <h2 className="h-section">{t('security.mfaTitle')}</h2>
           <p className="hint" style={{ margin: 0 }}>
-            Protege tu cuenta con un código temporal de tu aplicación de autenticación. Es
-            obligatoria para acceder al panel de superadministración.
+            {t('security.mfaIntro')}
           </p>
         </div>
 
@@ -238,10 +236,10 @@ export default function SecuritySection({ account }: { account: Account }) {
         {mfa?.enabled ? (
           <form onSubmit={submitDisableMfa} className="stack">
             <p className="hint" style={{ margin: 0 }}>
-              Activada. Códigos de recuperación restantes: <b>{mfa.recoveryCodesRemaining}</b>.
+              {t('security.mfaEnabledPrefix')} <b>{mfa.recoveryCodesRemaining}</b>.
             </p>
             <label className="field-label" style={{ marginTop: 0 }}>
-              Contraseña actual
+              {t('security.currentPassword')}
               <input
                 className="field"
                 type="password"
@@ -252,7 +250,7 @@ export default function SecuritySection({ account }: { account: Account }) {
               />
             </label>
             <label className="field-label" style={{ marginTop: 0 }}>
-              Código de 6 dígitos
+              {t('security.code6')}
               <input
                 className="field"
                 inputMode="numeric"
@@ -268,22 +266,21 @@ export default function SecuritySection({ account }: { account: Account }) {
                 className="btn-outline"
                 disabled={mfaBusy || !disablePassword || disableCode.length < 6}
               >
-                {mfaBusy ? 'Desactivando…' : 'Desactivar verificación en dos pasos'}
+                {mfaBusy ? t('security.disabling') : t('security.disableMfa')}
               </button>
             </div>
           </form>
         ) : mfaSetup ? (
           <form onSubmit={confirmMfaSetup} className="stack">
             <p className="hint" style={{ margin: 0 }}>
-              Añade este secreto a tu aplicación de autenticación y confirma el código que
-              genere:
+              {t('security.mfaSetupIntro')}
             </p>
             <code style={{ wordBreak: 'break-all' }}>{mfaSetup.secret}</code>
             <p className="hint" style={{ margin: 0, wordBreak: 'break-all' }}>
               {mfaSetup.otpauthUrl}
             </p>
             <label className="field-label" style={{ marginTop: 0 }}>
-              Código de 6 dígitos
+              {t('security.code6')}
               <input
                 className="field"
                 inputMode="numeric"
@@ -295,21 +292,21 @@ export default function SecuritySection({ account }: { account: Account }) {
             </label>
             <div>
               <button type="submit" className="primary" disabled={mfaBusy || mfaCode.length < 6}>
-                {mfaBusy ? 'Activando…' : 'Activar verificación en dos pasos'}
+                {mfaBusy ? t('security.activating') : t('security.enableMfa')}
               </button>
             </div>
           </form>
         ) : (
           <div>
             <button type="button" className="primary" onClick={startMfaSetup} disabled={mfaBusy}>
-              {mfaBusy ? 'Generando…' : 'Activar verificación en dos pasos'}
+              {mfaBusy ? t('security.generating') : t('security.enableMfa')}
             </button>
           </div>
         )}
 
         {recoveryCodes ? (
           <div className="tip">
-            <b>Guarda estos códigos de recuperación.</b> No se volverán a mostrar:
+            <b>{t('security.recoveryTitle')}</b> {t('security.recoveryNote')}
             <ul style={{ margin: '8px 0 0', columns: 2 }}>
               {recoveryCodes.map((code) => (
                 <li key={code} style={{ fontFamily: 'monospace' }}>
@@ -323,16 +320,16 @@ export default function SecuritySection({ account }: { account: Account }) {
 
       <form onSubmit={submitEmail} className="card pad stack">
         <div>
-          <h2 className="h-section">Correo electrónico</h2>
+          <h2 className="h-section">{t('security.emailTitle')}</h2>
           <p className="hint" style={{ margin: 0 }}>
-            Ahora usas <strong>{account.email}</strong>
-            {account.isEmailVerified ? ' (verificado)' : ' (sin verificar)'}. Te enviaremos un enlace
-            al correo nuevo: el cambio no se aplica hasta que lo confirmes.
+            {t('security.emailNow')} <strong>{account.email}</strong>
+            {account.isEmailVerified ? t('security.emailVerified') : t('security.emailUnverified')}
+            {t('security.emailHint')}
           </p>
         </div>
 
         <label className="field-label" style={{ marginTop: 0 }}>
-          Correo nuevo
+          {t('security.newEmail')}
           <input
             className="field"
             type="email"
@@ -344,7 +341,7 @@ export default function SecuritySection({ account }: { account: Account }) {
         </label>
 
         <label className="field-label" style={{ marginTop: 0 }}>
-          Tu contraseña actual
+          {t('security.yourCurrentPassword')}
           <input
             className="field"
             type="password"
@@ -371,7 +368,7 @@ export default function SecuritySection({ account }: { account: Account }) {
             className="btn-outline"
             disabled={savingEmail || newEmail.length === 0 || emailPassword.length === 0}
           >
-            {savingEmail ? 'Enviando…' : 'Cambiar correo'}
+            {savingEmail ? t('security.sending') : t('security.changeEmail')}
           </button>
         </div>
       </form>

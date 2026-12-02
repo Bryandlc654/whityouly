@@ -10,33 +10,37 @@ import {
   type MyReportStatus,
 } from '@/lib/reports';
 import { SkeletonList } from '@/components/wy/PageSkeleton';
+import { useI18n } from '@/components/providers/I18nProvider';
+import { localeFor } from '@/lib/i18n/format';
 
 type Filter = MyReportStatus | 'ALL';
 
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: 'ALL', label: 'Todos' },
-  { id: 'PENDING', label: 'Pendientes' },
-  { id: 'IN_REVIEW', label: 'En revisión' },
-  { id: 'RESOLVED', label: 'Resueltos' },
-  { id: 'REJECTED', label: 'Sin medida' },
+const FILTERS: { id: Filter; labelKey: string }[] = [
+  { id: 'ALL', labelKey: 'myReports.filter.all' },
+  { id: 'PENDING', labelKey: 'myReports.filter.pending' },
+  { id: 'IN_REVIEW', labelKey: 'myReports.filter.inReview' },
+  { id: 'RESOLVED', labelKey: 'myReports.filter.resolved' },
+  { id: 'REJECTED', labelKey: 'myReports.filter.dismissed' },
 ];
 
-function formatDate(value: string | null): string {
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
+
+function formatDate(value: string | null, locale: string): string {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('es-ES', {
+  return new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
   }).format(date);
 }
 
-function statusLabel(status: MyReportStatus): string {
-  if (status === 'PENDING') return 'Pendiente';
-  if (status === 'IN_REVIEW') return 'En revisión';
-  if (status === 'RESOLVED') return 'Resuelto';
-  return 'Sin medida';
+function statusLabel(status: MyReportStatus, t: Translate): string {
+  if (status === 'PENDING') return t('myReports.status.pending');
+  if (status === 'IN_REVIEW') return t('myReports.status.inReview');
+  if (status === 'RESOLVED') return t('myReports.status.resolved');
+  return t('myReports.status.dismissed');
 }
 
 function statusClass(status: MyReportStatus): string {
@@ -45,25 +49,30 @@ function statusClass(status: MyReportStatus): string {
   return 'draft';
 }
 
-function typeLabel(type: string): string {
-  if (type === 'STORY') return 'Relato';
-  if (type === 'COMMENT') return 'Comentario';
-  if (type === 'CHARACTER') return 'Personaje';
-  if (type === 'USER') return 'Cuenta';
-  if (type === 'CREATION') return 'Creación';
-  return 'Contenido';
+function typeLabel(type: string, t: Translate): string {
+  if (type === 'STORY') return t('myReports.type.STORY');
+  if (type === 'COMMENT') return t('myReports.type.COMMENT');
+  if (type === 'CHARACTER') return t('myReports.type.CHARACTER');
+  if (type === 'USER') return t('myReports.type.USER');
+  if (type === 'CREATION') return t('myReports.type.CREATION');
+  return t('myReports.type.other');
 }
 
-function targetLabel(report: MyReport): string {
+function targetLabel(report: MyReport, t: Translate): string {
   if (report.target?.title) return report.target.title;
   if (report.target?.authorName) {
-    return `${typeLabel(report.reportedType)} de ${report.target.authorName}`;
+    return t('myReports.targetBy', {
+      type: typeLabel(report.reportedType, t),
+      author: report.target.authorName,
+    });
   }
-  return typeLabel(report.reportedType);
+  return typeLabel(report.reportedType, t);
 }
 
 export default function MyReportsPage() {
   const router = useRouter();
+  const { t, language } = useI18n();
+  const dateLocale = localeFor(language);
 
   const [filter, setFilter] = useState<Filter>('ALL');
   const [reports, setReports] = useState<MyReport[]>([]);
@@ -117,24 +126,24 @@ export default function MyReportsPage() {
       <section className="screen">
         <div className="screen-back">
           <button className="ghost" type="button" onClick={() => router.push('/ayuda')}>
-            ← Ayuda
+            {t('myReports.back')}
           </button>
           <div>
-            <h1>Estado de mis reportes</h1>
-            <p>Seguimiento de los reportes guardados en tu cuenta.</p>
+            <h1>{t('myReports.title')}</h1>
+            <p>{t('myReports.subtitle')}</p>
           </div>
         </div>
 
         {empty ? (
           <div className="empty-state">
-            <p>Aún no has enviado reportes.</p>
+            <p>{t('myReports.empty')}</p>
             <button className="secondary" type="button" onClick={() => router.push('/ayuda')}>
-              Ver ayuda
+              {t('myReports.emptyCta')}
             </button>
           </div>
         ) : (
           <>
-            <div className="filter-row" role="group" aria-label="Estado de mis reportes">
+            <div className="filter-row" role="group" aria-label={t('myReports.filterAria')}>
               {FILTERS.map((item) => (
                 <button
                   key={item.id}
@@ -143,7 +152,7 @@ export default function MyReportsPage() {
                   aria-pressed={filter === item.id}
                   onClick={() => setFilter(item.id)}
                 >
-                  {item.label}
+                  {t(item.labelKey)}
                 </button>
               ))}
             </div>
@@ -159,7 +168,7 @@ export default function MyReportsPage() {
                   style={{ marginLeft: 8 }}
                   onClick={() => void load(filter)}
                 >
-                  Reintentar
+                  {t('common.retry')}
                 </button>
               </div>
             ) : null}
@@ -170,28 +179,30 @@ export default function MyReportsPage() {
                   <div>
                     <div className="moderation-case-tags">
                       <span className={`status-pill ${statusClass(report.status)}`}>
-                        {statusLabel(report.status)}
+                        {statusLabel(report.status, t)}
                       </span>
-                      <span className="tag">{typeLabel(report.reportedType)}</span>
+                      <span className="tag">{typeLabel(report.reportedType, t)}</span>
                     </div>
-                    <h2>{targetLabel(report)}</h2>
+                    <h2>{targetLabel(report, t)}</h2>
                     <p className="hint">
                       {report.target?.authorName
-                        ? `Publicado por ${report.target.authorName} · `
+                        ? t('myReports.publishedBy', { author: report.target.authorName })
                         : ''}
-                      Enviado el {formatDate(report.createdAt)}
-                      {report.resolvedAt ? ` · Resuelto el ${formatDate(report.resolvedAt)}` : ''}
+                      {t('myReports.sentAt', { date: formatDate(report.createdAt, dateLocale) })}
+                      {report.resolvedAt
+                        ? t('myReports.resolvedAt', { date: formatDate(report.resolvedAt, dateLocale) })
+                        : ''}
                     </p>
                     <p className="moderation-reason">
-                      <b>Tu motivo:</b> {report.reason}
+                      <b>{t('myReports.reason')}</b> {report.reason}
                     </p>
                     {report.resolution ? (
                       <p className="moderation-context">{report.resolution}</p>
                     ) : (
                       <p className="moderation-context">
                         {report.status === 'IN_REVIEW'
-                          ? 'Moderación está revisando este reporte.'
-                          : 'El reporte está pendiente de revisión.'}
+                          ? t('myReports.inReviewCopy')
+                          : t('myReports.pendingCopy')}
                       </p>
                     )}
                   </div>
@@ -209,7 +220,7 @@ export default function MyReportsPage() {
                   void load(filter, nextCursor);
                 }}
               >
-                {loadingMore ? 'Cargando…' : 'Ver más reportes'}
+                {loadingMore ? t('common.loading') : t('myReports.loadMore')}
               </button>
             ) : null}
           </>

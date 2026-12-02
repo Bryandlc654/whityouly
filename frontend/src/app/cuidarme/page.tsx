@@ -24,9 +24,11 @@ import {
   type CareOutcome,
 } from '@/lib/careActivities';
 import PageSkeleton from '@/components/wy/PageSkeleton';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 type View = 'library' | 'calm' | 'thoughts' | 'small' | 'vent' | 'company' | 'distract';
 type BreathStage = 'intro' | 'running' | 'done';
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
 interface LatestMood {
   name: string;
@@ -64,154 +66,156 @@ interface SmallState {
 
 interface UnravelStep {
   key: keyof UnravelAnswers;
-  eyebrow: string;
-  title: string;
-  copy: string;
-  choices: { icon: IconName; label: string }[];
+  titleKey: string;
+  copyKey: string;
+  choices: { icon: IconName; value: string; labelKey: string }[];
 }
 
 const BREATH_PHASES = [
-  { key: 'inhale', label: 'Inhala suavemente', cue: 'Deja que el aire entre sin forzarlo', seconds: 4 },
-  { key: 'hold', label: 'Pausa cómoda', cue: 'No aprietes la garganta ni el pecho', seconds: 2 },
-  { key: 'exhale', label: 'Exhala lentamente', cue: 'Suelta el aire como si enfriaras una bebida', seconds: 6 },
+  { key: 'inhale', labelKey: 'care.breath.phase.inhale', cueKey: 'care.breath.phase.inhaleCue', seconds: 4 },
+  { key: 'hold', labelKey: 'care.breath.phase.hold', cueKey: 'care.breath.phase.holdCue', seconds: 2 },
+  { key: 'exhale', labelKey: 'care.breath.phase.exhale', cueKey: 'care.breath.phase.exhaleCue', seconds: 6 },
 ] as const;
 
 const UNRAVEL_STEPS: UnravelStep[] = [
   {
     key: 'origin',
-    eyebrow: 'PASO 1 DE 3',
-    title: '¿Dónde pudo comenzar?',
-    copy: 'No necesitas estar completamente seguro. “No lo tengo claro” también es una respuesta válida.',
+    titleKey: 'care.unravel.origin.title',
+    copyKey: 'care.unravel.origin.copy',
     choices: [
-      { icon: 'book', label: 'Trabajo o estudios' },
-      { icon: 'heart', label: 'Relaciones' },
-      { icon: 'users', label: 'Familia' },
-      { icon: 'pulse', label: 'Mi cuerpo o salud' },
-      { icon: 'sparkle', label: 'Algo que recordé' },
-      { icon: 'help', label: 'No lo tengo claro' },
+      { icon: 'book', value: 'Trabajo o estudios', labelKey: 'care.unravel.origin.work' },
+      { icon: 'heart', value: 'Relaciones', labelKey: 'care.unravel.origin.relationships' },
+      { icon: 'users', value: 'Familia', labelKey: 'care.unravel.origin.family' },
+      { icon: 'pulse', value: 'Mi cuerpo o salud', labelKey: 'care.unravel.origin.body' },
+      { icon: 'sparkle', value: 'Algo que recordé', labelKey: 'care.unravel.origin.memory' },
+      { icon: 'help', value: 'No lo tengo claro', labelKey: 'care.unravel.origin.unsure' },
     ],
   },
   {
     key: 'need',
-    eyebrow: 'PASO 2 DE 3',
-    title: '¿Qué necesitas ahora?',
-    copy: 'Elige lo que sería más amable y útil para ti en este momento.',
+    titleKey: 'care.unravel.need.title',
+    copyKey: 'care.unravel.need.copy',
     choices: [
-      { icon: 'users', label: 'Ser escuchado' },
-      { icon: 'sparkle', label: 'Calmar mi mente' },
-      { icon: 'book', label: 'Ordenar ideas' },
-      { icon: 'heart', label: 'Sentir compañía' },
-      { icon: 'pause', label: 'Descansar' },
-      { icon: 'check', label: 'Dar un paso pequeño' },
+      { icon: 'users', value: 'Ser escuchado', labelKey: 'care.unravel.need.heard' },
+      { icon: 'sparkle', value: 'Calmar mi mente', labelKey: 'care.unravel.need.calm' },
+      { icon: 'book', value: 'Ordenar ideas', labelKey: 'care.unravel.need.order' },
+      { icon: 'heart', value: 'Sentir compañía', labelKey: 'care.unravel.need.company' },
+      { icon: 'pause', value: 'Descansar', labelKey: 'care.unravel.need.rest' },
+      { icon: 'check', value: 'Dar un paso pequeño', labelKey: 'care.unravel.need.step' },
     ],
   },
   {
     key: 'action',
-    eyebrow: 'PASO 3 DE 3',
-    title: 'Elige un paso pequeño',
-    copy: 'No tienes que resolverlo todo hoy. Escoge una acción posible, incluso si prefieres pausar.',
+    titleKey: 'care.unravel.action.title',
+    copyKey: 'care.unravel.action.copy',
     choices: [
-      { icon: 'edit', label: 'Escribir dos líneas en privado' },
-      { icon: 'pulse', label: 'Tomar agua y respirar sin prisa' },
-      { icon: 'message', label: 'Hablar con alguien de confianza' },
-      { icon: 'pause', label: 'Alejarme cinco minutos' },
-      { icon: 'shield', label: 'No hacer nada por ahora' },
-      { icon: 'calendar', label: 'Elegirlo más tarde' },
+      { icon: 'edit', value: 'Escribir dos líneas en privado', labelKey: 'care.unravel.action.write' },
+      { icon: 'pulse', value: 'Tomar agua y respirar sin prisa', labelKey: 'care.unravel.action.water' },
+      { icon: 'message', value: 'Hablar con alguien de confianza', labelKey: 'care.unravel.action.talk' },
+      { icon: 'pause', value: 'Alejarme cinco minutos', labelKey: 'care.unravel.action.distance' },
+      { icon: 'shield', value: 'No hacer nada por ahora', labelKey: 'care.unravel.action.nothing' },
+      { icon: 'calendar', value: 'Elegirlo más tarde', labelKey: 'care.unravel.action.later' },
     ],
   },
 ];
 
-const SMALL_OPTIONS: { icon: IconName; label: string }[] = [
-  { icon: 'pulse', label: 'Beber un vaso de agua' },
-  { icon: 'globe', label: 'Abrir una ventana y respirar' },
-  { icon: 'trend', label: 'Caminar durante dos minutos' },
-  { icon: 'heart', label: 'Estirar hombros y cuello' },
-  { icon: 'message', label: 'Escribir a alguien de confianza' },
-  { icon: 'pause', label: 'Descansar sin sentir culpa' },
+const SMALL_OPTIONS: { icon: IconName; value: string; labelKey: string }[] = [
+  { icon: 'pulse', value: 'Beber un vaso de agua', labelKey: 'care.small.option.water' },
+  { icon: 'globe', value: 'Abrir una ventana y respirar', labelKey: 'care.small.option.window' },
+  { icon: 'trend', value: 'Caminar durante dos minutos', labelKey: 'care.small.option.walk' },
+  { icon: 'heart', value: 'Estirar hombros y cuello', labelKey: 'care.small.option.stretch' },
+  { icon: 'message', value: 'Escribir a alguien de confianza', labelKey: 'care.small.option.message' },
+  { icon: 'pause', value: 'Descansar sin sentir culpa', labelKey: 'care.small.option.rest' },
 ];
 
-const COMPANY_OPTIONS: { key: string; icon: IconName; title: string; copy: string; action: string }[] = [
+const COMPANY_OPTIONS: {
+  key: string;
+  icon: IconName;
+  titleKey: string;
+  copyKey: string;
+  actionKey: string;
+}[] = [
   {
     key: 'read',
     icon: 'book',
-    title: 'Leer un relato que acompañe',
-    copy: 'Historias de otras personas que también han necesitado una pausa.',
-    action: 'Abrir Explorar',
+    titleKey: 'care.company.option.read.title',
+    copyKey: 'care.company.option.read.copy',
+    actionKey: 'care.company.option.read.action',
   },
   {
     key: 'message',
     icon: 'message',
-    title: 'Escribir a alguien de confianza',
-    copy: 'Puedes usar una frase sencilla. No tienes que explicarlo todo.',
-    action: 'Copiar mensaje',
+    titleKey: 'care.company.option.message.title',
+    copyKey: 'care.company.option.message.copy',
+    actionKey: 'care.company.option.message.action',
   },
   {
     key: 'resources',
     icon: 'shield',
-    title: 'Ver recursos de apoyo',
-    copy: 'Guías, ayuda y canales para cuando necesitas algo más.',
-    action: 'Abrir ayuda',
+    titleKey: 'care.company.option.resources.title',
+    copyKey: 'care.company.option.resources.copy',
+    actionKey: 'care.company.option.resources.action',
   },
 ];
 
-const DISTRACT_OPTIONS: { key: string; icon: IconName; title: string; copy: string }[] = [
+const DISTRACT_OPTIONS: { key: string; icon: IconName; titleKey: string; copyKey: string }[] = [
   {
     key: 'walk',
     icon: 'trend',
-    title: 'Caminar dos minutos',
-    copy: 'Muévete sin prisa, aunque sea por tu casa.',
+    titleKey: 'care.distract.option.walk.title',
+    copyKey: 'care.distract.option.walk.copy',
   },
   {
     key: 'music',
     icon: 'music',
-    title: 'Escuchar una canción',
-    copy: 'Elige algo que no te haga daño y te permita tomar distancia.',
+    titleKey: 'care.distract.option.music.title',
+    copyKey: 'care.distract.option.music.copy',
   },
   {
     key: 'tidy',
     icon: 'sparkle',
-    title: 'Ordenar un espacio pequeño',
-    copy: 'Una mesa, una esquina, una sola cosa.',
+    titleKey: 'care.distract.option.tidy.title',
+    copyKey: 'care.distract.option.tidy.copy',
   },
   {
     key: 'window',
     icon: 'globe',
-    title: 'Mirar por la ventana',
-    copy: 'Nombra cinco cosas que ves y respira sin prisa.',
+    titleKey: 'care.distract.option.window.title',
+    copyKey: 'care.distract.option.window.copy',
   },
 ];
 
-const EFFECTS: { value: CareOutcome; label: string }[] = [
-  { value: 'better', label: 'Un poco mejor' },
-  { value: 'same', label: 'Igual' },
-  { value: 'worse', label: 'Un poco peor' },
-  { value: 'unsure', label: 'No estoy seguro' },
+const EFFECTS: { value: CareOutcome; labelKey: string }[] = [
+  { value: 'better', labelKey: 'care.effect.better' },
+  { value: 'same', labelKey: 'care.effect.same' },
+  { value: 'worse', labelKey: 'care.effect.worse' },
+  { value: 'unsure', labelKey: 'care.effect.unsure' },
 ];
 
-const RECOGNITION: Record<CareActivityType, { title: string; copy: string }> = {
+const RECOGNITION: Record<CareActivityType, { titleKey: string; copyKey: string }> = {
   BREATHING: {
-    title: 'Te diste una pausa',
-    copy: 'Un minuto de respiración sin exigirte cambiar lo que sientes.',
+    titleKey: 'care.recognition.breathing.title',
+    copyKey: 'care.recognition.breathing.copy',
   },
   UNRAVEL: {
-    title: 'Separaste las piezas',
-    copy: 'Poner nombre a lo que necesitas ya es una forma de cuidado.',
+    titleKey: 'care.recognition.unravel.title',
+    copyKey: 'care.recognition.unravel.copy',
   },
   SMALL_STEP: {
-    title: 'Elegiste un paso posible',
-    copy: 'No tiene que cambiar todo el día. Lo pequeño también cuenta.',
+    titleKey: 'care.recognition.small.title',
+    copyKey: 'care.recognition.small.copy',
   },
   VENT: {
-    title: 'Te escuchaste sin publicar',
-    copy: 'Escribir en privado puede ayudar a ordenar lo que sientes.',
+    titleKey: 'care.recognition.vent.title',
+    copyKey: 'care.recognition.vent.copy',
   },
   COMPANY: {
-    title: 'Buscaste compañía',
-    copy: 'No tienes que sostenerlo todo en soledad.',
+    titleKey: 'care.recognition.company.title',
+    copyKey: 'care.recognition.company.copy',
   },
   DISTRACT: {
-    title: 'Te diste distancia',
-    copy: 'Unos minutos de pausa también son una forma de cuidarte.',
+    titleKey: 'care.recognition.distract.title',
+    copyKey: 'care.recognition.distract.copy',
   },
 };
 
@@ -232,20 +236,31 @@ function formatClock(seconds: number) {
   return `${minutes}:${String(rest).padStart(2, '0')}`;
 }
 
-function unravelReflection(feeling: string, answers: UnravelAnswers) {
+function unravelReflection(feeling: string, answers: UnravelAnswers, t: Translate) {
   return [
-    `Cómo me sentía: ${feeling}`,
-    `Puede venir de: ${answers.origin}`,
-    `Lo que necesito: ${answers.need}`,
-    `Mi próximo paso: ${answers.action}`,
+    t('care.summary.feeling', { value: feeling }),
+    t('care.summary.origin', { value: choiceLabel(answers.origin, t) }),
+    t('care.summary.need', { value: choiceLabel(answers.need, t) }),
+    t('care.summary.action', { value: choiceLabel(answers.action, t) }),
   ].join('\n');
 }
 
-function pendingAction(activity: CareActivity): string {
+/** Traduce etiquetas guardadas como valor estable en español. */
+function choiceLabel(value: string, t: Translate): string {
+  for (const step of UNRAVEL_STEPS) {
+    const choice = step.choices.find((item) => item.value === value);
+    if (choice) return t(choice.labelKey);
+  }
+  const option = SMALL_OPTIONS.find((item) => item.value === value);
+  return option ? t(option.labelKey) : value;
+}
+
+function pendingAction(activity: CareActivity, t: Translate): string {
   const value = activity.metadata?.action;
-  return typeof value === 'string' && value.trim() ? value : 'Tu paso pendiente';
+  return typeof value === 'string' && value.trim() ? value : t('care.pending.fallback');
 }
 function Recognition({ activity, completion }: { activity: CareActivityType; completion: Completion | null }) {
+  const { t } = useI18n();
   if (!completion) return null;
   const copy = RECOGNITION[activity];
 
@@ -255,13 +270,13 @@ function Recognition({ activity, completion }: { activity: CareActivityType; com
         <Icon name="sparkle" />
       </div>
       <div>
-        <span className="micro-label">RECONOCIMIENTO</span>
-        <h3>{copy.title}</h3>
-        <p>{copy.copy}</p>
+        <span className="micro-label">{t('care.recognition.badge')}</span>
+        <h3>{t(copy.titleKey)}</h3>
+        <p>{t(copy.copyKey)}</p>
         <small>
           {completion.awarded
-            ? 'Tu árbol recibió una gota de cuidado.'
-            : 'Ya registraste una gota de cuidado hoy; este momento también cuenta.'}
+            ? t('care.recognition.awarded')
+            : t('care.recognition.already')}
         </small>
       </div>
     </section>
@@ -285,10 +300,11 @@ function ReflectionEditor({
   disabled: boolean;
   placeholder: string;
 }) {
+  const { t } = useI18n();
   return (
     <div className="care-reflection">
       <label className="field-label" htmlFor="careReflection">
-        Reflexión privada opcional
+        {t('care.reflection.label')}
       </label>
       <textarea
         id="careReflection"
@@ -305,9 +321,13 @@ function ReflectionEditor({
           onClick={onSave}
           disabled={disabled || saving || saved || !value.trim()}
         >
-          {saving ? 'Guardando…' : saved ? 'Reflexión guardada' : 'Guardar reflexión'}
+          {saving
+            ? t('care.saving')
+            : saved
+              ? t('care.reflection.saved')
+              : t('care.reflection.save')}
         </button>
-        <small>Solo tú puedes verla.</small>
+        <small>{t('care.reflection.onlyYou')}</small>
       </div>
     </div>
   );
@@ -315,6 +335,7 @@ function ReflectionEditor({
 
 export default function CarePage() {
   const router = useRouter();
+  const { t } = useI18n();
 
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
   const [latestMood, setLatestMood] = useState<LatestMood | null>(null);
@@ -550,19 +571,19 @@ export default function CarePage() {
 
   const openAccount = () => {
     setSheet({
-      title: 'Tu cuenta',
+      title: t('nav.account'),
       rows: [
-        { label: 'Ir al Feed', icon: 'home', onClick: () => router.push('/feed') },
-        { label: 'Mis relatos', icon: 'book', onClick: () => router.push('/mis-relatos') },
-        { label: 'Mi perfil', icon: 'user', onClick: () => router.push('/cuenta') },
-        { label: 'Mis reportes', icon: 'flag', onClick: () => router.push('/mis-reportes') },
-        { label: 'Ayuda y soporte', icon: 'mail', onClick: () => router.push('/soporte') },
+        { label: t('accountMenu.goToFeed'), icon: 'home', onClick: () => router.push('/feed') },
+        { label: t('nav.myStories'), icon: 'book', onClick: () => router.push('/mis-relatos') },
+        { label: t('nav.myProfile'), icon: 'user', onClick: () => router.push('/cuenta') },
+        { label: t('accountMenu.myReports'), icon: 'flag', onClick: () => router.push('/mis-reportes') },
+        { label: t('accountMenu.helpSupport'), icon: 'mail', onClick: () => router.push('/soporte') },
         {
-          label: 'Privacidad y configuración',
+          label: t('settings.title'),
           icon: 'settings',
           onClick: () => router.push('/cuenta/configuracion'),
         },
-        { label: 'Cerrar sesión', icon: 'user', danger: true, onClick: () => void logout() },
+        { label: t('nav.logout'), icon: 'user', danger: true, onClick: () => void logout() },
       ],
     });
   };
@@ -600,7 +621,7 @@ export default function CarePage() {
         router.push('/ayuda');
         break;
       default:
-        notify('Esta sección llega con los próximos módulos.');
+        notify(t('common.comingSoon'));
     }
   };
 
@@ -641,14 +662,14 @@ export default function CarePage() {
       ...completion,
       awarded: completion.awarded || result.data.treeDropAwarded === true,
     });
-    notify('Respuesta guardada solo para ti.');
+    notify(t('care.toast.effectSaved'));
   };
 
   const saveReflection = async () => {
     if (!completion) return;
     const text = reflection.trim();
     if (!text) {
-      setActivityError('Escribe una reflexión o elige “Ahora no”.');
+      setActivityError(t('care.reflection.empty'));
       return;
     }
 
@@ -667,7 +688,7 @@ export default function CarePage() {
       awarded: completion.awarded || result.data.treeDropAwarded === true,
       reflectionSaved: true,
     });
-    notify('Reflexión guardada solo para ti.');
+    notify(t('care.toast.reflectionSaved'));
   };
 
   const chooseUnravel = (key: keyof UnravelAnswers, value: string) => {
@@ -713,7 +734,7 @@ export default function CarePage() {
 
     setSmall({ ...small, plannedId: result.data.id });
     void loadPendingSteps();
-    notify('Paso guardado para ahora.');
+    notify(t('care.toast.stepPlanned'));
   };
 
   const completePlannedSmall = async () => {
@@ -736,7 +757,7 @@ export default function CarePage() {
     setCompletion(nextCompletion);
     setSmall({ ...small, completed: true, awarded: nextCompletion.awarded });
     void loadPendingSteps();
-    notify('Paso completado. Tu árbol recibió una gota de cuidado.');
+    notify(t('care.toast.stepCompleted'));
   };
 
   const completePendingStep = async (activity: CareActivity) => {
@@ -759,14 +780,14 @@ export default function CarePage() {
     setCompletion(nextCompletion);
     setReflection('');
     setSmall({
-      action: pendingAction(activity),
+      action: pendingAction(activity, t),
       plannedId: activity.id,
       completed: true,
       awarded: nextCompletion.awarded,
     });
     setView('small');
     void loadPendingSteps();
-    notify('Paso completado. Tu árbol recibió una gota de cuidado.');
+    notify(t('care.toast.stepCompleted'));
   };
 
   const completeSmallNow = async () => {
@@ -780,7 +801,7 @@ export default function CarePage() {
   const saveVent = async () => {
     const text = ventText.trim();
     if (!text) {
-      setActivityError('Escribe aunque sea una línea. No tiene que estar ordenado.');
+      setActivityError(t('care.vent.empty'));
       return;
     }
 
@@ -806,7 +827,7 @@ export default function CarePage() {
     setCompletion(nextCompletion);
     setVentSaved(true);
     setVentText('');
-    notify('Guardado solo para ti.');
+    notify(t('care.toast.ventSaved'));
   };
 
   const completeCompany = async () => {
@@ -824,12 +845,12 @@ export default function CarePage() {
   };
 
   const copyCompanionMessage = async () => {
-    const message = 'Estoy teniendo un momento difícil. ¿Puedes acompañarme un rato?';
+    const message = t('care.companion.message');
     try {
       await navigator.clipboard.writeText(message);
-      notify('Mensaje copiado. Puedes pegarlo donde quieras.');
+      notify(t('care.toast.messageCopied'));
     } catch {
-      notify('No se pudo copiar. Puedes escribir el mensaje tú.');
+      notify(t('care.toast.copyFailed'));
     }
   };
 
@@ -847,16 +868,13 @@ export default function CarePage() {
     <>
       <section className="support-hero card space-description">
         <div>
-          <span className="micro-label">SOLO PARA TI · OPCIONAL</span>
-          <h1>Cuidarme</h1>
-          <p>
-            Respira, ordena tus ideas o elige un pequeño paso. Puedes usar estas actividades sin registrar una
-            emoción.
-          </p>
+          <span className="micro-label">{t('care.badge')}</span>
+          <h1>{t('spaceNav.care')}</h1>
+          <p>{t('care.subtitle')}</p>
         </div>
-        <button className="guide-btn" type="button" onClick={() => setGuideOpen(true)} aria-label="Cómo usar Cuidarme">
+        <button className="guide-btn" type="button" onClick={() => setGuideOpen(true)} aria-label={t('care.guideAria')}>
           <Icon name="help" />
-          <span>Cómo usarlo</span>
+          <span>{t('diary.guide')}</span>
         </button>
       </section>
 
@@ -864,17 +882,17 @@ export default function CarePage() {
         <section className="care-pending card">
           <div className="care-section-heading">
             <div>
-              <span className="micro-label">TUS PASOS PENDIENTES</span>
-              <h2>Lo que elegiste para después</h2>
-              <p>Puedes retomarlo cuando quieras. No hay prisa.</p>
+              <span className="micro-label">{t('care.pending.badge')}</span>
+              <h2>{t('care.pending.title')}</h2>
+              <p>{t('care.pending.copy')}</p>
             </div>
           </div>
           <div className="care-pending-list">
             {pendingSteps.map((step) => (
               <div className="care-pending-row" key={step.id}>
                 <div>
-                  <b>{pendingAction(step)}</b>
-                  <small>Guardado para cuando puedas.</small>
+                  <b>{pendingAction(step, t)}</b>
+                  <small>{t('care.pending.saved')}</small>
                 </div>
                 <button
                   className="secondary"
@@ -882,7 +900,7 @@ export default function CarePage() {
                   onClick={() => void completePendingStep(step)}
                   disabled={savingActivity}
                 >
-                  Ya lo hice
+                  {t('care.done')}
                 </button>
               </div>
             ))}
@@ -892,9 +910,9 @@ export default function CarePage() {
 
       <div className="section-heading">
         <div>
-          <span className="micro-label">EXPERIENCIAS INTERACTIVAS</span>
-          <h2>Elige una actividad breve</h2>
-          <p>Elige lo que te venga bien en este momento.</p>
+          <span className="micro-label">{t('care.experiences.badge')}</span>
+          <h2>{t('care.experiences.title')}</h2>
+          <p>{t('care.experiences.copy')}</p>
         </div>
       </div>
 
@@ -902,60 +920,60 @@ export default function CarePage() {
         <button type="button" onClick={() => openActivity('calm')}>
           <span>🌬️</span>
           <div>
-            <small>1 MINUTO</small>
-            <b>Calma tu mente</b>
-            <p>Una pausa visual para bajar el ritmo.</p>
+            <small>{t('care.duration.oneMinute')}</small>
+            <b>{t('care.activity.calm.title')}</b>
+            <p>{t('care.activity.calm.copy')}</p>
           </div>
-          <em>Comenzar</em>
+          <em>{t('care.start')}</em>
         </button>
         <button type="button" onClick={() => openActivity('thoughts')}>
           <span>🧩</span>
           <div>
-            <small>2 MINUTOS</small>
-            <b>Desenreda lo que sientes</b>
-            <p>Ordena origen, necesidad y próximo paso.</p>
+            <small>{t('care.duration.twoMinutes')}</small>
+            <b>{t('care.activity.thoughts.title')}</b>
+            <p>{t('care.activity.thoughts.copy')}</p>
           </div>
-          <em>Comenzar</em>
+          <em>{t('care.start')}</em>
         </button>
         <button type="button" onClick={() => openActivity('small')}>
           <span>👣</span>
           <div>
-            <small>1 MINUTO</small>
-            <b>Un paso posible</b>
-            <p>Elige una acción pequeña para este momento.</p>
+            <small>{t('care.duration.oneMinute')}</small>
+            <b>{t('care.activity.small.title')}</b>
+            <p>{t('care.activity.small.copy')}</p>
           </div>
-          <em>Comenzar</em>
+          <em>{t('care.start')}</em>
         </button>
       </div>
 
       <section className="other-support card">
         <div className="section-heading">
           <div>
-            <h2>Otras formas de cuidarte</h2>
+            <h2>{t('care.other.title')}</h2>
           </div>
         </div>
         <div className="support-rows">
           <button type="button" onClick={() => openActivity('vent')}>
             <span>✍️</span>
             <div>
-              <b>Desahogarme en privado</b>
-              <small>Escribe sin publicar nada.</small>
+              <b>{t('care.activity.vent.title')}</b>
+              <small>{t('care.activity.vent.copy')}</small>
             </div>
             <Icon name="chevron" />
           </button>
           <button type="button" onClick={() => openActivity('company')}>
             <span>🫶</span>
             <div>
-              <b>Sentirme acompañado</b>
-              <small>Encuentra opciones de apoyo seguro.</small>
+              <b>{t('care.activity.company.title')}</b>
+              <small>{t('care.activity.company.copy')}</small>
             </div>
             <Icon name="chevron" />
           </button>
           <button type="button" onClick={() => openActivity('distract')}>
             <span>🎧</span>
             <div>
-              <b>Cambiar de foco</b>
-              <small>Toma distancia durante unos minutos.</small>
+              <b>{t('care.activity.distract.title')}</b>
+              <small>{t('care.activity.distract.copy')}</small>
             </div>
             <Icon name="chevron" />
           </button>
@@ -967,11 +985,11 @@ export default function CarePage() {
           <Icon name="shield" />
         </div>
         <div>
-          <b>¿Necesitas ayuda inmediata o no te sientes a salvo?</b>
-          <p>Withyouly acompaña, pero no reemplaza atención profesional o servicios de emergencia.</p>
+          <b>{t('care.safety.title')}</b>
+          <p>{t('care.safety.copy')}</p>
         </div>
         <button className="secondary" type="button" onClick={() => router.push('/ayuda')}>
-          Ver ayuda y seguridad
+          {t('care.safety.cta')}
         </button>
       </section>
     </>
@@ -980,22 +998,22 @@ export default function CarePage() {
   const renderBreathCompletion = () => (
     <section className="care-panel card care-completion">
       <button className="ghost care-back" type="button" onClick={resetToLibrary}>
-        <Icon name="chevron" /> Volver a actividades
+        <Icon name="chevron" /> {t('care.back')}
       </button>
       <div className="care-check">
         <Icon name="check" />
       </div>
-      <span className="micro-label">PAUSA COMPLETADA</span>
-      <h2>Te acompañaste durante un minuto</h2>
-      <p>No necesitas sentirte perfectamente bien. Observa solamente si algo cambió, aunque sea un poco.</p>
+      <span className="micro-label">{t('care.breath.doneBadge')}</span>
+      <h2>{t('care.breath.doneTitle')}</h2>
+      <p>{t('care.breath.doneCopy')}</p>
 
       <div className="care-before-after">
         <span>
-          Antes <b>{breath.calmBefore}/10</b>
+          {t('care.beforeWord')} <b>{breath.calmBefore}/10</b>
         </span>
         <i />
         <span>
-          Ahora <b>¿cómo estás?</b>
+          {t('care.nowWord')} <b>{t('care.nowQuestion')}</b>
         </span>
       </div>
 
@@ -1008,12 +1026,12 @@ export default function CarePage() {
             onClick={() => void chooseBreathEffect(effect.value)}
             disabled={savingActivity || !completion}
           >
-            {effect.label}
+            {t(effect.labelKey)}
           </button>
         ))}
       </div>
 
-      {!completion && savingActivity ? <p className="care-note">Guardando tu reconocimiento…</p> : null}
+      {!completion && savingActivity ? <p className="care-note">{t('care.breath.saving')}</p> : null}
 
       <Recognition activity="BREATHING" completion={completion} />
 
@@ -1024,7 +1042,7 @@ export default function CarePage() {
         saving={savingReflection}
         saved={completion?.reflectionSaved === true}
         disabled={!completion}
-        placeholder="¿Qué quieres recordar de esta pausa?"
+        placeholder={t('care.reflection.breath')}
       />
 
       {activityError ? (
@@ -1035,10 +1053,10 @@ export default function CarePage() {
 
       <div className="care-actions">
         <button className="secondary" type="button" onClick={() => openActivity('calm')}>
-          Repetir la actividad
+          {t('care.repeat')}
         </button>
         <button className="ghost" type="button" onClick={resetToLibrary}>
-          Volver a actividades
+          {t('care.back')}
         </button>
       </div>
     </section>
@@ -1052,10 +1070,10 @@ export default function CarePage() {
         <section className="care-panel card">
           <div className="breath-top">
             <button className="ghost" type="button" onClick={resetToLibrary}>
-              Salir
+              {t('care.exit')}
             </button>
             <div>
-              <span className="micro-label">CALMA TU MENTE · 1 MINUTO</span>
+              <span className="micro-label">{t('care.breath.runningBadge')}</span>
               <b>{formatClock(breath.remaining)}</b>
             </div>
           </div>
@@ -1066,33 +1084,33 @@ export default function CarePage() {
               <i />
               <i />
               <div className="breath-core">
-                <strong>{phase.label}</strong>
+                <strong>{t(phase.labelKey)}</strong>
                 <span>{breath.phaseRemaining}</span>
               </div>
             </div>
           </div>
 
-          <p className="breath-cue">{phase.cue}</p>
+          <p className="breath-cue">{t(phase.cueKey)}</p>
           <div className="breath-progress">
             <i style={{ width: `${Math.min(100, (elapsed / 60) * 100)}%` }} />
           </div>
 
           <div className="breath-controls">
             <button className="secondary" type="button" onClick={() => setBreath((prev) => ({ ...prev, paused: !prev.paused }))}>
-              {breath.paused ? 'Continuar' : 'Pausar'}
+              {breath.paused ? t('care.resume') : t('care.pause')}
             </button>
             <button className="ghost" type="button" onClick={finishBreathing}>
-              Terminar por ahora
+              {t('care.finish')}
             </button>
           </div>
 
           <div className="body-reminders">
-            <span>Afloja la mandíbula</span>
-            <span>Baja los hombros</span>
-            <span>Respira sin forzar</span>
+            <span>{t('care.breath.reminder1')}</span>
+            <span>{t('care.breath.reminder2')}</span>
+            <span>{t('care.breath.reminder3')}</span>
           </div>
           <div className="comfort-note">
-            <Icon name="heart" /> Si te mareas o te incomoda, vuelve a tu respiración natural y detén la actividad.
+            <Icon name="heart" /> {t('care.breath.comfort')}
           </div>
         </section>
       );
@@ -1101,15 +1119,15 @@ export default function CarePage() {
     return (
       <section className="care-panel card">
         <button className="ghost care-back" type="button" onClick={resetToLibrary}>
-          <Icon name="chevron" /> Volver a actividades
+          <Icon name="chevron" /> {t('care.back')}
         </button>
         <div className="care-context-line">
           {latestMood ? (
             <>
-              {moodEmoji(latestMood.name)} Recomendación relacionada con tu registro de <b>{latestMood.name}</b>
+              {moodEmoji(latestMood.name)} {t('care.context.mood')} <b>{latestMood.name}</b>
             </>
           ) : (
-            'Una recomendación para este momento.'
+            t('care.context.generic')
           )}
         </div>
         <div className="breath-title">
@@ -1117,17 +1135,17 @@ export default function CarePage() {
             <Icon name="pulse" />
           </div>
           <div>
-            <span className="micro-label">1 MINUTO · PRIVADO</span>
-            <h2>Calma tu mente</h2>
-            <p>Una pausa breve y visual para reducir el ritmo antes de continuar. Puedes detenerla en cualquier momento.</p>
+            <span className="micro-label">{t('care.breath.introBadge')}</span>
+            <h2>{t('care.activity.calm.title')}</h2>
+            <p>{t('care.breath.introCopy')}</p>
           </div>
         </div>
 
         <div className="calm-check">
           <label htmlFor="calmBefore">
-            <span>Antes de comenzar</span>
+            <span>{t('care.breath.beforeLabel')}</span>
             <b>
-              ¿Qué tan intensa se siente la emoción? <em>{breath.calmBefore}/10</em>
+              {t('care.breath.intensity')} <em>{breath.calmBefore}/10</em>
             </b>
           </label>
           <input
@@ -1143,26 +1161,26 @@ export default function CarePage() {
         <div className="breath-sequence">
           <div>
             <span>1</span>
-            <b>Inhala</b>
-            <small>4 segundos</small>
+            <b>{t('care.breath.inhale')}</b>
+            <small>{t('care.seconds', { count: 4 })}</small>
           </div>
           <div>
             <span>2</span>
-            <b>Pausa</b>
-            <small>2 segundos</small>
+            <b>{t('care.breath.hold')}</b>
+            <small>{t('care.seconds', { count: 2 })}</small>
           </div>
           <div>
             <span>3</span>
-            <b>Exhala</b>
-            <small>6 segundos</small>
+            <b>{t('care.breath.exhale')}</b>
+            <small>{t('care.seconds', { count: 6 })}</small>
           </div>
         </div>
 
         <button className="primary breath-start" type="button" onClick={startBreathing}>
-          Comenzar 1 minuto
+          {t('care.breath.start')}
         </button>
         <button className="text-link alternative-calm" type="button" onClick={() => openActivity('thoughts')}>
-          Prefiero ordenar mis ideas
+          {t('care.breath.alternative')}
         </button>
       </section>
     );
@@ -1173,31 +1191,31 @@ export default function CarePage() {
       return (
         <section className="care-panel card care-completion">
           <button className="ghost care-back" type="button" onClick={resetToLibrary}>
-            <Icon name="chevron" /> Volver a las ayudas
+            <Icon name="chevron" /> {t('care.backToHelp')}
           </button>
           <div className="care-check">
             <Icon name="sparkle" />
           </div>
-          <span className="micro-label">RECORRIDO COMPLETADO · SOLO PARA TI</span>
-          <h2>Desenredaste lo que estabas sintiendo</h2>
-          <p>No solucionaste todo: separaste las piezas para que resulte más fácil decidir qué necesitas.</p>
+          <span className="micro-label">{t('care.thoughts.doneBadge')}</span>
+          <h2>{t('care.thoughts.doneTitle')}</h2>
+          <p>{t('care.thoughts.doneCopy')}</p>
 
           <div className="care-summary">
             <div>
-              <small>Siento</small>
+              <small>{t('care.thoughts.feeling')}</small>
               <b>{unravelFeeling}</b>
             </div>
             <div>
-              <small>Puede venir de</small>
-              <b>{unravel.answers.origin}</b>
+              <small>{t('care.thoughts.origin')}</small>
+              <b>{choiceLabel(unravel.answers.origin, t)}</b>
             </div>
             <div>
-              <small>Necesito</small>
-              <b>{unravel.answers.need}</b>
+              <small>{t('care.thoughts.need')}</small>
+              <b>{choiceLabel(unravel.answers.need, t)}</b>
             </div>
             <div>
-              <small>Mi paso pequeño</small>
-              <b>{unravel.answers.action}</b>
+              <small>{t('care.thoughts.action')}</small>
+              <b>{choiceLabel(unravel.answers.action, t)}</b>
             </div>
           </div>
 
@@ -1206,9 +1224,9 @@ export default function CarePage() {
           <button
             className="text-link care-use-summary"
             type="button"
-            onClick={() => setReflection(unravelReflection(unravelFeeling, unravel.answers))}
+            onClick={() => setReflection(unravelReflection(unravelFeeling, unravel.answers, t))}
           >
-            Usar este resumen como reflexión
+            {t('care.thoughts.useSummary')}
           </button>
 
           <ReflectionEditor
@@ -1218,7 +1236,7 @@ export default function CarePage() {
             saving={savingReflection}
             saved={completion?.reflectionSaved === true}
             disabled={!completion}
-            placeholder="¿Qué quieres recordar de este recorrido?"
+            placeholder={t('care.reflection.thoughts')}
           />
 
           {activityError ? (
@@ -1229,14 +1247,14 @@ export default function CarePage() {
 
           <div className="care-actions">
             <button className="secondary" type="button" onClick={() => openActivity('thoughts')}>
-              Volver a empezar
+              {t('care.restart')}
             </button>
             <button className="ghost" type="button" onClick={resetToLibrary}>
-              Volver a actividades
+              {t('care.back')}
             </button>
           </div>
           <div className="care-note">
-            <Icon name="lock" /> Tus respuestas son privadas. Esta actividad orienta una pausa de reflexión; no diagnostica ni reemplaza apoyo profesional.
+            <Icon name="lock" /> {t('care.thoughts.note')}
           </div>
         </section>
       );
@@ -1256,20 +1274,21 @@ export default function CarePage() {
               else setUnravel((prev) => ({ ...prev, step: prev.step - 1 }));
             }}
           >
-            <Icon name="chevron" /> {unravel.step === 0 ? 'Volver a actividades' : 'Anterior'}
+            <Icon name="chevron" /> {unravel.step === 0 ? t('care.back') : t('common.previous')}
           </button>
           <span className="privacy-badge">
-            <Icon name="lock" /> Privado
+            <Icon name="lock" /> {t('common.private')}
           </span>
         </div>
 
         <div className="care-context-line">
           {latestMood ? (
             <>
-              {moodEmoji(latestMood.name)} Partimos de tu registro: <b>{latestMood.name} · {latestMood.intensity}/10</b>
+              {moodEmoji(latestMood.name)} {t('care.context.moodRecord')}{' '}
+              <b>{latestMood.name} · {latestMood.intensity}/10</b>
             </>
           ) : (
-            'Partimos de este momento, sin necesidad de un registro previo.'
+            t('care.context.noRecord')
           )}
         </div>
 
@@ -1278,41 +1297,46 @@ export default function CarePage() {
             <Icon name="book" />
           </div>
           <div>
-            <span className="micro-label">EXPERIENCIA INTERACTIVA · 2 MINUTOS</span>
-            <h2>Desenreda lo que sientes</h2>
-            <p>Ya sabemos cómo te sientes. Ahora separaremos el posible origen, lo que necesitas y un paso pequeño.</p>
+            <span className="micro-label">{t('care.thoughts.badge')}</span>
+            <h2>{t('care.activity.thoughts.title')}</h2>
+            <p>{t('care.thoughts.intro')}</p>
           </div>
         </div>
 
-        <div className="unravel-progress" aria-label={`Paso ${unravel.step + 1} de 3`}>
+        <div
+          className="unravel-progress"
+          aria-label={t('care.step.aria', { current: unravel.step + 1, total: UNRAVEL_STEPS.length })}
+        >
           {UNRAVEL_STEPS.map((item, index) => (
             <i key={item.key} className={index <= unravel.step ? 'active' : undefined} />
           ))}
         </div>
 
         <div className="unravel-question">
-          <span className="micro-label">{step.eyebrow}</span>
-          <h3>{step.title}</h3>
-          <p>{step.copy}</p>
+          <span className="micro-label">
+            {t('care.step.kicker', { current: unravel.step + 1, total: UNRAVEL_STEPS.length })}
+          </span>
+          <h3>{t(step.titleKey)}</h3>
+          <p>{t(step.copyKey)}</p>
         </div>
 
         <div className="care-choice-grid">
           {step.choices.map((choice) => (
             <button
-              key={choice.label}
-              className={selected === choice.label ? 'selected' : undefined}
+              key={choice.value}
+              className={selected === choice.value ? 'selected' : undefined}
               type="button"
-              onClick={() => chooseUnravel(step.key, choice.label)}
+              onClick={() => chooseUnravel(step.key, choice.value)}
             >
               <span>
                 <Icon name={choice.icon} />
               </span>
-              <b>{choice.label}</b>
+              <b>{t(choice.labelKey)}</b>
             </button>
           ))}
         </div>
 
-        <div className="care-note">Puedes salir cuando quieras. No hay respuestas correctas ni puntos por sentirte de una manera determinada.</div>
+        <div className="care-note">{t('care.thoughts.exitNote')}</div>
       </section>
     );
   };
@@ -1322,14 +1346,14 @@ export default function CarePage() {
       return (
         <section className="care-panel card care-completion">
           <button className="ghost care-back" type="button" onClick={resetToLibrary}>
-            <Icon name="chevron" /> Volver a actividades
+            <Icon name="chevron" /> {t('care.back')}
           </button>
           <div className="care-check">
             <Icon name="check" />
           </div>
-          <span className="micro-label">TU PASO POSIBLE</span>
-          <h2>{small.action}</h2>
-          <p>No tiene que cambiar todo tu día. Lo importante es que sea una acción posible para ti ahora.</p>
+          <span className="micro-label">{t('care.small.badge')}</span>
+          <h2>{choiceLabel(small.action, t)}</h2>
+          <p>{t('care.small.copy')}</p>
 
           <Recognition activity="SMALL_STEP" completion={completion} />
 
@@ -1340,7 +1364,7 @@ export default function CarePage() {
             saving={savingReflection}
             saved={completion?.reflectionSaved === true}
             disabled={!completion}
-            placeholder="¿Qué quieres recordar de este paso?"
+            placeholder={t('care.reflection.small')}
           />
 
           {activityError ? (
@@ -1351,10 +1375,10 @@ export default function CarePage() {
 
           <div className="care-actions">
             <button className="secondary" type="button" onClick={() => setSmall(null)}>
-              Elegir otro paso
+              {t('care.small.chooseOther')}
             </button>
             <button className="ghost" type="button" onClick={resetToLibrary}>
-              Volver a actividades
+              {t('care.back')}
             </button>
           </div>
         </section>
@@ -1365,14 +1389,14 @@ export default function CarePage() {
       return (
         <section className="care-panel card care-completion">
           <button className="ghost care-back" type="button" onClick={resetToLibrary}>
-            <Icon name="chevron" /> Volver a actividades
+            <Icon name="chevron" /> {t('care.back')}
           </button>
           <div className="care-check care-check-planned">
             <Icon name="calendar" />
           </div>
-          <span className="micro-label">PASO GUARDADO</span>
-          <h2>{small.action}</h2>
-          <p>Lo guardamos para que no se te pierda. Cuando lo hayas hecho, vuelve y márcalo.</p>
+          <span className="micro-label">{t('care.small.plannedBadge')}</span>
+          <h2>{choiceLabel(small.action, t)}</h2>
+          <p>{t('care.small.plannedCopy')}</p>
 
           {activityError ? (
             <div className="auth-error" role="alert">
@@ -1382,13 +1406,13 @@ export default function CarePage() {
 
           <div className="care-actions">
             <button className="primary" type="button" onClick={() => void completePlannedSmall()} disabled={savingActivity}>
-              {savingActivity ? 'Guardando…' : 'Ya lo hice'}
+              {savingActivity ? t('care.saving') : t('care.done')}
             </button>
             <button className="secondary" type="button" onClick={() => setSmall(null)}>
-              Elegir otro paso
+              {t('care.small.chooseOther')}
             </button>
             <button className="ghost" type="button" onClick={resetToLibrary}>
-              Volver a actividades
+              {t('care.back')}
             </button>
           </div>
         </section>
@@ -1399,14 +1423,14 @@ export default function CarePage() {
       return (
         <section className="care-panel card care-completion">
           <button className="ghost care-back" type="button" onClick={resetToLibrary}>
-            <Icon name="chevron" /> Volver a actividades
+            <Icon name="chevron" /> {t('care.back')}
           </button>
           <div className="care-check">
             <Icon name="check" />
           </div>
-          <span className="micro-label">TU PASO POSIBLE</span>
-          <h2>{small.action}</h2>
-          <p>No tiene que cambiar todo tu día. Lo importante es que sea una acción posible para ti ahora.</p>
+          <span className="micro-label">{t('care.small.badge')}</span>
+          <h2>{choiceLabel(small.action, t)}</h2>
+          <p>{t('care.small.copy')}</p>
 
           {activityError ? (
             <div className="auth-error" role="alert">
@@ -1416,13 +1440,13 @@ export default function CarePage() {
 
           <div className="care-actions">
             <button className="primary" type="button" onClick={() => void planSmall()} disabled={savingActivity}>
-              {savingActivity ? 'Guardando…' : 'Lo haré ahora'}
+              {savingActivity ? t('care.saving') : t('care.small.planNow')}
             </button>
             <button className="secondary" type="button" onClick={() => void completeSmallNow()} disabled={savingActivity}>
-              Ya lo hice
+              {t('care.done')}
             </button>
             <button className="ghost" type="button" onClick={() => setSmall(null)}>
-              Elegir otro paso
+              {t('care.small.chooseOther')}
             </button>
           </div>
         </section>
@@ -1433,20 +1457,21 @@ export default function CarePage() {
       <section className="care-panel card">
         <div className="care-panel-head">
           <button className="ghost care-back" type="button" onClick={resetToLibrary}>
-            <Icon name="chevron" /> Volver a actividades
+            <Icon name="chevron" /> {t('care.back')}
           </button>
           <span className="privacy-badge">
-            <Icon name="lock" /> Privado
+            <Icon name="lock" /> {t('common.private')}
           </span>
         </div>
 
         <div className="care-context-line">
           {latestMood ? (
             <>
-              {moodEmoji(latestMood.name)} Sugerido después de registrar <b>{latestMood.name} · {latestMood.intensity}/10</b>
+              {moodEmoji(latestMood.name)} {t('care.context.suggested')}{' '}
+              <b>{latestMood.name} · {latestMood.intensity}/10</b>
             </>
           ) : (
-            'Una sugerencia para este momento.'
+            t('care.context.suggestion')
           )}
         </div>
 
@@ -1455,24 +1480,24 @@ export default function CarePage() {
             <Icon name="check" />
           </div>
           <div>
-            <span className="micro-label">EXPERIENCIA INTERACTIVA · 1 MINUTO</span>
-            <h2>Un paso posible</h2>
-            <p>Cuando todo parece demasiado, elige solamente una acción pequeña. No hay obligación de completar ninguna.</p>
+            <span className="micro-label">{t('care.small.badgeLong')}</span>
+            <h2>{t('care.activity.small.title')}</h2>
+            <p>{t('care.small.intro')}</p>
           </div>
         </div>
 
         <div className="care-choice-grid care-choice-grid-small">
           {SMALL_OPTIONS.map((option) => (
-            <button key={option.label} type="button" onClick={() => chooseSmall(option.label)}>
+            <button key={option.value} type="button" onClick={() => chooseSmall(option.value)}>
               <span>
                 <Icon name={option.icon} />
               </span>
-              <b>{option.label}</b>
+              <b>{t(option.labelKey)}</b>
             </button>
           ))}
         </div>
 
-        <div className="care-note">Tu elección es privada. Puedes cambiarla o salir en cualquier momento.</div>
+        <div className="care-note">{t('care.small.note')}</div>
       </section>
     );
   };
@@ -1482,14 +1507,14 @@ export default function CarePage() {
       return (
         <section className="care-panel card care-completion">
           <button className="ghost care-back" type="button" onClick={resetToLibrary}>
-            <Icon name="chevron" /> Volver a actividades
+            <Icon name="chevron" /> {t('care.back')}
           </button>
           <div className="care-check">
             <Icon name="check" />
           </div>
-          <span className="micro-label">DESAHOGO PRIVADO</span>
-          <h2>Tu nota quedó guardada</h2>
-          <p>No se publicó en la comunidad. Puedes volver a escribir cuando lo necesites.</p>
+          <span className="micro-label">{t('care.vent.doneBadge')}</span>
+          <h2>{t('care.vent.doneTitle')}</h2>
+          <p>{t('care.vent.doneCopy')}</p>
 
           <Recognition activity="VENT" completion={completion} />
 
@@ -1504,10 +1529,10 @@ export default function CarePage() {
                 setActivityError('');
               }}
             >
-              Escribir otra nota
+              {t('care.vent.again')}
             </button>
             <button className="ghost" type="button" onClick={resetToLibrary}>
-              Volver a actividades
+              {t('care.back')}
             </button>
           </div>
         </section>
@@ -1518,10 +1543,10 @@ export default function CarePage() {
       <section className="care-panel card">
         <div className="care-panel-head">
           <button className="ghost care-back" type="button" onClick={resetToLibrary}>
-            <Icon name="chevron" /> Volver a actividades
+            <Icon name="chevron" /> {t('care.back')}
           </button>
           <span className="privacy-badge">
-            <Icon name="lock" /> Privado
+            <Icon name="lock" /> {t('common.private')}
           </span>
         </div>
 
@@ -1530,14 +1555,14 @@ export default function CarePage() {
             <Icon name="message" />
           </div>
           <div>
-            <span className="micro-label">SIN LÍMITE · SOLO PARA TI</span>
-            <h2>Desahogarme en privado</h2>
-            <p>Escribe primero en privado. Al terminar tú decides si guardarlo o descartarlo.</p>
+            <span className="micro-label">{t('care.vent.badge')}</span>
+            <h2>{t('care.activity.vent.title')}</h2>
+            <p>{t('care.vent.intro')}</p>
           </div>
         </div>
 
         <label className="field-label" htmlFor="ventText">
-          Lo que quiero soltar
+          {t('care.vent.label')}
         </label>
         <textarea
           id="ventText"
@@ -1545,7 +1570,7 @@ export default function CarePage() {
           value={ventText}
           maxLength={5000}
           onChange={(event) => setVentText(event.target.value)}
-          placeholder="No tiene que estar ordenado. Puedes escribirlo tal como aparece."
+          placeholder={t('care.vent.placeholder')}
         />
 
         {activityError ? (
@@ -1556,15 +1581,15 @@ export default function CarePage() {
 
         <div className="care-actions">
           <button className="primary" type="button" onClick={() => void saveVent()} disabled={savingActivity}>
-            {savingActivity ? 'Guardando…' : 'Guardar solo para mí'}
+            {savingActivity ? t('care.saving') : t('care.vent.save')}
           </button>
           <button className="ghost" type="button" onClick={resetToLibrary}>
-            Descartar y volver
+            {t('care.discard')}
           </button>
         </div>
 
         <div className="care-note">
-          <Icon name="lock" /> No se publica en la comunidad. Solo tú puedes verlo.
+          <Icon name="lock" /> {t('care.vent.note')}
         </div>
       </section>
     );
@@ -1575,14 +1600,14 @@ export default function CarePage() {
       return (
         <section className="care-panel card care-completion">
           <button className="ghost care-back" type="button" onClick={resetToLibrary}>
-            <Icon name="chevron" /> Volver a actividades
+            <Icon name="chevron" /> {t('care.back')}
           </button>
           <div className="care-check">
             <Icon name="heart" />
           </div>
-          <span className="micro-label">COMPAÑÍA</span>
-          <h2>Buscaste acompañamiento</h2>
-          <p>No tienes que sostenerlo todo en soledad. Elegir a quién acercarte también es cuidarte.</p>
+          <span className="micro-label">{t('care.company.doneBadge')}</span>
+          <h2>{t('care.company.doneTitle')}</h2>
+          <p>{t('care.company.doneCopy')}</p>
 
           <Recognition activity="COMPANY" completion={completion} />
 
@@ -1593,7 +1618,7 @@ export default function CarePage() {
             saving={savingReflection}
             saved={completion?.reflectionSaved === true}
             disabled={!completion}
-            placeholder="¿Qué quieres recordar de este momento?"
+            placeholder={t('care.reflection.moment')}
           />
 
           {activityError ? (
@@ -1604,10 +1629,10 @@ export default function CarePage() {
 
           <div className="care-actions">
             <button className="secondary" type="button" onClick={() => openActivity('company')}>
-              Ver opciones otra vez
+              {t('care.seeOptionsAgain')}
             </button>
             <button className="ghost" type="button" onClick={resetToLibrary}>
-              Volver a actividades
+              {t('care.back')}
             </button>
           </div>
         </section>
@@ -1620,10 +1645,10 @@ export default function CarePage() {
       <section className="care-panel card">
         <div className="care-panel-head">
           <button className="ghost care-back" type="button" onClick={resetToLibrary}>
-            <Icon name="chevron" /> Volver a actividades
+            <Icon name="chevron" /> {t('care.back')}
           </button>
           <span className="privacy-badge">
-            <Icon name="lock" /> Privado
+            <Icon name="lock" /> {t('common.private')}
           </span>
         </div>
 
@@ -1632,9 +1657,9 @@ export default function CarePage() {
             <Icon name="heart" />
           </div>
           <div>
-            <span className="micro-label">A TU RITMO</span>
-            <h2>Sentirme acompañado</h2>
-            <p>Puedes contactar a alguien de confianza, leer un relato moderado o buscar recursos de apoyo.</p>
+            <span className="micro-label">{t('care.company.badge')}</span>
+            <h2>{t('care.activity.company.title')}</h2>
+            <p>{t('care.company.intro')}</p>
           </div>
         </div>
 
@@ -1650,8 +1675,8 @@ export default function CarePage() {
                 <Icon name={option.icon} />
               </span>
               <div>
-                <b>{option.title}</b>
-                <small>{option.copy}</small>
+                <b>{t(option.titleKey)}</b>
+                <small>{t(option.copyKey)}</small>
               </div>
             </button>
           ))}
@@ -1668,10 +1693,10 @@ export default function CarePage() {
                 else void copyCompanionMessage();
               }}
             >
-              {selected.action}
+              {t(selected.actionKey)}
             </button>
             {selected.key === 'message' ? (
-              <small>“Estoy teniendo un momento difícil. ¿Puedes acompañarme un rato?”</small>
+              <small>“{t('care.companion.message')}”</small>
             ) : null}
           </div>
         ) : null}
@@ -1684,15 +1709,15 @@ export default function CarePage() {
 
         <div className="care-actions">
           <button className="primary" type="button" onClick={() => void completeCompany()} disabled={savingActivity}>
-            {savingActivity ? 'Guardando…' : 'Ya lo hice'}
+            {savingActivity ? t('care.saving') : t('care.done')}
           </button>
           <button className="ghost" type="button" onClick={resetToLibrary}>
-            Volver a actividades
+            {t('care.back')}
           </button>
         </div>
 
         <div className="care-note">
-          <Icon name="shield" /> Si estás en peligro o no te sientes a salvo, busca ayuda inmediata. Withyouly no reemplaza servicios de emergencia.
+          <Icon name="shield" /> {t('care.company.note')}
         </div>
       </section>
     );
@@ -1703,14 +1728,14 @@ export default function CarePage() {
       return (
         <section className="care-panel card care-completion">
           <button className="ghost care-back" type="button" onClick={resetToLibrary}>
-            <Icon name="chevron" /> Volver a actividades
+            <Icon name="chevron" /> {t('care.back')}
           </button>
           <div className="care-check">
             <Icon name="music" />
           </div>
-          <span className="micro-label">CAMBIO DE FOCO</span>
-          <h2>Te diste unos minutos</h2>
-          <p>Tomar distancia a propósito también puede ser una forma de bajar el ritmo.</p>
+          <span className="micro-label">{t('care.distract.doneBadge')}</span>
+          <h2>{t('care.distract.doneTitle')}</h2>
+          <p>{t('care.distract.doneCopy')}</p>
 
           <Recognition activity="DISTRACT" completion={completion} />
 
@@ -1721,7 +1746,7 @@ export default function CarePage() {
             saving={savingReflection}
             saved={completion?.reflectionSaved === true}
             disabled={!completion}
-            placeholder="¿Qué quieres recordar de este momento?"
+            placeholder={t('care.reflection.moment')}
           />
 
           {activityError ? (
@@ -1732,10 +1757,10 @@ export default function CarePage() {
 
           <div className="care-actions">
             <button className="secondary" type="button" onClick={() => openActivity('distract')}>
-              Ver opciones otra vez
+              {t('care.seeOptionsAgain')}
             </button>
             <button className="ghost" type="button" onClick={resetToLibrary}>
-              Volver a actividades
+              {t('care.back')}
             </button>
           </div>
         </section>
@@ -1746,10 +1771,10 @@ export default function CarePage() {
       <section className="care-panel card">
         <div className="care-panel-head">
           <button className="ghost care-back" type="button" onClick={resetToLibrary}>
-            <Icon name="chevron" /> Volver a actividades
+            <Icon name="chevron" /> {t('care.back')}
           </button>
           <span className="privacy-badge">
-            <Icon name="lock" /> Privado
+            <Icon name="lock" /> {t('common.private')}
           </span>
         </div>
 
@@ -1758,9 +1783,9 @@ export default function CarePage() {
             <Icon name="music" />
           </div>
           <div>
-            <span className="micro-label">5 MINUTOS</span>
-            <h2>Cambiar de foco</h2>
-            <p>Elige una actividad breve que no te haga daño y te permita tomar distancia.</p>
+            <span className="micro-label">{t('care.duration.fiveMinutes')}</span>
+            <h2>{t('care.activity.distract.title')}</h2>
+            <p>{t('care.distract.intro')}</p>
           </div>
         </div>
 
@@ -1776,8 +1801,8 @@ export default function CarePage() {
                 <Icon name={option.icon} />
               </span>
               <div>
-                <b>{option.title}</b>
-                <small>{option.copy}</small>
+                <b>{t(option.titleKey)}</b>
+                <small>{t(option.copyKey)}</small>
               </div>
             </button>
           ))}
@@ -1791,14 +1816,14 @@ export default function CarePage() {
 
         <div className="care-actions">
           <button className="primary" type="button" onClick={() => void completeDistract()} disabled={savingActivity}>
-            {savingActivity ? 'Guardando…' : 'Ya lo hice'}
+            {savingActivity ? t('care.saving') : t('care.done')}
           </button>
           <button className="ghost" type="button" onClick={resetToLibrary}>
-            Volver a actividades
+            {t('care.back')}
           </button>
         </div>
 
-        <div className="care-note">No necesitas cronometrar. Basta con unos minutos y con elegir algo que no te exija más.</div>
+        <div className="care-note">{t('care.distract.note')}</div>
       </section>
     );
   };

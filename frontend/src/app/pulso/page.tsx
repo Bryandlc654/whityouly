@@ -9,40 +9,59 @@ import WyFrame, { type WyRoute } from '@/components/wy/Shell';
 import RightRail from '@/components/wy/RightRail';
 import Icon from '@/components/wy/Icon';
 import { Sheet, type SheetRow } from '@/components/wy/Overlays';
+import { useI18n } from '@/components/providers/I18nProvider';
+import { localeFor } from '@/lib/i18n/format';
 import { getCommunityPulse, type CommunityPulse, type PulseEmotion } from '@/lib/community';
 
-const RANGES: { id: number; label: string }[] = [
-  { id: 7, label: '7 días' },
-  { id: 14, label: '14 días' },
-  { id: 30, label: '30 días' },
-];
+const RANGES: { id: number }[] = [{ id: 7 }, { id: 14 }, { id: 30 }];
 
-const WEEKDAY_LABELS: Record<string, string> = {
-  mon: 'Lun',
-  tue: 'Mar',
-  wed: 'Mié',
-  thu: 'Jue',
-  fri: 'Vie',
-  sat: 'Sáb',
-  sun: 'Dom',
+const WEEKDAY_KEYS: Record<string, string> = {
+  mon: 'pulse.weekday.mon',
+  tue: 'pulse.weekday.tue',
+  wed: 'pulse.weekday.wed',
+  thu: 'pulse.weekday.thu',
+  fri: 'pulse.weekday.fri',
+  sat: 'pulse.weekday.sat',
+  sun: 'pulse.weekday.sun',
 };
 
-const DAYPART_LABELS: Record<string, string> = {
-  madrugada: 'Madrugada',
-  manana: 'Mañana',
-  tarde: 'Tarde',
-  noche: 'Noche',
+const DAYPART_KEYS: Record<string, string> = {
+  madrugada: 'pulse.daypart.madrugada',
+  manana: 'pulse.daypart.manana',
+  tarde: 'pulse.daypart.tarde',
+  noche: 'pulse.daypart.noche',
 };
+
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
+
+/** Emociones canónicas (se guardan en español) y su clave visible. */
+const MOOD_KEYS: Record<string, string> = {
+  'Alegría': 'mood.alegria',
+  Calma: 'mood.calma',
+  Esperanza: 'mood.esperanza',
+  Motivado: 'mood.motivado',
+  Tristeza: 'mood.tristeza',
+  Ansiedad: 'mood.ansiedad',
+  Enojo: 'mood.enojo',
+  Soledad: 'mood.soledad',
+  Cansancio: 'mood.cansancio',
+  Neutral: 'mood.neutral',
+};
+
+function moodLabel(t: Translate, name: string): string {
+  const key = MOOD_KEYS[name];
+  return key ? t(key) : name;
+}
 
 function initialsOf(name?: string | null) {
   if (!name) return '?';
   return name.trim().slice(0, 2).toUpperCase();
 }
 
-function shortDay(value: string): string {
+function shortDay(value: string, locale: string): string {
   const date = new Date(`${value}T00:00:00`);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('es-ES', { day: 'numeric' }).format(date);
+  return new Intl.DateTimeFormat(locale, { day: 'numeric' }).format(date);
 }
 
 function emotionColor(emotion: PulseEmotion | null | undefined): string {
@@ -51,6 +70,8 @@ function emotionColor(emotion: PulseEmotion | null | undefined): string {
 
 export default function PulsoPage() {
   const router = useRouter();
+  const { t, language } = useI18n();
+  const locale = localeFor(language);
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [pulse, setPulse] = useState<CommunityPulse | null>(null);
@@ -74,7 +95,7 @@ export default function PulsoPage() {
       (data) => ({ status: 'ok' as const, data }),
       (err: unknown) => ({
         status: 'error' as const,
-        message: err instanceof Error ? err.message : 'No se pudo cargar el pulso comunitario.',
+        message: err instanceof Error ? err.message : t('pulse.loadError'),
       }),
     );
 
@@ -83,7 +104,7 @@ export default function PulsoPage() {
       return;
     }
     setError(result.message);
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     const verify = async () => {
@@ -119,14 +140,14 @@ export default function PulsoPage() {
 
   const openAccount = () => {
     setSheet({
-      title: 'Tu cuenta',
+      title: t('nav.account'),
       rows: [
-        { label: 'Ir al Feed', icon: 'home', onClick: () => router.push('/feed') },
-        { label: 'Editar perfil', icon: 'edit', onClick: () => router.push('/perfil/editar') },
-        { label: 'Mis reportes', icon: 'flag', onClick: () => router.push('/mis-reportes') },
-        { label: 'Ayuda y soporte', icon: 'mail', onClick: () => router.push('/soporte') },
-        { label: 'Configuración de la cuenta', icon: 'settings', onClick: () => router.push('/cuenta/configuracion') },
-        { label: 'Cerrar sesión', icon: 'user', danger: true, onClick: () => void logout() },
+        { label: t('accountMenu.goToFeed'), icon: 'home', onClick: () => router.push('/feed') },
+        { label: t('accountMenu.editProfile'), icon: 'edit', onClick: () => router.push('/perfil/editar') },
+        { label: t('accountMenu.myReports'), icon: 'flag', onClick: () => router.push('/mis-reportes') },
+        { label: t('accountMenu.helpSupport'), icon: 'mail', onClick: () => router.push('/soporte') },
+        { label: t('nav.settings'), icon: 'settings', onClick: () => router.push('/cuenta/configuracion') },
+        { label: t('nav.logout'), icon: 'user', danger: true, onClick: () => void logout() },
       ],
     });
   };
@@ -160,7 +181,7 @@ export default function PulsoPage() {
         router.push('/ayuda');
         break;
       default:
-        notify('Esta sección llega con los próximos módulos.');
+        notify(t('common.comingSoon'));
     }
   };
 
@@ -180,7 +201,7 @@ export default function PulsoPage() {
       rightRail={
         <RightRail
           summaryHidden={false}
-          onToggleSummary={() => notify('El pulso se muestra siempre agregado y anónimo.')}
+          onToggleSummary={() => notify(t('pulse.toast.anonymous'))}
           onMood={() => router.push('/mi-estado')}
         />
       }
@@ -188,29 +209,28 @@ export default function PulsoPage() {
       <section className="screen">
         <div className="card mood-hero">
           <div>
-            <h1>Pulso comunitario</h1>
-            <p>
-              {loading
-                ? 'Cargando el pulso de la comunidad…'
-                : 'Cómo se siente la comunidad en conjunto. Datos siempre agregados y anónimos.'}
-            </p>
+            <h1>{t('pulse.title')}</h1>
+            <p>{loading ? t('pulse.loading') : t('pulse.heroCopy')}</p>
           </div>
           <span className="privacy-badge">
-            <Icon name="lock" /> Anónimo
+            <Icon name="lock" /> {t('pulse.anonymous')}
           </span>
         </div>
 
         <div className="card chart-card">
           <div className="chart-head">
             <div>
-              <h2>Estado emocional de la comunidad</h2>
+              <h2>{t('pulse.chart.title')}</h2>
               <p>
                 {pulse
-                  ? `${pulse.privacy.participants} personas distintas en los últimos ${pulse.range.days} días.`
-                  : 'Resumen de las emociones compartidas por la comunidad.'}
+                  ? t('pulse.chart.participants', {
+                      count: pulse.privacy.participants,
+                      days: pulse.range.days,
+                    })
+                  : t('pulse.chart.copy')}
               </p>
             </div>
-            <div className="segmented" role="tablist" aria-label="Rango de tiempo">
+            <div className="segmented" role="tablist" aria-label={t('pulse.rangeAria')}>
               {RANGES.map((item) => (
                 <button
                   key={item.id}
@@ -219,7 +239,7 @@ export default function PulsoPage() {
                   aria-current={range === item.id ? 'true' : undefined}
                   onClick={() => setRange(item.id)}
                 >
-                  {item.label}
+                  {t('pulse.range.days', { count: item.id })}
                 </button>
               ))}
             </div>
@@ -234,28 +254,28 @@ export default function PulsoPage() {
                 onClick={() => void loadPulse(range)}
                 style={{ marginLeft: 8 }}
               >
-                Reintentar
+                {t('common.retry')}
               </button>
             </div>
           ) : null}
 
           {loading && !pulse ? (
             <p className="muted small" style={{ marginTop: 16 }}>
-              Cargando el pulso de la comunidad…
+              {t('pulse.loading')}
             </p>
           ) : null}
 
           {!loading && pulse && suppressed ? (
             <div className="insight" style={{ marginTop: 16 }}>
-              <b>Aún no hay suficiente comunidad.</b> Para proteger la identidad de cada persona,
-              solo mostramos el pulso cuando participan al menos <b>{pulse.privacy.minUsers}</b>{' '}
-              personas distintas. Vuelve a intentarlo más tarde.
+              <b>{t('pulse.insufficient.title')}</b> {t('pulse.insufficient.copyBefore')}
+              <b>{pulse.privacy.minUsers}</b>
+              {t('pulse.insufficient.copyAfter')}
             </div>
           ) : null}
 
           {!loading && pulse && !suppressed ? (
             <>
-              <div className="rank" aria-label="Emociones más frecuentes">
+              <div className="rank" aria-label={t('pulse.rankAria')}>
                 {pulse.emotions.slice(0, 6).map((emotion) => {
                   const width = Math.round((emotion.count / topEmotionCount) * 100);
                   const color = emotionColor(emotion);
@@ -263,13 +283,14 @@ export default function PulsoPage() {
                     <div className="rank-row" key={emotion.name}>
                       <span className="rank-name">
                         <i style={{ background: color }} />
-                        {emotion.name}
+                        {moodLabel(t, emotion.name)}
                       </span>
                       <span className="rank-bar">
                         <b style={{ width: `${width}%`, background: color }} />
                       </span>
                       <span className="rank-value">
-                        {emotion.participants} pers. · {Math.round(emotion.share * 100)}%
+                        {t('pulse.participantsShort', { count: emotion.participants })} ·{' '}
+                        {Math.round(emotion.share * 100)}%
                       </span>
                     </div>
                   );
@@ -278,11 +299,15 @@ export default function PulsoPage() {
 
               {pulse.dominantEmotion ? (
                 <div className="insight">
-                  <b>{pulse.dominantEmotion.name}</b> es la emoción más compartida del periodo
+                  <b>{moodLabel(t, pulse.dominantEmotion.name)}</b>
+                  {t('pulse.dominantSuffix')}
                   {pulse.averageIntensity !== null ? (
-                    <> con una intensidad media de <b>{pulse.averageIntensity.toFixed(2)}/5</b></>
+                    <>
+                      {t('pulse.dominantIntensity')}
+                      <b>{pulse.averageIntensity.toFixed(2)}/5</b>
+                    </>
                   ) : null}
-                  .
+                  {t('pulse.dominantEnd')}
                 </div>
               ) : null}
             </>
@@ -293,8 +318,8 @@ export default function PulsoPage() {
           <div className="card chart-card">
             <div className="chart-head">
               <div>
-                <h2>Cómo cambia por día</h2>
-                <p>La altura refleja cuántos registros hubo ese día. En gris, días sin participación suficiente.</p>
+                <h2>{t('pulse.daily.title')}</h2>
+                <p>{t('pulse.daily.copy')}</p>
               </div>
             </div>
 
@@ -303,7 +328,13 @@ export default function PulsoPage() {
                 <div
                   className="bar-col"
                   key={day.date}
-                  title={day.suppressed ? 'Datos insuficientes' : `${day.entries} registros`}
+                  title={
+                    day.suppressed
+                      ? t('pulse.insufficientData')
+                      : day.entries === 1
+                        ? t('pulse.entries.one')
+                        : t('pulse.entries.many', { count: day.entries })
+                  }
                 >
                   <i
                     style={
@@ -315,7 +346,7 @@ export default function PulsoPage() {
                       } as CSSProperties
                     }
                   />
-                  <small>{shortDay(day.date)}</small>
+                  <small>{shortDay(day.date, locale)}</small>
                 </div>
               ))}
             </div>
@@ -326,8 +357,8 @@ export default function PulsoPage() {
           <div className="card chart-card">
             <div className="chart-head">
               <div>
-                <h2>Momentos de la semana</h2>
-                <p>La emoción más compartida por día de la semana y por franja horaria.</p>
+                <h2>{t('pulse.moments.title')}</h2>
+                <p>{t('pulse.moments.copy')}</p>
               </div>
             </div>
 
@@ -336,7 +367,13 @@ export default function PulsoPage() {
                 <div
                   className="moment-col"
                   key={bucket.key}
-                  title={bucket.suppressed ? 'Datos insuficientes' : `${bucket.entries} registros`}
+                  title={
+                    bucket.suppressed
+                      ? t('pulse.insufficientData')
+                      : bucket.entries === 1
+                        ? t('pulse.entries.one')
+                        : t('pulse.entries.many', { count: bucket.entries })
+                  }
                 >
                   <i
                     style={
@@ -348,15 +385,19 @@ export default function PulsoPage() {
                       } as CSSProperties
                     }
                   />
-                  <small>{WEEKDAY_LABELS[bucket.key] ?? bucket.key}</small>
+                  <small>
+                    {WEEKDAY_KEYS[bucket.key] ? t(WEEKDAY_KEYS[bucket.key]) : bucket.key}
+                  </small>
                 </div>
               ))}
             </div>
 
-            <div className="rank" aria-label="Franjas horarias">
+            <div className="rank" aria-label={t('pulse.daypartsAria')}>
               {pulse.dayparts.map((bucket) => (
                 <div className="rank-row" key={bucket.key}>
-                  <span className="rank-name">{DAYPART_LABELS[bucket.key] ?? bucket.key}</span>
+                  <span className="rank-name">
+                    {DAYPART_KEYS[bucket.key] ? t(DAYPART_KEYS[bucket.key]) : bucket.key}
+                  </span>
                   <span className="rank-bar">
                     <b
                       style={{
@@ -366,7 +407,11 @@ export default function PulsoPage() {
                     />
                   </span>
                   <span className="rank-value">
-                    {bucket.suppressed ? '—' : (bucket.topEmotion?.name ?? 'Sin datos')}
+                    {bucket.suppressed
+                      ? '—'
+                      : bucket.topEmotion
+                        ? moodLabel(t, bucket.topEmotion.name)
+                        : t('pulse.noData')}
                   </span>
                 </div>
               ))}
@@ -378,13 +423,13 @@ export default function PulsoPage() {
           <div className="card chart-card">
             <div className="chart-head">
               <div>
-                <h2>Privacidad</h2>
-                <p>Tu diario sigue siendo privado: aquí solo ves agregados del conjunto.</p>
+                <h2>{t('pulse.privacy.title')}</h2>
+                <p>{t('pulse.privacy.copy')}</p>
               </div>
             </div>
             <div className="insight">
               {pulse.privacy.note ||
-                `Los datos se muestran siempre agregados y anónimos. Solo se publican los grupos con al menos ${pulse.privacy.minUsers} personas distintas.`}
+                t('pulse.privacy.fallback', { min: pulse.privacy.minUsers })}
             </div>
           </div>
         ) : null}

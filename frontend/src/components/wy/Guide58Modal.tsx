@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Icon from './Icon';
+import { useI18n } from '@/components/providers/I18nProvider';
 import { GUIDES58, type Guide58Key } from '@/lib/guide58';
 
 interface Props {
@@ -11,6 +12,7 @@ interface Props {
 
 /** Guía paso a paso con el mismo marcado que showGuide() de v58. */
 export default function Guide58Modal({ type, onClose }: Props) {
+  const { t } = useI18n();
   const guide = GUIDES58[type] ?? GUIDES58.emotion;
   const [index, setIndex] = useState(0);
   const step = guide.steps[index];
@@ -21,35 +23,35 @@ export default function Guide58Modal({ type, onClose }: Props) {
       <div className="modal-head">
         <div>
           <span className="micro-label">
-            GUÍA {index + 1} DE {guide.steps.length}
+            {t('guide.stepOf', { current: index + 1, total: guide.steps.length })}
           </span>
-          <h2>{guide.title}</h2>
+          <h2>{t(guide.titleKey)}</h2>
         </div>
-        <button className="close" type="button" onClick={onClose} aria-label="Cerrar">
+        <button className="close" type="button" onClick={onClose} aria-label={t('common.close')}>
           <Icon name="x" />
         </button>
       </div>
       <div className={`guide-illustration guide-${type}`}>
         <span>{step.icon}</span>
       </div>
-      <h3>{step.title}</h3>
-      <p>{step.text}</p>
+      <h3>{t(step.titleKey)}</h3>
+      <p>{t(step.textKey)}</p>
       <div className="guide-dots">
         {guide.steps.map((item, dot) => (
-          <i key={item.title} className={dot === index ? 'active' : ''} />
+          <i key={item.titleKey} className={dot === index ? 'active' : ''} />
         ))}
       </div>
       <div className="guide-actions">
         <button className="ghost" type="button" disabled={index === 0} onClick={() => setIndex((value) => value - 1)}>
-          Anterior
+          {t('common.previous')}
         </button>
         {last ? (
           <button className="primary" type="button" onClick={onClose}>
-            Entendido
+            {t('guide.done')}
           </button>
         ) : (
           <button className="primary" type="button" onClick={() => setIndex((value) => value + 1)}>
-            Siguiente
+            {t('common.next')}
           </button>
         )}
       </div>

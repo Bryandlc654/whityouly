@@ -4,19 +4,21 @@ import { useState } from 'react';
 import { savePreferences, type Account, type AccountPreferences } from '@/lib/account';
 import Icon from '@/components/wy/Icon';
 import { COUNTRIES, LANGUAGES } from '@/lib/locales';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 interface Props {
   account: Account;
   onSaved: (account: Account) => void;
 }
 
-const READING_SIZES: { value: AccountPreferences['readingSize']; label: string }[] = [
-  { value: 'NORMAL', label: 'Normal' },
-  { value: 'LARGE', label: 'Grande' },
-  { value: 'LARGER', label: 'Más grande' },
+const READING_SIZES: { value: AccountPreferences['readingSize']; labelKey: string }[] = [
+  { value: 'NORMAL', labelKey: 'reading.normal' },
+  { value: 'LARGE', labelKey: 'reading.large' },
+  { value: 'LARGER', labelKey: 'reading.larger' },
 ];
 
 export default function PreferencesSection({ account, onSaved }: Props) {
+  const { t } = useI18n();
   const [preferences, setPreferences] = useState<AccountPreferences>(account.preferences);
   const [status, setStatus] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -53,7 +55,7 @@ export default function PreferencesSection({ account, onSaved }: Props) {
           detail: result.data.readingSize ?? preferences.readingSize,
         }),
       );
-      setStatus({ kind: 'ok', text: 'Preferencias guardadas.' });
+      setStatus({ kind: 'ok', text: t('prefs.saved') });
       return;
     }
 
@@ -67,19 +69,19 @@ export default function PreferencesSection({ account, onSaved }: Props) {
     <section aria-labelledby="preferencias-title" className="card pad stack">
       <div>
         <h2 id="preferencias-title" className="h-section">
-          Preferencias
+          {t('prefs.title')}
         </h2>
 
-        <label className="field-label">Apariencia</label>
+        <label className="field-label">{t('prefs.appearance')}</label>
         <p className="hint" style={{ margin: '0 0 8px' }}>
-          Whityouly usa el tema claro. El tema oscuro estará disponible próximamente.
+          {t('prefs.appearanceHint')}
         </p>
       </div>
 
       <div>
-        <label className="field-label" htmlFor="preferenceLanguage">Idioma preferido</label>
+        <label className="field-label" htmlFor="preferenceLanguage">{t('prefs.language')}</label>
         <p className="hint" style={{ margin: '0 0 8px' }}>
-          Se usa para las traducciones disponibles y como idioma inicial de tus nuevos relatos.
+          {t('prefs.languageHint')}
         </p>
         <select
           id="preferenceLanguage"
@@ -94,9 +96,9 @@ export default function PreferencesSection({ account, onSaved }: Props) {
       </div>
 
       <div>
-        <label className="field-label" htmlFor="preferenceCountry">País (opcional)</label>
+        <label className="field-label" htmlFor="preferenceCountry">{t('prefs.country')}</label>
         <p className="hint" style={{ margin: '0 0 8px' }}>
-          Se añade como dato opcional a tus próximos relatos. No aparece junto a tu seudónimo.
+          {t('prefs.countryHint')}
         </p>
         <select
           id="preferenceCountry"
@@ -104,7 +106,7 @@ export default function PreferencesSection({ account, onSaved }: Props) {
           onChange={(event) => setPreferences((prev) => ({ ...prev, countryCode: event.target.value || null }))}
           style={{ width: '100%', minHeight: 44, padding: '9px 11px', border: '1px solid #b9bdc6', borderRadius: 11 }}
         >
-          <option value="">Sin país</option>
+          <option value="">{t('prefs.noCountry')}</option>
           {COUNTRIES.map((country) => (
             <option key={country.code} value={country.code}>{country.label}</option>
           ))}
@@ -112,9 +114,9 @@ export default function PreferencesSection({ account, onSaved }: Props) {
       </div>
 
       <div>
-        <label className="field-label">Lectura</label>
+        <label className="field-label">{t('prefs.reading')}</label>
         <p className="hint" style={{ margin: '0 0 8px' }}>
-          Ajusta el tamaño de los relatos, etapas y comentarios.
+          {t('prefs.readingHint')}
         </p>
         <div className="segmented">
           {READING_SIZES.map((option) => (
@@ -127,22 +129,22 @@ export default function PreferencesSection({ account, onSaved }: Props) {
                 setPreferences((prev) => ({ ...prev, readingSize: option.value }))
               }
             >
-              {option.label}
+              {t(option.labelKey)}
             </button>
           ))}
         </div>
       </div>
 
       <div>
-        <label className="field-label">Avisos</label>
+        <label className="field-label">{t('prefs.notifications')}</label>
         <div className="settings-list">
           <label className="settings-row">
             <span>
               <Icon name="bell" />
             </span>
             <span>
-              <b>Avisos dentro de la app</b>
-              <small>Seguidores, comentarios y etapas de relatos que sigues.</small>
+              <b>{t('prefs.inApp')}</b>
+              <small>{t('prefs.inAppHint')}</small>
             </span>
             <span>
               <input
@@ -164,16 +166,16 @@ export default function PreferencesSection({ account, onSaved }: Props) {
             </span>
             <span>
               <b>
-                Avisarme por correo <span className="tag">Próximamente</span>
+                {t('prefs.email')} <span className="tag">{t('prefs.comingSoon')}</span>
               </b>
-              <small>Nuevos seguidores, reacciones y comentarios. Todavía no enviamos correos.</small>
+              <small>{t('prefs.emailHint')}</small>
             </span>
             <span>
               <input
                 type="checkbox"
                 checked={preferences.emailNotifications}
                 disabled
-                title="Disponible próximamente"
+                title={t('prefs.availableSoon')}
                 onChange={(event) =>
                   setPreferences((prev) => ({ ...prev, emailNotifications: event.target.checked }))
                 }
@@ -187,16 +189,16 @@ export default function PreferencesSection({ account, onSaved }: Props) {
             </span>
             <span>
               <b>
-                Notificaciones en el navegador <span className="tag">Próximamente</span>
+                {t('prefs.push')} <span className="tag">{t('prefs.comingSoon')}</span>
               </b>
-              <small>Requiere que las tengas permitidas en el navegador. Aún no están disponibles.</small>
+              <small>{t('prefs.pushHint')}</small>
             </span>
             <span>
               <input
                 type="checkbox"
                 checked={preferences.pushNotifications}
                 disabled
-                title="Disponible próximamente"
+                title={t('prefs.availableSoon')}
                 onChange={(event) =>
                   setPreferences((prev) => ({ ...prev, pushNotifications: event.target.checked }))
                 }
@@ -218,7 +220,7 @@ export default function PreferencesSection({ account, onSaved }: Props) {
 
       <div>
         <button type="button" className="primary" onClick={() => void save()} disabled={!dirty || saving}>
-          {saving ? 'Guardando…' : 'Guardar cambios'}
+          {saving ? t('prefs.saving') : t('common.saveChanges')}
         </button>
       </div>
     </section>

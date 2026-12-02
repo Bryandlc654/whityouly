@@ -7,6 +7,9 @@ import {
   type Account,
 } from '@/lib/account';
 import Icon from '@/components/wy/Icon';
+import { useI18n } from '@/components/providers/I18nProvider';
+import { localeFor } from '@/lib/i18n/format';
+import type { Language } from '@/lib/i18n/messages';
 
 const CONFIRMATION_WORD = 'ELIMINAR';
 const GRACE_DAYS = 30;
@@ -16,11 +19,11 @@ interface Props {
   onReload: () => void | Promise<void>;
 }
 
-function formatDate(value: string | null): string {
+function formatDate(value: string | null, language: Language): string {
   if (!value) return '';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('es-ES', {
+  return new Intl.DateTimeFormat(localeFor(language), {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -28,6 +31,7 @@ function formatDate(value: string | null): string {
 }
 
 export default function DeleteAccountSection({ account, onReload }: Props) {
+  const { t, language } = useI18n();
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [error, setError] = useState('');
@@ -88,12 +92,12 @@ export default function DeleteAccountSection({ account, onReload }: Props) {
       <section aria-labelledby="baja-title" className="card pad stack">
         <div>
           <h2 id="baja-title" className="h-section" style={{ color: 'var(--red)' }}>
-            Baja programada
+            {t('deleteAccount.pendingTitle')}
           </h2>
           <p className="hint" style={{ margin: 0 }}>
             {deletion
-              ? `Tu cuenta y tus datos se eliminarán el ${formatDate(deletion.eligibleAt)}. Hasta entonces puedes cancelar la solicitud.`
-              : 'Tu cuenta tiene una baja pendiente. Puedes cancelarla para seguir usándola.'}
+              ? t('deleteAccount.pendingDate', { date: formatDate(deletion.eligibleAt, language) })
+              : t('deleteAccount.pendingNoDate')}
           </p>
         </div>
 
@@ -110,12 +114,12 @@ export default function DeleteAccountSection({ account, onReload }: Props) {
         ) : null}
 
         <div className="tip">
-          <Icon name="shield" /> Cancelar la baja reactiva la cuenta y conserva todo tu contenido.
+          <Icon name="shield" /> {t('deleteAccount.cancelTip')}
         </div>
 
         <div>
           <button className="primary" type="button" onClick={() => void cancel()} disabled={busy}>
-            {busy ? 'Cancelando…' : 'Cancelar solicitud de baja'}
+            {busy ? t('deleteAccount.cancelling') : t('deleteAccount.cancelRequest')}
           </button>
         </div>
       </section>
@@ -126,23 +130,19 @@ export default function DeleteAccountSection({ account, onReload }: Props) {
     <section aria-labelledby="baja-title" className="card pad stack">
       <div>
         <h2 id="baja-title" className="h-section" style={{ color: 'var(--red)' }}>
-          Dar de baja la cuenta
+          {t('deleteAccount.title')}
         </h2>
         <p className="hint" style={{ margin: 0 }}>
-          La cuenta no se elimina de inmediato: queda en un periodo reversible de{' '}
-          {GRACE_DAYS} días. Durante ese tiempo puedes cancelar la solicitud desde esta
-          misma pantalla.
+          {t('deleteAccount.intro', { days: GRACE_DAYS })}
         </p>
       </div>
 
       <div className="tip">
-        <Icon name="lock" /> Al finalizar el periodo se eliminan tu perfil, relatos,
-        comentarios, datos privados y archivos. La acción no se puede deshacer.
+        <Icon name="lock" /> {t('deleteAccount.dataTip')}
       </div>
 
       <div className="tip">
-        <Icon name="book" /> Descarga una copia de tus datos antes de continuar desde
-        Privacidad y mis datos.
+        <Icon name="book" /> {t('deleteAccount.downloadTip')}
       </div>
 
       {notice ? (
@@ -159,7 +159,7 @@ export default function DeleteAccountSection({ account, onReload }: Props) {
 
       <form onSubmit={submit} className="stack">
         <label className="field-label" style={{ marginTop: 0 }}>
-          Tu contraseña
+          {t('deleteAccount.password')}
           <input
             className="field"
             type="password"
@@ -171,7 +171,7 @@ export default function DeleteAccountSection({ account, onReload }: Props) {
         </label>
 
         <label className="field-label" style={{ marginTop: 0 }}>
-          Escribe {CONFIRMATION_WORD} para confirmar
+          {t('deleteAccount.confirmLabel', { word: CONFIRMATION_WORD })}
           <input
             className="field"
             value={confirmation}
@@ -182,7 +182,7 @@ export default function DeleteAccountSection({ account, onReload }: Props) {
 
         <div>
           <button type="submit" className="btn-danger" disabled={!ready || busy}>
-            {busy ? 'Solicitando…' : 'Solicitar baja reversible'}
+            {busy ? t('deleteAccount.requesting') : t('deleteAccount.request')}
           </button>
         </div>
       </form>

@@ -29,10 +29,14 @@ import {
   type DiaryEntryType,
 } from '@/lib/diary';
 import PageSkeleton, { SkeletonList } from '@/components/wy/PageSkeleton';
+import { useI18n } from '@/components/providers/I18nProvider';
+import { localeFor } from '@/lib/i18n/format';
 
 const DAYPART = 'Todo el día';
 const NOTE_MAX_LENGTH = 10_000;
 const TITLE_MAX_LENGTH = 100;
+
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
 type NoteEditorState = {
   mode: 'create' | 'edit';
@@ -65,10 +69,10 @@ function dateKey(value: string): string {
   }).format(date);
 }
 
-function dateLabel(value: string): string {
+function dateLabel(value: string, locale: string): string {
   const date = new Date(`${value}T12:00:00`);
   if (Number.isNaN(date.getTime())) return value;
-  const label = new Intl.DateTimeFormat('es-ES', {
+  const label = new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -76,10 +80,10 @@ function dateLabel(value: string): string {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-function timeLabel(value: string): string {
+function timeLabel(value: string, locale: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' }).format(date);
+  return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(date);
 }
 
 function dayRange(value: string): { from?: string; to?: string } {
@@ -90,10 +94,10 @@ function dayRange(value: string): { from?: string; to?: string } {
   return { from: from.toISOString(), to: to.toISOString() };
 }
 
-function entryTitle(entry: DiaryEntry): string {
-  if (entry.kind === 'NOTE') return entry.title?.trim() || 'Nota sin título';
+function entryTitle(entry: DiaryEntry, t: Translate): string {
+  if (entry.kind === 'NOTE') return entry.title?.trim() || t('diary.untitledNote');
   const emoji = entry.emotion?.name ? MOOD_EMOJI[entry.emotion.name] ?? '·' : '·';
-  return `${emoji} ${entry.emotion?.name ?? 'Emoción'} · ${entry.intensity ?? '—'}/10`;
+  return `${emoji} ${entry.emotion?.name ?? t('diary.emotionFallback')} · ${entry.intensity ?? '—'}/10`;
 }
 
 function entryContent(entry: DiaryEntry): string {
@@ -102,6 +106,7 @@ function entryContent(entry: DiaryEntry): string {
 
 export default function DiaryPage() {
   const router = useRouter();
+  const { t, language } = useI18n();
 
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -240,19 +245,19 @@ export default function DiaryPage() {
 
   const openAccount = () => {
     setSheet({
-      title: 'Tu cuenta',
+      title: t('nav.account'),
       rows: [
-        { label: 'Ir al Feed', icon: 'home', onClick: () => router.push('/feed') },
-        { label: 'Mis relatos', icon: 'book', onClick: () => router.push('/mis-relatos') },
-        { label: 'Mi perfil', icon: 'user', onClick: () => router.push('/cuenta') },
-        { label: 'Mis reportes', icon: 'flag', onClick: () => router.push('/mis-reportes') },
-        { label: 'Ayuda y soporte', icon: 'mail', onClick: () => router.push('/soporte') },
+        { label: t('accountMenu.goToFeed'), icon: 'home', onClick: () => router.push('/feed') },
+        { label: t('nav.myStories'), icon: 'book', onClick: () => router.push('/mis-relatos') },
+        { label: t('nav.myProfile'), icon: 'user', onClick: () => router.push('/cuenta') },
+        { label: t('accountMenu.myReports'), icon: 'flag', onClick: () => router.push('/mis-reportes') },
+        { label: t('accountMenu.helpSupport'), icon: 'mail', onClick: () => router.push('/soporte') },
         {
-          label: 'Privacidad y configuración',
+          label: t('settings.title'),
           icon: 'settings',
           onClick: () => router.push('/cuenta/configuracion'),
         },
-        { label: 'Cerrar sesión', icon: 'user', danger: true, onClick: () => void logout() },
+        { label: t('nav.logout'), icon: 'user', danger: true, onClick: () => void logout() },
       ],
     });
   };
@@ -290,7 +295,7 @@ export default function DiaryPage() {
         router.push('/ayuda');
         break;
       default:
-        notify('Esta sección llega con los próximos módulos.');
+        notify(t('common.comingSoon'));
     }
   };
 
@@ -340,7 +345,7 @@ export default function DiaryPage() {
     if (!noteEditor) return;
     const content = noteEditor.content.trim();
     if (!content) {
-      setNoteError('Escribe algo antes de guardar tu nota.');
+      setNoteError(t('diary.note.empty'));
       return;
     }
 
@@ -367,7 +372,11 @@ export default function DiaryPage() {
     }
 
     setNoteEditor(null);
-    notify(noteEditor.mode === 'edit' ? 'Cambios guardados.' : 'Nota guardada solo para ti.');
+    notify(
+      noteEditor.mode === 'edit'
+        ? t('feed.toast.changesSaved')
+        : t('diary.toast.noteSaved'),
+    );
     await load();
   };
 
@@ -406,7 +415,11 @@ export default function DiaryPage() {
     }
 
     setMoodEditor(null);
-    notify(moodEditor.mode === 'edit' ? 'Registro actualizado.' : 'Registro guardado en tu diario.');
+    notify(
+      moodEditor.mode === 'edit'
+        ? t('diary.toast.moodUpdated')
+        : t('diary.toast.moodSaved'),
+    );
     await load();
   };
 
@@ -423,7 +436,7 @@ export default function DiaryPage() {
 
     setDeleteTarget(null);
     setReader(null);
-    notify('Registro movido a tu papelera privada.');
+    notify(t('diary.toast.movedToTrash'));
     await load();
   };
 
@@ -439,7 +452,7 @@ export default function DiaryPage() {
     }
 
     setReader(null);
-    notify('Registro recuperado en tu diario.');
+    notify(t('diary.toast.restored'));
     await load();
   };
 
@@ -465,54 +478,63 @@ export default function DiaryPage() {
 
   const filtered = Boolean(query.trim() || date || filter !== 'ALL');
   const resultLabel = trash
-    ? `${entries.length} ${entries.length === 1 ? 'registro en la papelera' : 'registros en la papelera'}`
+    ? t(
+        entries.length === 1 ? 'diary.count.trash.one' : 'diary.count.trash.many',
+        { count: entries.length },
+      )
     : filtered
-      ? `${entries.length} ${entries.length === 1 ? 'resultado' : 'resultados'}`
-      : `${entries.length} ${entries.length === 1 ? 'registro guardado' : 'registros guardados'}`;
+      ? t(
+          entries.length === 1 ? 'diary.count.filtered.one' : 'diary.count.filtered.many',
+          { count: entries.length },
+        )
+      : t(
+          entries.length === 1 ? 'diary.count.saved.one' : 'diary.count.saved.many',
+          { count: entries.length },
+        );
 
   const renderNoteEditor = () =>
     noteEditor ? (
-      <div className="modal diary-editor" role="dialog" aria-modal="true" aria-label="Editor de nota privada">
+      <div className="modal diary-editor" role="dialog" aria-modal="true" aria-label={t('diary.editor.aria')}>
         <div className="modal-head">
           <div>
             <span className="diary-private">
-              <Icon name="lock" /> Solo para ti
+              <Icon name="lock" /> {t('diary.onlyYou')}
             </span>
-            <h2>{noteEditor.mode === 'edit' ? 'Editar nota' : 'Escribir una nota'}</h2>
+            <h2>{noteEditor.mode === 'edit' ? t('diary.editor.editTitle') : t('diary.editor.createTitle')}</h2>
           </div>
           <button
             className="close"
             type="button"
             onClick={() => setNoteEditor(null)}
-            aria-label="Cerrar editor de nota"
+            aria-label={t('diary.editor.closeAria')}
           >
             <Icon name="x" />
           </button>
         </div>
 
         <label htmlFor="diaryTitle">
-          Título <span>(opcional)</span>
+          {t('diary.editor.titleLabel')} <span>{t('diary.editor.optional')}</span>
         </label>
         <input
           id="diaryTitle"
           maxLength={TITLE_MAX_LENGTH}
           value={noteEditor.title}
-          placeholder="Un nombre para este recuerdo o idea"
+          placeholder={t('diary.editor.titlePlaceholder')}
           onChange={(event) => setNoteEditor((prev) => (prev ? { ...prev, title: event.target.value } : prev))}
         />
 
-        <label htmlFor="diaryText">Mi nota</label>
+        <label htmlFor="diaryText">{t('diary.editor.noteLabel')}</label>
         <textarea
           id="diaryText"
           maxLength={NOTE_MAX_LENGTH}
           value={noteEditor.content}
-          placeholder="Una alegría, algo que pasó hoy, una idea…"
+          placeholder={t('diary.editor.notePlaceholder')}
           onChange={(event) => setNoteEditor((prev) => (prev ? { ...prev, content: event.target.value } : prev))}
         />
         <div className="diary-text-count">
-          {noteEditor.content.length}/{NOTE_MAX_LENGTH} caracteres
+          {t('diary.editor.charCount', { count: noteEditor.content.length, max: NOTE_MAX_LENGTH })}
         </div>
-        <p className="diary-storage-note">Solo tú puedes verla. No se publica en el feed.</p>
+        <p className="diary-storage-note">{t('diary.editor.storageNote')}</p>
 
         {noteError ? (
           <p className="diary-error" role="alert">
@@ -522,10 +544,14 @@ export default function DiaryPage() {
 
         <div className="modal-actions">
           <button className="ghost" type="button" onClick={() => setNoteEditor(null)} disabled={savingNote}>
-            Cancelar
+            {t('common.cancel')}
           </button>
           <button className="primary" type="button" onClick={() => void saveNote()} disabled={savingNote}>
-            {savingNote ? 'Guardando…' : noteEditor.mode === 'edit' ? 'Guardar cambios' : 'Guardar nota'}
+            {savingNote
+              ? t('diary.editor.saving')
+              : noteEditor.mode === 'edit'
+                ? t('common.saveChanges')
+                : t('diary.editor.save')}
           </button>
         </div>
       </div>
@@ -552,30 +578,32 @@ export default function DiaryPage() {
 
   const renderReader = () =>
     reader ? (
-      <div className="modal diary-reader" role="dialog" aria-modal="true" aria-label="Lectura privada">
+      <div className="modal diary-reader" role="dialog" aria-modal="true" aria-label={t('diary.reader.aria')}>
         <div className="modal-head">
           <span className="diary-private">
-            <Icon name="lock" /> {reader.kind === 'NOTE' ? 'Nota privada' : 'Registro privado'}
+            <Icon name="lock" />{' '}
+            {reader.kind === 'NOTE' ? t('diary.reader.noteTag') : t('diary.reader.entryTag')}
           </span>
-          <button className="close" type="button" onClick={() => setReader(null)} aria-label="Cerrar lectura">
+          <button className="close" type="button" onClick={() => setReader(null)} aria-label={t('diary.reader.closeAria')}>
             <Icon name="x" />
           </button>
         </div>
 
         <p className="diary-entry-meta">
-          {dateLabel(dateKey(reader.occurredAt))} · {timeLabel(reader.occurredAt)}
+          {dateLabel(dateKey(reader.occurredAt), localeFor(language))} · {timeLabel(reader.occurredAt, localeFor(language))}
         </p>
-        <h2>{entryTitle(reader)}</h2>
+        <h2>{entryTitle(reader, t)}</h2>
         {entryContent(reader) ? (
           <div className="diary-full-text">{entryContent(reader)}</div>
         ) : (
-          <p>Este registro no tiene una nota adicional.</p>
+          <p>{t('diary.reader.noNote')}</p>
         )}
 
         <div className="modal-actions">
           {trash ? (
             <button className="primary" type="button" onClick={() => void restoreEntry(reader)} disabled={busyId === reader.id}>
-              <Icon name="restore" /> {busyId === reader.id ? 'Restaurando…' : 'Restaurar'}
+              <Icon name="restore" />{' '}
+              {busyId === reader.id ? t('diary.restoring') : t('diary.restore')}
             </button>
           ) : (
             <>
@@ -587,10 +615,11 @@ export default function DiaryPage() {
                   setReader(null);
                 }}
               >
-                Eliminar
+                {t('diary.delete')}
               </button>
               <button className="primary" type="button" onClick={() => editEntry(reader)}>
-                <Icon name="edit" /> Editar {reader.kind === 'NOTE' ? 'nota' : 'emoción'}
+                <Icon name="edit" />{' '}
+                {reader.kind === 'NOTE' ? t('diary.reader.editNote') : t('diary.reader.editMood')}
               </button>
             </>
           )}
@@ -600,25 +629,27 @@ export default function DiaryPage() {
 
   const renderDelete = () =>
     deleteTarget ? (
-      <div className="modal diary-confirm" role="dialog" aria-modal="true" aria-label="Confirmar eliminación">
+      <div className="modal diary-confirm" role="dialog" aria-modal="true" aria-label={t('diary.deleteDialog.aria')}>
         <div className="modal-head">
           <h2>
-            ¿Eliminar {deleteTarget.kind === 'NOTE' ? 'esta nota' : 'este registro de emoción'}?
+            {deleteTarget.kind === 'NOTE'
+              ? t('diary.deleteDialog.noteTitle')
+              : t('diary.deleteDialog.moodTitle')}
           </h2>
           <button
             className="close"
             type="button"
             onClick={() => setDeleteTarget(null)}
-            aria-label="Cancelar eliminación"
+            aria-label={t('diary.deleteDialog.cancelAria')}
           >
             <Icon name="x" />
           </button>
         </div>
-        <p>Se moverá a tu papelera privada. Podrás restaurarlo cuando quieras.</p>
-        <p className="diary-delete-title">{entryTitle(deleteTarget)}</p>
+        <p>{t('diary.deleteDialog.copy')}</p>
+        <p className="diary-delete-title">{entryTitle(deleteTarget, t)}</p>
         <div className="modal-actions">
           <button className="secondary" type="button" onClick={() => setDeleteTarget(null)}>
-            Cancelar
+            {t('common.cancel')}
           </button>
           <button
             className="primary"
@@ -626,7 +657,7 @@ export default function DiaryPage() {
             onClick={() => void removeEntry(deleteTarget)}
             disabled={busyId === deleteTarget.id}
           >
-            {busyId === deleteTarget.id ? 'Eliminando…' : 'Eliminar'}
+            {busyId === deleteTarget.id ? t('diary.deleting') : t('diary.delete')}
           </button>
         </div>
       </div>
@@ -663,44 +694,45 @@ export default function DiaryPage() {
         <header className="diary-heading space-description">
           <div>
             <span className="diary-private">
-              <Icon name="lock" /> Solo para ti · Opcional
+              <Icon name="lock" /> {t('diary.header.badge')}
             </span>
-            <h1>Mi diario</h1>
-            <p>
-              Escribe recuerdos e ideas, o registra cómo te sientes. Aquí encontrarás tus notas y emociones
-              guardadas; solo tú puedes verlas.
-            </p>
+            <h1>{t('spaceNav.diary')}</h1>
+            <p>{t('diary.subtitle')}</p>
           </div>
-          <button className="guide-btn" type="button" onClick={() => setGuideOpen(true)} aria-label="Cómo usar Mi diario">
+          <button className="guide-btn" type="button" onClick={() => setGuideOpen(true)} aria-label={t('diary.guideAria')}>
             <Icon name="help" />
-            <span>Cómo usarlo</span>
+            <span>{t('diary.guide')}</span>
           </button>
         </header>
 
         <div className="diary-create-actions">
           <button className="primary" type="button" onClick={openNewNote}>
-            <Icon name="edit" /> Escribir una nota
+            <Icon name="edit" /> {t('diary.action.newNote')}
           </button>
           <button className="secondary" type="button" onClick={openNewMood}>
-            <Icon name="pulse" /> Registrar cómo me siento
+            <Icon name="pulse" /> {t('diary.action.logMood')}
           </button>
         </div>
 
-        <p className="diary-storage-note">
-          Tus notas y emociones son privadas. No se publican en tu perfil ni en el feed.
-        </p>
+        <p className="diary-storage-note">{t('diary.privacyNote')}</p>
 
         <section className="diary-history" aria-labelledby="diaryHistoryTitle">
           <div className="diary-history-heading">
-            <h2 id="diaryHistoryTitle">{trash ? 'Papelera privada' : 'Mis notas y emociones'}</h2>
+            <h2 id="diaryHistoryTitle">
+              {trash ? t('diary.history.trashTitle') : t('diary.history.title')}
+            </h2>
             <button className={`text-link ${trash ? 'active' : ''}`} type="button" onClick={toggleTrash} aria-pressed={trash}>
-              {trash ? 'Volver al diario' : `Papelera${trashCount ? ` (${trashCount})` : ''}`}
+              {trash
+                ? t('diary.history.backToDiary')
+                : trashCount
+                  ? t('diary.history.trashCount', { count: trashCount })
+                  : t('diary.history.trash')}
             </button>
           </div>
           <p className="diary-history-help">
             {trash
-              ? 'Aquí puedes recuperar las notas y emociones que eliminaste.'
-              : 'Aquí encontrarás las notas y emociones que has guardado. Solo tú puedes verlas.'}
+              ? t('diary.history.trashCopy')
+              : t('diary.history.copy')}
           </p>
 
           <div className="diary-search-row">
@@ -712,12 +744,12 @@ export default function DiaryPage() {
                 value={query}
                 maxLength={200}
                 autoComplete="off"
-                placeholder="Buscar una nota o emoción"
+                placeholder={t('diary.search.placeholder')}
                 onChange={(event) => setQuery(event.target.value)}
               />
             </label>
             <label className="diary-date-filter" htmlFor="diaryDateFilter">
-              <span>Filtrar por fecha</span>
+              <span>{t('diary.search.dateLabel')}</span>
               <input
                 id="diaryDateFilter"
                 type="date"
@@ -728,12 +760,12 @@ export default function DiaryPage() {
             </label>
           </div>
 
-          <div className="diary-filters" role="group" aria-label="Tipo de registro">
+          <div className="diary-filters" role="group" aria-label={t('diary.filters.aria')}>
             {[
-              ['ALL', 'Todas'],
-              ['NOTE', 'Notas'],
-              ['EMOTIONAL', 'Emociones'],
-            ].map(([key, label]) => (
+              ['ALL', 'diary.filters.all'],
+              ['NOTE', 'diary.filters.notes'],
+              ['EMOTIONAL', 'diary.filters.emotions'],
+            ].map(([key, labelKey]) => (
               <button
                 key={key}
                 className={`filter-pill ${filter === key ? 'active' : ''}`}
@@ -741,19 +773,19 @@ export default function DiaryPage() {
                 aria-pressed={filter === key}
                 onClick={() => setFilter(key as DiaryEntryType)}
               >
-                {label}
+                {t(labelKey)}
               </button>
             ))}
             {filtered ? (
               <button className="text-link" type="button" onClick={clearFilters}>
-                Limpiar filtros
+                {t('diary.filters.clear')}
               </button>
             ) : null}
           </div>
 
           <p className="diary-result-count" aria-live="polite">
             {resultLabel}
-            {nextCursor ? ' · Hay más para cargar' : ''}
+            {nextCursor ? t('diary.count.more') : ''}
           </p>
 
           {listLoading ? <SkeletonList count={2} /> : null}
@@ -762,7 +794,7 @@ export default function DiaryPage() {
             <div className="auth-error" role="alert">
               {error}
               <button className="text-link" type="button" onClick={() => void load()} style={{ marginLeft: 8 }}>
-                Reintentar
+                {t('common.retry')}
               </button>
             </div>
           ) : null}
@@ -774,25 +806,25 @@ export default function DiaryPage() {
               </span>
               <h3>
                 {filtered
-                  ? 'No encontramos notas ni emociones con esos filtros'
+                  ? t('diary.empty.filteredTitle')
                   : trash
-                    ? 'Tu papelera está vacía'
-                    : 'Tu diario comienza cuando tú quieras'}
+                    ? t('diary.empty.trashTitle')
+                    : t('diary.empty.title')}
               </h3>
               <p>
                 {filtered
-                  ? 'Prueba otras palabras o limpia los filtros.'
+                  ? t('diary.empty.filteredCopy')
                   : trash
-                    ? 'Aquí puedes recuperar las notas y emociones que elimines.'
-                    : 'Puedes guardar una idea, una alegría, un recuerdo o cómo te sientes. No necesitas escribir todos los días.'}
+                    ? t('diary.empty.trashCopy')
+                    : t('diary.empty.copy')}
               </p>
               {filtered ? (
                 <button className="text-link" type="button" onClick={clearFilters}>
-                  Limpiar filtros
+                  {t('diary.filters.clear')}
                 </button>
               ) : trash ? null : (
                 <button className="text-link" type="button" onClick={openNewNote}>
-                  Escribir mi primera nota
+                  {t('diary.empty.cta')}
                 </button>
               )}
             </div>
@@ -801,15 +833,15 @@ export default function DiaryPage() {
           {!listLoading && !error
             ? groups.map((group) => (
                 <div className="diary-day-group" key={group.date}>
-                  <h3 className="diary-date">{dateLabel(group.date)}</h3>
+                  <h3 className="diary-date">{dateLabel(group.date, localeFor(language))}</h3>
                   {group.items.map((entry) => (
                     <article className="diary-entry" key={`${entry.kind}-${entry.id}`}>
                       <div className="diary-entry-meta">
                         <span>
                           <Icon name={entry.kind === 'NOTE' ? 'edit' : 'pulse'} />
-                          {entry.kind === 'NOTE' ? 'Nota' : 'Emoción'}
+                          {entry.kind === 'NOTE' ? t('diary.type.note') : t('diary.type.mood')}
                         </span>
-                        <time dateTime={entry.occurredAt}>{timeLabel(entry.occurredAt)}</time>
+                        <time dateTime={entry.occurredAt}>{timeLabel(entry.occurredAt, localeFor(language))}</time>
                       </div>
 
                       <button
@@ -818,7 +850,7 @@ export default function DiaryPage() {
                         disabled={trash}
                         onClick={() => setReader(entry)}
                       >
-                        <span className="diary-entry-title">{entryTitle(entry)}</span>
+                        <span className="diary-entry-title">{entryTitle(entry, t)}</span>
                         {entryContent(entry) ? (
                           <span className="diary-entry-excerpt">{entryContent(entry)}</span>
                         ) : null}
@@ -827,27 +859,32 @@ export default function DiaryPage() {
                       <div className="diary-entry-actions">
                         {trash ? (
                           <>
-                            <small>Eliminada el {dateLabel(dateKey(entry.deletedAt ?? entry.occurredAt))}</small>
+                            <small>
+                              {t('diary.deletedOn', {
+                                date: dateLabel(dateKey(entry.deletedAt ?? entry.occurredAt), localeFor(language)),
+                              })}
+                            </small>
                             <button
                               className="text-link"
                               type="button"
                               onClick={() => void restoreEntry(entry)}
                               disabled={busyId === entry.id}
                             >
-                              <Icon name="restore" /> {busyId === entry.id ? 'Restaurando…' : 'Restaurar'}
+                              <Icon name="restore" />{' '}
+                              {busyId === entry.id ? t('diary.restoring') : t('diary.restore')}
                             </button>
                           </>
                         ) : (
                           <>
                             <button className="text-link" type="button" onClick={() => editEntry(entry)}>
-                              <Icon name="edit" /> Editar
+                              <Icon name="edit" /> {t('diary.edit')}
                             </button>
                             <button
                               className="text-link diary-delete"
                               type="button"
                               onClick={() => setDeleteTarget(entry)}
                             >
-                              <Icon name="trash" /> Eliminar
+                              <Icon name="trash" /> {t('diary.delete')}
                             </button>
                           </>
                         )}
@@ -861,7 +898,7 @@ export default function DiaryPage() {
           {!listLoading && !error && nextCursor ? (
             <div className="diary-load-more-wrap">
               <button className="secondary diary-load-more" type="button" onClick={() => void loadMore()} disabled={loadingMore}>
-                {loadingMore ? 'Cargando…' : 'Cargar más'}
+                {loadingMore ? t('common.loading') : t('diary.loadMore')}
               </button>
             </div>
           ) : null}

@@ -18,6 +18,7 @@ import {
 } from '@/lib/follows';
 import { unfollowStory } from '@/lib/interactions';
 import PageSkeleton from '@/components/wy/PageSkeleton';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 type FollowingTab = 'authors' | 'stories';
 
@@ -28,6 +29,7 @@ function initialsOf(name?: string | null) {
 
 export default function FollowingPage() {
   const router = useRouter();
+  const { t } = useI18n();
 
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -108,15 +110,15 @@ export default function FollowingPage() {
 
   const openAccount = () => {
     setSheet({
-      title: 'Tu cuenta',
+      title: t('nav.account'),
       rows: [
-        { label: 'Ir al Feed', icon: 'home', onClick: () => router.push('/feed') },
-        { label: 'Mis relatos', icon: 'book', onClick: () => router.push('/mis-relatos') },
-        { label: 'Editar perfil', icon: 'edit', onClick: () => router.push('/perfil/editar') },
-        { label: 'Mis reportes', icon: 'flag', onClick: () => router.push('/mis-reportes') },
-        { label: 'Ayuda y soporte', icon: 'mail', onClick: () => router.push('/soporte') },
-        { label: 'Configuración de la cuenta', icon: 'settings', onClick: () => router.push('/cuenta/configuracion') },
-        { label: 'Cerrar sesión', icon: 'user', danger: true, onClick: () => void logout() },
+        { label: t('accountMenu.goToFeed'), icon: 'home', onClick: () => router.push('/feed') },
+        { label: t('nav.myStories'), icon: 'book', onClick: () => router.push('/mis-relatos') },
+        { label: t('accountMenu.editProfile'), icon: 'edit', onClick: () => router.push('/perfil/editar') },
+        { label: t('accountMenu.myReports'), icon: 'flag', onClick: () => router.push('/mis-reportes') },
+        { label: t('accountMenu.helpSupport'), icon: 'mail', onClick: () => router.push('/soporte') },
+        { label: t('nav.settings'), icon: 'settings', onClick: () => router.push('/cuenta/configuracion') },
+        { label: t('nav.logout'), icon: 'user', danger: true, onClick: () => void logout() },
       ],
     });
   };
@@ -154,7 +156,7 @@ export default function FollowingPage() {
         router.push('/ayuda');
         break;
       default:
-        notify('Esta sección llega con los próximos módulos.');
+        notify(t('common.comingSoon'));
     }
   };
 
@@ -214,8 +216,12 @@ export default function FollowingPage() {
       <section className="screen following-page">
         <div className="screen-heading">
           <div>
-            <h1>Siguiendo</h1>
-            <p>{name ? `${name}, ` : ''}elige si quieres ver autores o historias que continúan.</p>
+            <h1>{t('common.following')}</h1>
+            <p>
+              {name
+                ? t('following.subtitleNamed', { name })
+                : t('following.subtitle')}
+            </p>
           </div>
         </div>
 
@@ -226,7 +232,7 @@ export default function FollowingPage() {
             aria-current={tab === 'authors' ? 'page' : undefined}
             onClick={() => setTab('authors')}
           >
-            Autores
+            {t('following.authors')}
           </button>
           <button
             type="button"
@@ -234,21 +240,21 @@ export default function FollowingPage() {
             aria-current={tab === 'stories' ? 'page' : undefined}
             onClick={() => setTab('stories')}
           >
-            Relatos
+            {t('common.stories')}
           </button>
         </div>
 
         <p className="following-explainer">
           {tab === 'authors'
-            ? 'Seguir a un autor muestra sus nuevos relatos en tu feed Siguiendo.'
-            : 'Seguir un relato te avisa solo cuando el autor añade una continuación.'}
+            ? t('following.explainAuthors')
+            : t('following.explainStories')}
         </p>
 
         {error ? (
           <div className="auth-error" role="alert">
             {error}
             <button className="text-link" type="button" onClick={() => void loadAll()} style={{ marginLeft: 8 }}>
-              Reintentar
+              {t('common.retry')}
             </button>
           </div>
         ) : null}
@@ -262,7 +268,7 @@ export default function FollowingPage() {
                     className="explore-person-avatar"
                     type="button"
                     onClick={() => router.push(`/personaje/${encodeURIComponent(person.name)}`)}
-                    aria-label={`Ver perfil de ${person.name}`}
+                    aria-label={t('explore.viewProfileAria', { name: person.name })}
                   >
                     <Avatar
                       initials={initialsOf(person.name)}
@@ -286,17 +292,17 @@ export default function FollowingPage() {
                     disabled={busyAuthor === person.name}
                     onClick={() => void toggleFollow(person.name)}
                   >
-                    Siguiendo
+                    {t('common.following')}
                   </button>
                 </article>
               ))}
             </div>
           ) : (
             <div className="empty-state">
-              <h2>Aún no sigues autores</h2>
-              <p>Explora relatos y encuentra personas con las que conectar.</p>
+              <h2>{t('following.emptyAuthorsTitle')}</h2>
+              <p>{t('following.emptyAuthorsCopy')}</p>
               <button className="secondary" type="button" onClick={() => router.push('/explorar')}>
-                Explorar relatos
+                {t('feed.empty.cta')}
               </button>
             </div>
           )
@@ -321,7 +327,7 @@ export default function FollowingPage() {
                   </div>
                   <div className="story-row-actions">
                     <button className="secondary" type="button" onClick={() => router.push(`/relato/${story.id}`)}>
-                      Leer relato
+                      {t('myStories.readStory')}
                     </button>
                     <button
                       className="text-link danger"
@@ -329,7 +335,7 @@ export default function FollowingPage() {
                       disabled={busyStory === story.id}
                       onClick={() => void removeFollowedStory(story.id)}
                     >
-                      Dejar de seguir
+                      {t('following.unfollow')}
                     </button>
                   </div>
                 </article>
@@ -337,10 +343,10 @@ export default function FollowingPage() {
             </div>
           ) : (
             <div className="empty-state">
-              <h2>Aún no sigues relatos</h2>
-              <p>Cuando sigas un relato, aparecerá aquí para que no pierdas sus continuaciones.</p>
+              <h2>{t('following.emptyStoriesTitle')}</h2>
+              <p>{t('following.emptyStoriesCopy')}</p>
               <button className="secondary" type="button" onClick={() => router.push('/feed')}>
-                Ir al feed
+                {t('following.goToFeed')}
               </button>
             </div>
           )

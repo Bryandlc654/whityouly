@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { saveCharacterPrivacy } from '@/lib/characters';
 import type { PrivacySettings } from '@/components/feed/types';
 import Icon from '@/components/wy/Icon';
+import { useI18n } from '@/components/providers/I18nProvider';
 import ContentPreferencesSection from './ContentPreferencesSection';
 
 interface Props {
@@ -18,12 +19,13 @@ const DEFAULTS: PrivacySettings = {
   showFollowing: false,
 };
 
-const VISIBILITIES: { value: PrivacySettings['profileVisibility']; label: string; hint: string }[] = [
-  { value: 'PUBLIC', label: 'Público', hint: 'Tu perfil aparece en búsquedas y enlaces.' },
-  { value: 'PRIVATE', label: 'Privado', hint: 'Tu perfil deja de ser visible para la comunidad.' },
+const VISIBILITIES: { value: PrivacySettings['profileVisibility']; labelKey: string; hintKey: string }[] = [
+  { value: 'PUBLIC', labelKey: 'common.public', hintKey: 'privacy.visibilityPublicHint' },
+  { value: 'PRIVATE', labelKey: 'common.private', hintKey: 'privacy.visibilityPrivateHint' },
 ];
 
 export default function PrivacySection({ settings, onSaved }: Props) {
+  const { t } = useI18n();
   const initial = { ...DEFAULTS, ...(settings ?? {}) };
   const [values, setValues] = useState<PrivacySettings>(initial);
   const [status, setStatus] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
@@ -45,7 +47,7 @@ export default function PrivacySection({ settings, onSaved }: Props) {
     if (result.status === 'ok') {
       setValues(result.data);
       onSaved(result.data);
-      setStatus({ kind: 'ok', text: 'Ajustes de privacidad guardados.' });
+      setStatus({ kind: 'ok', text: t('privacy.saved') });
       return;
     }
 
@@ -57,16 +59,15 @@ export default function PrivacySection({ settings, onSaved }: Props) {
     <section aria-labelledby="privacidad-title" className="card pad stack">
       <div>
         <h2 id="privacidad-title" className="h-section">
-          Privacidad
+          {t('privacy.title')}
         </h2>
         <p className="muted small" style={{ marginTop: 4 }}>
-          Tú decides qué información personal comparte la comunidad. Tu correo nunca aparece en el
-          perfil público: solo lo ve la persona detrás de tu seudónimo.
+          {t('privacy.intro')}
         </p>
       </div>
 
       <div>
-        <label className="field-label">Visibilidad del perfil</label>
+        <label className="field-label">{t('privacy.visibility')}</label>
         <div className="segmented">
           {VISIBILITIES.map((option) => (
             <button
@@ -76,25 +77,25 @@ export default function PrivacySection({ settings, onSaved }: Props) {
               aria-pressed={values.profileVisibility === option.value}
               onClick={() => setValues((prev) => ({ ...prev, profileVisibility: option.value }))}
             >
-              {option.label}
+              {t(option.labelKey)}
             </button>
           ))}
         </div>
         <p className="muted small" style={{ marginTop: 6 }}>
-          {VISIBILITIES.find((option) => option.value === values.profileVisibility)?.hint}
+          {t(VISIBILITIES.find((option) => option.value === values.profileVisibility)?.hintKey ?? 'privacy.visibilityPublicHint')}
         </p>
       </div>
 
       <div>
-        <label className="field-label">Qué muestras en tu perfil</label>
+        <label className="field-label">{t('privacy.whatYouShow')}</label>
         <div className="settings-list">
           <label className="settings-row">
             <span>
               <Icon name="user" />
             </span>
             <span>
-              <b>Mostrar mi avatar</b>
-              <small>Si lo ocultas, solo se verá tu seudónimo.</small>
+              <b>{t('privacy.showAvatar')}</b>
+              <small>{t('privacy.showAvatarHint')}</small>
             </span>
             <span>
               <input
@@ -112,8 +113,8 @@ export default function PrivacySection({ settings, onSaved }: Props) {
               <Icon name="book" />
             </span>
             <span>
-              <b>Mostrar mi biografía</b>
-              <small>Ocúltala si prefieres no compartir detalles personales.</small>
+              <b>{t('privacy.showBio')}</b>
+              <small>{t('privacy.showBioHint')}</small>
             </span>
             <span>
               <input
@@ -131,8 +132,8 @@ export default function PrivacySection({ settings, onSaved }: Props) {
               <Icon name="users" />
             </span>
             <span>
-              <b>Mostrar a quién sigo</b>
-              <small>Si lo desactivas, solo tú podrás ver tu lista de seguidos.</small>
+              <b>{t('privacy.showFollowing')}</b>
+              <small>{t('privacy.showFollowingHint')}</small>
             </span>
             <span>
               <input
@@ -161,7 +162,7 @@ export default function PrivacySection({ settings, onSaved }: Props) {
 
       <div>
         <button type="button" className="primary" onClick={() => void save()} disabled={!dirty || saving}>
-          {saving ? 'Guardando…' : 'Guardar cambios'}
+          {saving ? t('privacy.saving') : t('common.saveChanges')}
         </button>
       </div>
     </section>

@@ -4,62 +4,64 @@ import { useRouter } from 'next/navigation';
 import Icon from '@/components/wy/Icon';
 import type { IconName } from '@/components/wy/icons';
 import ProfileShell from '@/components/wy/ProfileShell';
+import { useI18n } from '@/components/providers/I18nProvider';
 
-const GUIDELINES: { icon: IconName; title: string; body: string }[] = [
+const GUIDELINES: { icon: IconName; titleKey: string; bodyKey: string }[] = [
   {
     icon: 'heart',
-    title: 'Acompaña, no diagnostiques',
-    body: 'Habla desde tu experiencia. No indiques tratamientos ni afirmes qué condición tiene otra persona.',
+    titleKey: 'help.norms.g1.title',
+    bodyKey: 'help.norms.g1.copy',
   },
   {
     icon: 'shield',
-    title: 'Protege la identidad',
-    body: 'No publiques nombres reales, direcciones, teléfonos, centros de estudio o lugares de trabajo.',
+    titleKey: 'help.norms.g2.title',
+    bodyKey: 'help.norms.g2.copy',
   },
   {
     icon: 'message',
-    title: 'Sin acoso ni humillación',
-    body: 'No se permiten amenazas, burlas, presión, contenido discriminatorio ni ataques personales.',
+    titleKey: 'help.norms.g3.title',
+    bodyKey: 'help.norms.g3.copy',
   },
   {
     icon: 'flag',
-    title: 'Reporta situaciones de riesgo',
-    body: 'Utiliza el reporte cuando veas exposición de datos, violencia, crisis o contenido que pueda dañar.',
+    titleKey: 'help.norms.g4.title',
+    bodyKey: 'help.norms.g4.copy',
   },
 ];
 
 export default function CommunityGuidelinesPage() {
   const router = useRouter();
+  const { t } = useI18n();
 
   return (
     <ProfileShell>
       <section className="screen help-v58 help-subpage">
         <div className="screen-back">
           <button className="ghost" type="button" onClick={() => router.push('/ayuda')}>
-            ← Ayuda y seguridad
+            {t('help.back')}
           </button>
           <div>
-            <h1>Normas de la comunidad</h1>
-            <p>Reglas simples para compartir y acompañar sin hacer daño.</p>
+            <h1>{t('help.norms.title')}</h1>
+            <p>{t('help.norms.subtitle')}</p>
           </div>
         </div>
 
         <div className="help-grid">
           {GUIDELINES.map((guideline) => (
-            <article className="card help-card" key={guideline.title}>
+            <article className="card help-card" key={guideline.titleKey}>
               <span>
                 <Icon name={guideline.icon} />
               </span>
-              <h3>{guideline.title}</h3>
-              <p>{guideline.body}</p>
+              <h3>{t(guideline.titleKey)}</h3>
+              <p>{t(guideline.bodyKey)}</p>
             </article>
           ))}
         </div>
 
         <div className="tip">
-          <b>La moderación considera el contexto.</b>
+          <b>{t('help.norms.tipTitle')}</b>
           <br />
-          Un reporte no elimina automáticamente una publicación: inicia una revisión de seguridad.
+          {t('help.norms.tipCopy')}
         </div>
       </section>
     </ProfileShell>

@@ -11,30 +11,46 @@ import {
   SUPPORT_BODY_MAX_LENGTH,
   SUPPORT_BODY_MIN_LENGTH,
   SUPPORT_CATEGORIES,
-  SUPPORT_CATEGORY_LABELS,
-  SUPPORT_STATUS_LABELS,
   type SupportCategory,
   type SupportStatus,
   type SupportTicket,
 } from '@/lib/support';
 import { SkeletonList } from '@/components/wy/PageSkeleton';
+import { useI18n } from '@/components/providers/I18nProvider';
+import { localeFor } from '@/lib/i18n/format';
 
 type Tab = 'new' | 'mine';
 type Filter = SupportStatus | 'ALL';
 
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: 'ALL', label: 'Todas' },
-  { id: 'OPEN', label: 'Abiertas' },
-  { id: 'IN_PROGRESS', label: 'En revisión' },
-  { id: 'RESOLVED', label: 'Resueltas' },
-  { id: 'CLOSED', label: 'Cerradas' },
+const FILTERS: { id: Filter; labelKey: string }[] = [
+  { id: 'ALL', labelKey: 'support.filter.all' },
+  { id: 'OPEN', labelKey: 'support.filter.open' },
+  { id: 'IN_PROGRESS', labelKey: 'support.filter.inProgress' },
+  { id: 'RESOLVED', labelKey: 'support.filter.resolved' },
+  { id: 'CLOSED', labelKey: 'support.filter.closed' },
 ];
 
-function formatDate(value: string | null): string {
+const CATEGORY_KEYS: Record<SupportCategory, string> = {
+  ACCOUNT: 'support.category.ACCOUNT',
+  MODERATION: 'support.category.MODERATION',
+  STORY: 'support.category.STORY',
+  BUG: 'support.category.BUG',
+  PRIVACY: 'support.category.PRIVACY',
+  OTHER: 'support.category.OTHER',
+};
+
+const STATUS_KEYS: Record<SupportStatus, string> = {
+  OPEN: 'support.status.OPEN',
+  IN_PROGRESS: 'support.status.IN_PROGRESS',
+  RESOLVED: 'support.status.RESOLVED',
+  CLOSED: 'support.status.CLOSED',
+};
+
+function formatDate(value: string | null, locale: string): string {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('es-ES', {
+  return new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -51,6 +67,8 @@ function statusClass(status: SupportStatus): string {
 
 export default function SupportPage() {
   const router = useRouter();
+  const { t, language } = useI18n();
+  const dateLocale = localeFor(language);
 
   const [tab, setTab] = useState<Tab>('new');
   const [category, setCategory] = useState<SupportCategory>('ACCOUNT');
@@ -112,7 +130,7 @@ export default function SupportPage() {
 
     const text = body.trim();
     if (text.length < SUPPORT_BODY_MIN_LENGTH) {
-      setFormError(`Cuéntanos un poco más (mínimo ${SUPPORT_BODY_MIN_LENGTH} caracteres).`);
+      setFormError(t('support.form.tooShort', { min: SUPPORT_BODY_MIN_LENGTH }));
       return;
     }
 
@@ -130,7 +148,7 @@ export default function SupportPage() {
     }
 
     setBody('');
-    setFormNotice('Solicitud enviada. Puedes seguir su estado en “Mis solicitudes”.');
+    setFormNotice(t('support.form.sent'));
     setTab('mine');
     setFilter('ALL');
     void load('ALL');
@@ -141,11 +159,11 @@ export default function SupportPage() {
       <section className="screen">
         <div className="screen-heading">
           <div>
-            <h1>Ayuda y soporte</h1>
-            <p>Escríbenos y sigue el estado de tus solicitudes.</p>
+            <h1>{t('support.title')}</h1>
+            <p>{t('support.subtitle')}</p>
           </div>
           <button className="ghost" type="button" onClick={() => router.push('/cuenta')}>
-            Volver a configuración
+            {t('support.back')}
           </button>
         </div>
 
@@ -155,7 +173,7 @@ export default function SupportPage() {
           </p>
         ) : null}
 
-        <div className="segmented" role="tablist" aria-label="Soporte">
+        <div className="segmented" role="tablist" aria-label={t('support.tabsAria')}>
           <button
             type="button"
             role="tab"
@@ -163,7 +181,7 @@ export default function SupportPage() {
             className={tab === 'new' ? 'active' : undefined}
             onClick={() => setTab('new')}
           >
-            Contactar soporte
+            {t('support.tab.new')}
           </button>
           <button
             type="button"
@@ -175,7 +193,7 @@ export default function SupportPage() {
               if (!loaded) void load(filter);
             }}
           >
-            Mis solicitudes
+            {t('support.tab.mine')}
           </button>
         </div>
 
@@ -186,7 +204,7 @@ export default function SupportPage() {
                 {formError}
               </p>
             ) : null}
-            <label htmlFor="support-category">Motivo</label>
+            <label htmlFor="support-category">{t('support.form.category')}</label>
             <select
               id="support-category"
               className="field"
@@ -196,12 +214,12 @@ export default function SupportPage() {
             >
               {SUPPORT_CATEGORIES.map((item) => (
                 <option key={item} value={item}>
-                  {SUPPORT_CATEGORY_LABELS[item]}
+                  {t(CATEGORY_KEYS[item])}
                 </option>
               ))}
             </select>
 
-            <label htmlFor="support-body">Cuéntanos qué ocurrió</label>
+            <label htmlFor="support-body">{t('support.form.body')}</label>
             <textarea
               id="support-body"
               className="field"
@@ -210,7 +228,7 @@ export default function SupportPage() {
               required
               value={body}
               onChange={(event) => setBody(event.target.value)}
-              placeholder="Incluye lo necesario para entender el caso. No escribas contraseñas ni datos sensibles."
+              placeholder={t('support.form.placeholder')}
               disabled={sending}
             />
             <span className="char-count">
@@ -218,22 +236,21 @@ export default function SupportPage() {
             </span>
 
             <div className="moderation-context" style={{ marginTop: 14 }}>
-              Por seguridad, no incluyas contraseñas, códigos de acceso ni datos de pago. El
-              equipo de soporte nunca te los pedirá por este medio.
+              {t('support.form.security')}
             </div>
 
             <div className="editor-actions">
               <span className="char-count" />
               <div>
                 <button className="primary" type="submit" disabled={sending}>
-                  {sending ? 'Enviando…' : 'Enviar solicitud'}
+                  {sending ? t('support.form.sending') : t('support.form.submit')}
                 </button>
               </div>
             </div>
           </form>
         ) : (
           <>
-            <div className="filter-row" role="group" aria-label="Estado de mis solicitudes">
+            <div className="filter-row" role="group" aria-label={t('support.filterAria')}>
               {FILTERS.map((item) => (
                 <button
                   key={item.id}
@@ -242,7 +259,7 @@ export default function SupportPage() {
                   aria-pressed={filter === item.id}
                   onClick={() => setFilter(item.id)}
                 >
-                  {item.label}
+                  {t(item.labelKey)}
                 </button>
               ))}
             </div>
@@ -258,7 +275,7 @@ export default function SupportPage() {
                   style={{ marginLeft: 8 }}
                   onClick={() => void load(filter)}
                 >
-                  Reintentar
+                  {t('common.retry')}
                 </button>
               </div>
             ) : null}
@@ -268,10 +285,10 @@ export default function SupportPage() {
                 <div className="empty-icon">
                   <Icon name="mail" />
                 </div>
-                <h2>No hay solicitudes en esta lista</h2>
-                <p>Cuando contactes con soporte, tu caso aparecerá aquí.</p>
+                <h2>{t('support.empty.title')}</h2>
+                <p>{t('support.empty.copy')}</p>
                 <button className="secondary" type="button" onClick={() => setTab('new')}>
-                  Contactar soporte
+                  {t('support.tab.new')}
                 </button>
               </div>
             ) : null}
@@ -282,19 +299,21 @@ export default function SupportPage() {
                   <div>
                     <div className="moderation-case-tags">
                       <span className={`status-pill ${statusClass(ticket.status)}`}>
-                        {SUPPORT_STATUS_LABELS[ticket.status]}
+                        {t(STATUS_KEYS[ticket.status])}
                       </span>
-                      <span className="tag">{SUPPORT_CATEGORY_LABELS[ticket.category]}</span>
+                      <span className="tag">{t(CATEGORY_KEYS[ticket.category])}</span>
                     </div>
-                    <h2>{SUPPORT_CATEGORY_LABELS[ticket.category]}</h2>
+                    <h2>{t(CATEGORY_KEYS[ticket.category])}</h2>
                     <p className="hint">
-                      Enviada el {formatDate(ticket.createdAt)}
-                      {ticket.resolvedAt ? ` · Resuelta el ${formatDate(ticket.resolvedAt)}` : ''}
+                      {t('support.sentAt', { date: formatDate(ticket.createdAt, dateLocale) })}
+                      {ticket.resolvedAt
+                        ? t('support.resolvedAt', { date: formatDate(ticket.resolvedAt, dateLocale) })
+                        : ''}
                     </p>
                     <p className="moderation-reason">{ticket.body}</p>
                     {ticket.resolutionNote ? (
                       <p className="moderation-context">
-                        <b>Respuesta de soporte:</b> {ticket.resolutionNote}
+                        <b>{t('support.reply')}</b> {ticket.resolutionNote}
                       </p>
                     ) : null}
                   </div>
@@ -312,7 +331,7 @@ export default function SupportPage() {
                   void load(filter, nextCursor);
                 }}
               >
-                {loadingMore ? 'Cargando…' : 'Ver más solicitudes'}
+                {loadingMore ? t('common.loading') : t('support.loadMore')}
               </button>
             ) : null}
           </>

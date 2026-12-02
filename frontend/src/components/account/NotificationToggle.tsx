@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { savePreferences, type Account } from '@/lib/account';
 import Icon from '@/components/wy/Icon';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 interface Props {
   account: Account;
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export default function NotificationToggle({ account, onSaved }: Props) {
+  const { t } = useI18n();
   const [enabled, setEnabled] = useState(account.preferences.notificationsEnabled);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -39,8 +41,8 @@ export default function NotificationToggle({ account, onSaved }: Props) {
         <Icon name="bell" />
       </span>
       <span>
-        <b>Notificaciones respetuosas</b>
-        <small>Sin texto emocional en la pantalla bloqueada</small>
+        <b>{t('settings.notifications')}</b>
+        <small>{t('settings.notificationsCopy')}</small>
         {error ? (
           <small className="auth-error" role="alert">
             {error}
@@ -52,6 +54,7 @@ export default function NotificationToggle({ account, onSaved }: Props) {
           type="checkbox"
           checked={enabled}
           disabled={busy}
+          aria-label={t('notifToggle.aria')}
           onChange={(event) => void change(event.target.checked)}
         />
       </span>

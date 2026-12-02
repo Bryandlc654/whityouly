@@ -4,12 +4,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { API_URL } from '@/lib/api';
 import { fetchAccount, type Account } from '@/lib/account';
-import { ensureAccessToken, authFetch, logout as endSession, tokenStorage } from '@/lib/auth';
+import { ensureAccessToken, authFetch, logout as endSession } from '@/lib/auth';
 import type { CharacterSummary } from '@/components/feed/types';
 import WyFrame, { type WyRoute } from '@/components/wy/Shell';
 import RightRail from '@/components/wy/RightRail';
 import Icon from '@/components/wy/Icon';
 import { Sheet, type SheetRow } from '@/components/wy/Overlays';
+import { useI18n } from '@/components/providers/I18nProvider';
+import { localeFor } from '@/lib/i18n/format';
 import {
   createModerationDecision,
   listAdminAppeals,
@@ -34,16 +36,39 @@ type HistoryFilter = 'ALL' | 'ACTIVE' | 'REVERTED';
 const ALLOWED_ROLES = new Set(['MODERATOR', 'ADMIN', 'SUPERADMIN']);
 const PAGE_SIZE = 30;
 
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
+
+const REPORT_STATUS_KEYS: Record<ReportStatus, string> = {
+  PENDING: 'admin.mod.status.PENDING',
+  IN_REVIEW: 'admin.mod.status.IN_REVIEW',
+  RESOLVED: 'admin.mod.status.RESOLVED',
+  REJECTED: 'admin.mod.status.REJECTED',
+};
+
+const APPEAL_STATUS_KEYS: Record<AppealStatus, string> = {
+  PENDING: 'admin.mod.status.PENDING',
+  ACCEPTED: 'admin.mod.status.ACCEPTED',
+  REJECTED: 'moderation.appealStatus.REJECTED',
+};
+
+const ACTION_KEYS: Record<ModerationActionKind, string> = {
+  DISMISS: 'admin.mod.action.DISMISS',
+  HIDE: 'admin.mod.action.HIDE',
+  SUSPEND: 'admin.mod.action.SUSPEND',
+  RESTORE: 'admin.mod.action.RESTORE',
+  DELETE: 'admin.mod.action.DELETE',
+};
+
 function initialsOf(name?: string | null) {
   if (!name) return '?';
   return name.trim().slice(0, 2).toUpperCase();
 }
 
-function formatDate(value: string | null): string {
+function formatDate(value: string | null, locale: string): string {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('es-ES', {
+  return new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -52,37 +77,31 @@ function formatDate(value: string | null): string {
   }).format(date);
 }
 
-function statusLabel(status: ReportStatus): string {
-  if (status === 'PENDING') return 'Pendiente';
-  if (status === 'IN_REVIEW') return 'En revisión';
-  if (status === 'RESOLVED') return 'Resuelto';
-  return 'Descartado';
+function statusLabel(t: Translate, status: ReportStatus): string {
+  return t(REPORT_STATUS_KEYS[status]);
 }
 
-function appealStatusLabel(status: AppealStatus): string {
-  if (status === 'PENDING') return 'Pendiente';
-  if (status === 'ACCEPTED') return 'Aceptada';
-  return 'Rechazada';
+function appealStatusLabel(t: Translate, status: AppealStatus): string {
+  return t(APPEAL_STATUS_KEYS[status]);
 }
 
-function actionLabel(action: ModerationActionKind): string {
-  if (action === 'DISMISS') return 'Reporte descartado';
-  if (action === 'HIDE') return 'Contenido ocultado';
-  if (action === 'SUSPEND') return 'Perfil suspendido';
-  return 'Contenido restaurado';
+function actionLabel(t: Translate, action: ModerationActionKind): string {
+  return t(ACTION_KEYS[action]);
 }
 
-function typeLabel(type: string | null): string {
-  if (type === 'STORY') return 'Relato';
-  if (type === 'COMMENT') return 'Comentario';
-  if (type === 'CHARACTER') return 'Personaje';
-  if (type === 'USER') return 'Cuenta';
-  if (type === 'CREATION') return 'Creación';
-  return 'Contenido';
+function typeLabel(t: Translate, type: string | null): string {
+  if (type === 'STORY') return t('admin.mod.type.STORY');
+  if (type === 'COMMENT') return t('admin.mod.type.COMMENT');
+  if (type === 'CHARACTER') return t('myReports.type.CHARACTER');
+  if (type === 'USER') return t('myReports.type.USER');
+  if (type === 'CREATION') return t('myReports.type.CREATION');
+  return t('myReports.type.other');
 }
 
 export default function ModerationPage() {
   const router = useRouter();
+  const { t, language } = useI18n();
+  const locale = localeFor(language);
 
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
@@ -298,11 +317,11 @@ export default function ModerationPage() {
 
   const openAccount = () => {
     setSheet({
-      title: 'Tu cuenta',
+      title: t('nav.account'),
       rows: [
-        { label: 'Ir al Feed', icon: 'home', onClick: () => router.push('/feed') },
-        { label: 'Mi cuenta', icon: 'settings', onClick: () => router.push('/cuenta') },
-        { label: 'Cerrar sesión', icon: 'user', danger: true, onClick: () => void logout() },
+        { label: t('accountMenu.goToFeed'), icon: 'home', onClick: () => router.push('/feed') },
+        { label: t('nav.myProfile'), icon: 'settings', onClick: () => router.push('/cuenta') },
+        { label: t('nav.logout'), icon: 'user', danger: true, onClick: () => void logout() },
       ],
     });
   };
@@ -337,7 +356,7 @@ export default function ModerationPage() {
         router.push('/ayuda');
         break;
       default:
-        notify('Esta sección llega con los próximos módulos.');
+        notify(t('common.comingSoon'));
     }
   };
 
@@ -356,7 +375,7 @@ export default function ModerationPage() {
     if (!decisionReport || decisionBusy) return;
     const reason = decisionReason.trim();
     if (reason.length < 5) {
-      setDecisionError('Explica el motivo de la decisión (mínimo 5 caracteres).');
+      setDecisionError(t('admin.mod.reasonMin'));
       return;
     }
 
@@ -372,7 +391,7 @@ export default function ModerationPage() {
 
     if (result.status === 'ok') {
       setDecisionReport(null);
-      notify('Decisión aplicada y registrada en el historial.');
+      notify(t('admin.mod.decisionSaved'));
       void loadReports();
       return;
     }
@@ -390,7 +409,7 @@ export default function ModerationPage() {
     if (!revertTarget || revertBusy) return;
     const reason = revertReason.trim();
     if (reason.length < 5) {
-      setRevertError('Explica el motivo de la reversión (mínimo 5 caracteres).');
+      setRevertError(t('admin.mod.revertReasonMin'));
       return;
     }
 
@@ -402,7 +421,7 @@ export default function ModerationPage() {
 
     if (result.status === 'ok') {
       setRevertTarget(null);
-      notify('Decisión revertida. El caso vuelve a pendientes.');
+      notify(t('admin.mod.reverted'));
       void loadActions();
       void loadReports();
       return;
@@ -434,8 +453,8 @@ export default function ModerationPage() {
       setAppealTarget(null);
       notify(
         appealTarget.status === 'ACCEPTED'
-          ? 'Apelación aceptada: el contenido fue restaurado.'
-          : 'Apelación rechazada.',
+          ? t('admin.mod.appealAccepted')
+          : t('admin.mod.appealRejected'),
       );
       void loadAppeals();
       void loadActions();
@@ -445,24 +464,24 @@ export default function ModerationPage() {
     setAppealError(result.message);
   };
 
-  const reportFilters: { id: ReportFilter; label: string }[] = [
-    { id: 'PENDING', label: 'Pendientes' },
-    { id: 'IN_REVIEW', label: 'En revisión' },
-    { id: 'RESOLVED', label: 'Resueltos' },
-    { id: 'ALL', label: 'Todos' },
+  const reportFilters: { id: ReportFilter; labelKey: string }[] = [
+    { id: 'PENDING', labelKey: 'myReports.filter.pending' },
+    { id: 'IN_REVIEW', labelKey: 'myReports.filter.inReview' },
+    { id: 'RESOLVED', labelKey: 'myReports.filter.resolved' },
+    { id: 'ALL', labelKey: 'myReports.filter.all' },
   ];
 
-  const appealFilters: { id: AppealFilter; label: string }[] = [
-    { id: 'PENDING', label: 'Pendientes' },
-    { id: 'ACCEPTED', label: 'Aceptadas' },
-    { id: 'REJECTED', label: 'Rechazadas' },
-    { id: 'ALL', label: 'Todas' },
+  const appealFilters: { id: AppealFilter; labelKey: string }[] = [
+    { id: 'PENDING', labelKey: 'myReports.filter.pending' },
+    { id: 'ACCEPTED', labelKey: 'moderation.filter.accepted' },
+    { id: 'REJECTED', labelKey: 'moderation.filter.rejected' },
+    { id: 'ALL', labelKey: 'moderation.filter.allAppeals' },
   ];
 
-  const historyFilters: { id: HistoryFilter; label: string }[] = [
-    { id: 'ALL', label: 'Todo' },
-    { id: 'ACTIVE', label: 'Vigentes' },
-    { id: 'REVERTED', label: 'Revertidas' },
+  const historyFilters: { id: HistoryFilter; labelKey: string }[] = [
+    { id: 'ALL', labelKey: 'moderation.filter.allHistory' },
+    { id: 'ACTIVE', labelKey: 'admin.mod.active' },
+    { id: 'REVERTED', labelKey: 'admin.mod.revertedFilter' },
   ];
 
   return (
@@ -485,16 +504,14 @@ export default function ModerationPage() {
       <section className="screen moderation-page">
         <div className="welcome-row">
           <div>
-            <h1>Moderación</h1>
-            <p className="muted small">
-              Revisa reportes, aplica medidas y consulta el historial auditable.
-            </p>
+            <h1>{t('moderation.title')}</h1>
+            <p className="muted small">{t('moderation.subtitle')}</p>
           </div>
           {account ? (
             <div className="admin-header-actions">
               {account.role === 'SUPERADMIN' ? (
                 <button className="secondary" type="button" onClick={() => router.push('/admin')}>
-                  <Icon name="shield" /> Panel de superadministración
+                  <Icon name="shield" /> {t('admin.title')}
                 </button>
               ) : null}
               <span className="account-badge">
@@ -504,7 +521,7 @@ export default function ModerationPage() {
           ) : null}
         </div>
 
-        {checking ? <p className="muted small">Comprobando permisos…</p> : null}
+        {checking ? <p className="muted small">{t('admin.checking')}</p> : null}
 
         {!checking && fatal ? (
           <div className="auth-error" role="alert">
@@ -515,7 +532,7 @@ export default function ModerationPage() {
               style={{ marginLeft: 8 }}
               onClick={() => router.push('/feed')}
             >
-              Volver al feed
+              {t('admin.backToFeed')}
             </button>
           </div>
         ) : null}
@@ -525,17 +542,17 @@ export default function ModerationPage() {
             <div className="empty-icon">
               <Icon name="lock" />
             </div>
-            <h2>No tienes permiso para moderar</h2>
-            <p>Este panel está reservado a moderación y administración.</p>
+            <h2>{t('moderation.forbiddenTitle')}</h2>
+            <p>{t('moderation.forbiddenCopy')}</p>
             <button className="primary" type="button" onClick={() => router.push('/feed')}>
-              Volver al feed
+              {t('admin.backToFeed')}
             </button>
           </div>
         ) : null}
 
         {!checking && !forbidden && !fatal ? (
           <>
-            <div className="segmented" role="tablist" aria-label="Secciones de moderación">
+            <div className="segmented" role="tablist" aria-label={t('moderation.tabsAria')}>
               <button
                 type="button"
                 role="tab"
@@ -543,7 +560,7 @@ export default function ModerationPage() {
                 className={tab === 'reports' ? 'active' : undefined}
                 onClick={() => setTab('reports')}
               >
-                Reportes
+                {t('admin.tab.reports')}
               </button>
               <button
                 type="button"
@@ -552,7 +569,7 @@ export default function ModerationPage() {
                 className={tab === 'appeals' ? 'active' : undefined}
                 onClick={() => setTab('appeals')}
               >
-                Apelaciones
+                {t('admin.tab.appeals')}
               </button>
               <button
                 type="button"
@@ -561,13 +578,13 @@ export default function ModerationPage() {
                 className={tab === 'history' ? 'active' : undefined}
                 onClick={() => setTab('history')}
               >
-                Historial
+                {t('admin.tab.history')}
               </button>
             </div>
 
             {tab === 'reports' ? (
               <>
-                <div className="filter-row" role="group" aria-label="Estado de los reportes">
+                <div className="filter-row" role="group" aria-label={t('admin.mod.reportFilterAria')}>
                   {reportFilters.map((item) => (
                     <button
                       key={item.id}
@@ -576,7 +593,7 @@ export default function ModerationPage() {
                       aria-pressed={reportFilter === item.id}
                       onClick={() => setReportFilter(item.id)}
                     >
-                      {item.label}
+                      {t(item.labelKey)}
                     </button>
                   ))}
                 </div>
@@ -590,13 +607,13 @@ export default function ModerationPage() {
                       style={{ marginLeft: 8 }}
                       onClick={() => void loadReports()}
                     >
-                      Reintentar
+                      {t('common.retry')}
                     </button>
                   </div>
                 ) : null}
 
                 {reportsLoading && reports.length === 0 ? (
-                  <p className="muted small">Cargando reportes…</p>
+                  <p className="muted small">{t('admin.mod.loadingReports')}</p>
                 ) : null}
 
                 {!reportsLoading && !reportsError && reports.length === 0 ? (
@@ -604,8 +621,8 @@ export default function ModerationPage() {
                     <div className="empty-icon">
                       <Icon name="check" />
                     </div>
-                    <h2>No hay reportes en esta lista</h2>
-                    <p>La cola está al día.</p>
+                    <h2>{t('admin.mod.emptyReportsTitle')}</h2>
+                    <p>{t('admin.mod.emptyReportsCopy')}</p>
                   </div>
                 ) : null}
 
@@ -616,25 +633,26 @@ export default function ModerationPage() {
                         <div>
                           <div className="moderation-case-tags">
                             <span className={`status-pill ${report.status === 'RESOLVED' ? 'published' : 'draft'}`}>
-                              {statusLabel(report.status)}
+                              {statusLabel(t, report.status)}
                             </span>
-                            <span className="tag">{typeLabel(report.reportedType)}</span>
+                            <span className="tag">{typeLabel(t, report.reportedType)}</span>
                           </div>
-                          <h2>{report.target?.title ?? 'Contenido no disponible'}</h2>
+                          <h2>{report.target?.title ?? t('admin.mod.contentUnavailable')}</h2>
                           <p className="hint">
-                            {report.target?.authorName ?? 'Autor no disponible'} · reportado por{' '}
-                            {report.reporterCharacterName ?? 'una persona'} ·{' '}
-                            {formatDate(report.createdAt)}
+                            {report.target?.authorName ?? t('admin.mod.authorUnavailable')} ·{' '}
+                            {t('admin.mod.reportedBy')}{' '}
+                            {report.reporterCharacterName ?? t('admin.mod.someone')} ·{' '}
+                            {formatDate(report.createdAt, locale)}
                           </p>
                           <p className="moderation-reason">
-                            <b>Motivo:</b> {report.reason}
+                            <b>{t('admin.mod.reason')}:</b> {report.reason}
                           </p>
                           {report.target?.context ? (
                             <p className="moderation-context">{report.target.context}</p>
                           ) : null}
                         </div>
                         <button className="primary" type="button" onClick={() => openDecision(report)}>
-                          Revisar
+                          {t('admin.mod.review')}
                         </button>
                       </div>
                     </article>
@@ -648,7 +666,7 @@ export default function ModerationPage() {
                     disabled={reportsLoading}
                     onClick={() => void loadReports(reportsCursor)}
                   >
-                    {reportsLoading ? 'Cargando…' : 'Ver más reportes'}
+                    {reportsLoading ? t('common.loading') : t('admin.mod.loadMoreReports')}
                   </button>
                 ) : null}
               </>
@@ -656,7 +674,7 @@ export default function ModerationPage() {
 
             {tab === 'appeals' ? (
               <>
-                <div className="filter-row" role="group" aria-label="Estado de las apelaciones">
+                <div className="filter-row" role="group" aria-label={t('admin.mod.appealFilterAria')}>
                   {appealFilters.map((item) => (
                     <button
                       key={item.id}
@@ -665,7 +683,7 @@ export default function ModerationPage() {
                       aria-pressed={appealFilter === item.id}
                       onClick={() => setAppealFilter(item.id)}
                     >
-                      {item.label}
+                      {t(item.labelKey)}
                     </button>
                   ))}
                 </div>
@@ -677,7 +695,7 @@ export default function ModerationPage() {
                 ) : null}
 
                 {appealsLoading && appeals.length === 0 ? (
-                  <p className="muted small">Cargando apelaciones…</p>
+                  <p className="muted small">{t('admin.mod.loadingAppeals')}</p>
                 ) : null}
 
                 {!appealsLoading && !appealsError && appeals.length === 0 ? (
@@ -685,7 +703,7 @@ export default function ModerationPage() {
                     <div className="empty-icon">
                       <Icon name="check" />
                     </div>
-                    <h2>No hay apelaciones en esta lista</h2>
+                    <h2>{t('admin.mod.emptyAppealsTitle')}</h2>
                   </div>
                 ) : null}
 
@@ -695,18 +713,18 @@ export default function ModerationPage() {
                       <div className="moderation-case-head">
                         <div>
                           <div className="moderation-case-tags">
-                            <span className="tag">{appealStatusLabel(appeal.status)}</span>
-                            <span className="tag">{typeLabel(appeal.targetType)}</span>
+                            <span className="tag">{appealStatusLabel(t, appeal.status)}</span>
+                            <span className="tag">{typeLabel(t, appeal.targetType)}</span>
                           </div>
-                          <h2>{appeal.target?.title ?? 'Contenido no disponible'}</h2>
+                          <h2>{appeal.target?.title ?? t('admin.mod.contentUnavailable')}</h2>
                           <p className="hint">
-                            {appeal.appellantCharacterName ?? 'Autor'} ·{' '}
-                            {formatDate(appeal.createdAt)}
+                            {appeal.appellantCharacterName ?? t('admin.mod.authorUnavailable')} ·{' '}
+                            {formatDate(appeal.createdAt, locale)}
                           </p>
                           <p className="moderation-reason">{appeal.message}</p>
                           {appeal.resolutionNote ? (
                             <p className="moderation-context">
-                              Respuesta: {appeal.resolutionNote}
+                              {t('admin.mod.answer')}: {appeal.resolutionNote}
                             </p>
                           ) : null}
                         </div>
@@ -717,14 +735,14 @@ export default function ModerationPage() {
                               type="button"
                               onClick={() => openAppeal(appeal, 'ACCEPTED')}
                             >
-                              Aceptar
+                              {t('admin.mod.accept')}
                             </button>
                             <button
                               className="secondary"
                               type="button"
                               onClick={() => openAppeal(appeal, 'REJECTED')}
                             >
-                              Rechazar
+                              {t('admin.mod.reject')}
                             </button>
                           </div>
                         ) : null}
@@ -740,7 +758,7 @@ export default function ModerationPage() {
                     disabled={appealsLoading}
                     onClick={() => void loadAppeals(appealsCursor)}
                   >
-                    {appealsLoading ? 'Cargando…' : 'Ver más apelaciones'}
+                    {appealsLoading ? t('common.loading') : t('admin.mod.loadMoreAppeals')}
                   </button>
                 ) : null}
               </>
@@ -748,7 +766,7 @@ export default function ModerationPage() {
 
             {tab === 'history' ? (
               <>
-                <div className="filter-row" role="group" aria-label="Estado del historial">
+                <div className="filter-row" role="group" aria-label={t('admin.mod.historyFilterAria')}>
                   {historyFilters.map((item) => (
                     <button
                       key={item.id}
@@ -757,7 +775,7 @@ export default function ModerationPage() {
                       aria-pressed={historyFilter === item.id}
                       onClick={() => setHistoryFilter(item.id)}
                     >
-                      {item.label}
+                      {t(item.labelKey)}
                     </button>
                   ))}
                 </div>
@@ -769,7 +787,7 @@ export default function ModerationPage() {
                 ) : null}
 
                 {actionsLoading && actions.length === 0 ? (
-                  <p className="muted small">Cargando historial…</p>
+                  <p className="muted small">{t('admin.mod.loadingHistory')}</p>
                 ) : null}
 
                 {!actionsLoading && !actionsError && actions.length === 0 ? (
@@ -777,7 +795,7 @@ export default function ModerationPage() {
                     <div className="empty-icon">
                       <Icon name="shield" />
                     </div>
-                    <h2>Aún no hay decisiones registradas</h2>
+                    <h2>{t('admin.mod.emptyHistoryTitle')}</h2>
                   </div>
                 ) : null}
 
@@ -787,33 +805,34 @@ export default function ModerationPage() {
                       <div className="row-between">
                         <div>
                           <div className="moderation-case-tags">
-                            <span className="tag">{actionLabel(action.action)}</span>
+                            <span className="tag">{actionLabel(t, action.action)}</span>
                             {action.revertedAt ? (
-                              <span className="status-pill draft">Revertida</span>
+                              <span className="status-pill draft">{t('moderation.statusReverted')}</span>
                             ) : null}
                           </div>
-                          <h2>{action.target?.title ?? 'Objetivo no disponible'}</h2>
+                          <h2>{action.target?.title ?? t('admin.mod.targetUnavailable')}</h2>
                           <p className="hint">
-                            {action.actorCharacterName ?? 'Moderación'} ·{' '}
-                            {formatDate(action.createdAt)}
+                            {action.actorCharacterName ?? t('admin.mod.staff')} ·{' '}
+                            {formatDate(action.createdAt, locale)}
                           </p>
                           <p className="moderation-reason">
-                            <b>Motivo:</b> {action.reason}
+                            <b>{t('admin.mod.reason')}:</b> {action.reason}
                           </p>
                           {action.target?.context ? (
                             <p className="moderation-context">{action.target.context}</p>
                           ) : null}
                           {action.revertedAt ? (
                             <p className="moderation-context">
-                              Revertida por {action.revertedByCharacterName ?? 'moderación'} el{' '}
-                              {formatDate(action.revertedAt)}
+                              {t('admin.mod.revertedBy')}{' '}
+                              {action.revertedByCharacterName ?? t('admin.mod.staff')} ·{' '}
+                              {formatDate(action.revertedAt, locale)}
                               {action.revertReason ? `: ${action.revertReason}` : ''}
                             </p>
                           ) : null}
                         </div>
                         {action.canRevert ? (
                           <button className="secondary" type="button" onClick={() => openRevert(action)}>
-                            Revertir
+                            {t('admin.mod.revert')}
                           </button>
                         ) : null}
                       </div>
@@ -828,7 +847,7 @@ export default function ModerationPage() {
                     disabled={actionsLoading}
                     onClick={() => void loadActions(actionsCursor)}
                   >
-                    {actionsLoading ? 'Cargando…' : 'Ver más historial'}
+                    {actionsLoading ? t('common.loading') : t('admin.mod.loadMoreHistory')}
                   </button>
                 ) : null}
               </>
@@ -851,13 +870,13 @@ export default function ModerationPage() {
           >
             <div className="modal-head">
               <div>
-                <h2 id="decision-title">Revisar reporte</h2>
-                <p>{decisionReport.target?.title ?? typeLabel(decisionReport.reportedType)}</p>
+                <h2 id="decision-title">{t('moderation.decisionTitle')}</h2>
+                <p>{decisionReport.target?.title ?? typeLabel(t, decisionReport.reportedType)}</p>
               </div>
               <button
                 className="close"
                 type="button"
-                aria-label="Cerrar"
+                aria-label={t('common.close')}
                 onClick={() => setDecisionReport(null)}
               >
                 <Icon name="x" />
@@ -866,11 +885,11 @@ export default function ModerationPage() {
 
             <div className="moderation-review-context">
               <p className="hint">
-                {decisionReport.target?.authorName ?? 'Autor no disponible'} ·{' '}
-                {typeLabel(decisionReport.reportedType)}
+                {decisionReport.target?.authorName ?? t('admin.mod.authorUnavailable')} ·{' '}
+                {typeLabel(t, decisionReport.reportedType)}
               </p>
               <p className="moderation-reason">
-                <b>Motivo del reporte:</b> {decisionReport.reason}
+                <b>{t('admin.mod.reportReason')}:</b> {decisionReport.reason}
               </p>
               {decisionReport.target?.context ? (
                 <p className="moderation-context">{decisionReport.target.context}</p>
@@ -878,7 +897,7 @@ export default function ModerationPage() {
             </div>
 
             <label className="field-label" htmlFor="decision-action">
-              Decisión
+              {t('admin.mod.decision')}
             </label>
             <select
               id="decision-action"
@@ -886,7 +905,7 @@ export default function ModerationPage() {
               value={decisionAction}
               onChange={(event) => setDecisionAction(event.target.value as ModerationDecision)}
             >
-              <option value="DISMISS">Resolver sin medida</option>
+              <option value="DISMISS">{t('admin.mod.decision.DISMISS')}</option>
               <option
                 value="HIDE"
                 disabled={
@@ -894,13 +913,13 @@ export default function ModerationPage() {
                   decisionReport.reportedType !== 'COMMENT'
                 }
               >
-                Retirar contenido
+                {t('admin.mod.decision.HIDE')}
               </option>
-              <option value="SUSPEND">Suspender perfil</option>
+              <option value="SUSPEND">{t('admin.mod.decision.SUSPEND')}</option>
             </select>
 
             <label className="field-label" htmlFor="decision-reason">
-              Motivo de la decisión
+              {t('admin.mod.reasonLabel')}
             </label>
             <textarea
               id="decision-reason"
@@ -910,7 +929,7 @@ export default function ModerationPage() {
               required
               value={decisionReason}
               onChange={(event) => setDecisionReason(event.target.value)}
-              placeholder="Explica qué revisaste y por qué tomas esta decisión."
+              placeholder={t('admin.mod.reasonPlaceholder')}
             />
 
             {decisionError ? (
@@ -926,10 +945,10 @@ export default function ModerationPage() {
                 onClick={() => setDecisionReport(null)}
                 disabled={decisionBusy}
               >
-                Cancelar
+                {t('common.cancel')}
               </button>
               <button className="primary" type="submit" disabled={decisionBusy}>
-                {decisionBusy ? 'Aplicando…' : 'Aplicar decisión'}
+                {decisionBusy ? t('admin.mod.applying') : t('admin.mod.applyDecision')}
               </button>
             </div>
           </form>
@@ -950,13 +969,13 @@ export default function ModerationPage() {
           >
             <div className="modal-head">
               <div>
-                <h2 id="revert-title">Revertir decisión</h2>
-                <p>{actionLabel(revertTarget.action)}</p>
+                <h2 id="revert-title">{t('moderation.revertDecision')}</h2>
+                <p>{actionLabel(t, revertTarget.action)}</p>
               </div>
               <button
                 className="close"
                 type="button"
-                aria-label="Cerrar"
+                aria-label={t('common.close')}
                 onClick={() => setRevertTarget(null)}
               >
                 <Icon name="x" />
@@ -964,11 +983,11 @@ export default function ModerationPage() {
             </div>
 
             <p className="moderation-context">
-              Motivo original: {revertTarget.reason}
+              {t('moderation.originalReason')}: {revertTarget.reason}
             </p>
 
             <label className="field-label" htmlFor="revert-reason">
-              Motivo de la reversión
+              {t('admin.mod.revertReasonLabel')}
             </label>
             <textarea
               id="revert-reason"
@@ -978,7 +997,7 @@ export default function ModerationPage() {
               required
               value={revertReason}
               onChange={(event) => setRevertReason(event.target.value)}
-              placeholder="Explica por qué esta medida ya no corresponde."
+              placeholder={t('admin.mod.revertReasonPlaceholder')}
             />
 
             {revertError ? (
@@ -994,10 +1013,10 @@ export default function ModerationPage() {
                 onClick={() => setRevertTarget(null)}
                 disabled={revertBusy}
               >
-                Cancelar
+                {t('common.cancel')}
               </button>
               <button className="primary" type="submit" disabled={revertBusy}>
-                {revertBusy ? 'Revirtiendo…' : 'Revertir decisión'}
+                {revertBusy ? t('moderation.reverting') : t('moderation.revertDecision')}
               </button>
             </div>
           </form>
@@ -1019,14 +1038,16 @@ export default function ModerationPage() {
             <div className="modal-head">
               <div>
                 <h2 id="appeal-title">
-                  {appealTarget.status === 'ACCEPTED' ? 'Aceptar apelación' : 'Rechazar apelación'}
+                  {appealTarget.status === 'ACCEPTED'
+                    ? t('moderation.acceptAppeal')
+                    : t('moderation.rejectAppeal')}
                 </h2>
-                <p>{appealTarget.appeal.target?.title ?? 'Contenido'}</p>
+                <p>{appealTarget.appeal.target?.title ?? t('myReports.type.other')}</p>
               </div>
               <button
                 className="close"
                 type="button"
-                aria-label="Cerrar"
+                aria-label={t('common.close')}
                 onClick={() => setAppealTarget(null)}
               >
                 <Icon name="x" />
@@ -1036,7 +1057,7 @@ export default function ModerationPage() {
             <p className="moderation-context">{appealTarget.appeal.message}</p>
 
             <label className="field-label" htmlFor="appeal-note">
-              Nota de resolución (opcional)
+              {t('admin.mod.resolutionNote')}
             </label>
             <textarea
               id="appeal-note"
@@ -1044,7 +1065,7 @@ export default function ModerationPage() {
               maxLength={1000}
               value={appealNote}
               onChange={(event) => setAppealNote(event.target.value)}
-              placeholder="Explica la resolución para la persona que apeló."
+              placeholder={t('admin.mod.resolutionPlaceholder')}
             />
 
             {appealError ? (
@@ -1060,10 +1081,10 @@ export default function ModerationPage() {
                 onClick={() => setAppealTarget(null)}
                 disabled={appealBusy}
               >
-                Cancelar
+                {t('common.cancel')}
               </button>
               <button className="primary" type="submit" disabled={appealBusy}>
-                {appealBusy ? 'Guardando…' : 'Confirmar'}
+                {appealBusy ? t('admin.mod.working') : t('adminStepUp.confirm')}
               </button>
             </div>
           </form>

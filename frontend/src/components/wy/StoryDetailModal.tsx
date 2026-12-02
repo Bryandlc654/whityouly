@@ -3,6 +3,9 @@
 import { useRef, useState } from 'react';
 import Icon from './Icon';
 import CommentSection from './CommentSection';
+import { useI18n } from '@/components/providers/I18nProvider';
+import { localeFor } from '@/lib/i18n/format';
+import type { Language } from '@/lib/i18n/messages';
 import { uploadAudio, uploadFile } from '@/lib/files';
 import {
   addStoryStage,
@@ -27,13 +30,16 @@ interface PickedMedia {
   name: string;
 }
 
-function formatDate(value: string): string {
+function formatDate(value: string, language: Language): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
+  return new Intl.DateTimeFormat(localeFor(language), { day: 'numeric', month: 'short', year: 'numeric' }).format(
+    date,
+  );
 }
 
 export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
+  const { t, language } = useI18n();
   const [stages, setStages] = useState<StoryStage[]>(story.updates);
   const [commentsPaused, setCommentsPaused] = useState(story.commentsPaused);
   const [error, setError] = useState('');
@@ -169,13 +175,15 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
   }
 
   return (
-    <div className="modal" role="dialog" aria-modal="true" aria-label="Etapas del relato">
+    <div className="modal" role="dialog" aria-modal="true" aria-label={t('storyDetail.aria')}>
       <div className="modal-head">
         <div>
           <h2>{story.title}</h2>
           <p>
-            {stages.length} {stages.length === 1 ? 'etapa' : 'etapas'} ·{' '}
-            {story.status === 'PUBLISHED' ? 'Publicado' : 'Borrador'}
+            {t(stages.length === 1 ? 'storyDetail.stageCount.one' : 'storyDetail.stageCount.many', {
+              count: stages.length,
+            })}{' '}
+            · {story.status === 'PUBLISHED' ? t('myStories.status.published') : t('common.draft')}
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -187,10 +195,10 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
               disabled={busy}
             >
               <Icon name="message" />{' '}
-              {commentsPaused ? 'Reabrir comentarios' : 'Pausar comentarios'}
+              {commentsPaused ? t('storyDetail.reopenComments') : t('storyDetail.pauseComments')}
             </button>
           ) : null}
-          <button className="close" type="button" onClick={onClose} aria-label="Cerrar">
+          <button className="close" type="button" onClick={onClose} aria-label={t('common.close')}>
             <Icon name="x" />
           </button>
         </div>
@@ -206,16 +214,16 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
         {stages.map((stage) => (
           <div key={stage.id} className="stage-item">
             <div className="stage-head">
-              <span>Etapa {stage.stageOrder}</span>
+              <span>{t('storyDetail.stage', { number: stage.stageOrder })}</span>
               <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                {formatDate(stage.createdAt)}
+                {formatDate(stage.createdAt, language)}
                 <button
                   className="text-link"
                   type="button"
                   onClick={() => startEdit(stage)}
                   disabled={busy}
                 >
-                  Editar
+                  {t('comments.edit')}
                 </button>
                 {stages.length > 1 ? (
                   <button
@@ -224,7 +232,7 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
                     onClick={() => void removeStage(stage.id)}
                     disabled={busy}
                   >
-                    Eliminar
+                    {t('myStories.deleteButton')}
                   </button>
                 ) : null}
               </span>
@@ -241,7 +249,8 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
                 />
                 <div className="row-between">
                   <span className="hint" style={{ margin: 0 }}>
-                    {editImageUrl ? 'Con imagen' : 'Sin imagen'} · {editAudioUrl ? 'con audio' : 'sin audio'}
+                    {editImageUrl ? t('storyDetail.withImage') : t('storyDetail.withoutImage')} ·{' '}
+                    {editAudioUrl ? t('storyDetail.withAudio') : t('storyDetail.withoutAudio')}
                   </span>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button
@@ -250,7 +259,7 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
                       disabled={busy}
                       onClick={() => editImageInput.current?.click()}
                     >
-                      <Icon name="sparkle" /> Imagen
+                      <Icon name="sparkle" /> {t('storyDetail.image')}
                     </button>
                     {editImageUrl ? (
                       <button
@@ -262,7 +271,7 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
                           setEditImageUrl(null);
                         }}
                       >
-                        Quitar imagen
+                        {t('storyDetail.removeImage')}
                       </button>
                     ) : null}
                     <button
@@ -271,7 +280,7 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
                       disabled={busy}
                       onClick={() => editAudioInput.current?.click()}
                     >
-                      <Icon name="music" /> Audio
+                      <Icon name="music" /> {t('myStories.format.audio')}
                     </button>
                     {editAudioUrl ? (
                       <button
@@ -283,7 +292,7 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
                           setEditAudioUrl(null);
                         }}
                       >
-                        Quitar audio
+                        {t('storyDetail.removeAudio')}
                       </button>
                     ) : null}
                   </div>
@@ -298,7 +307,7 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
                 ) : null}
                 <div className="modal-actions">
                   <button className="ghost" type="button" onClick={() => setEditingId(null)} disabled={busy}>
-                    Cancelar
+                    {t('common.cancel')}
                   </button>
                   <button
                     className="primary"
@@ -307,7 +316,7 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
                     onClick={() => void submitEdit()}
                     disabled={busy || (!editText.trim() && !editImageUrl && !editAudioUrl)}
                   >
-                    {busy ? 'Guardando…' : 'Guardar etapa'}
+                    {busy ? t('storyDetail.saving') : t('storyDetail.saveStage')}
                   </button>
                 </div>
               </div>
@@ -324,7 +333,7 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
                 ) : null}
                 {stage.transcript ? (
                   <details className="story-transcript">
-                    <summary>Ver transcripción del audio</summary>
+                    <summary>{t('post.transcript')}</summary>
                     <p>{stage.transcript}</p>
                   </details>
                 ) : null}
@@ -334,25 +343,26 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
         ))}
       </div>
 
-      <label className="field-label">Añadir una nueva etapa</label>
+      <label className="field-label">{t('storyDetail.addStageLabel')}</label>
       <textarea
         className="field"
         value={addText}
         maxLength={5000}
         style={{ minHeight: 100 }}
-        placeholder="¿Cómo sigue la historia?"
+        placeholder={t('storyDetail.addPlaceholder')}
         onChange={(event) => setAddText(event.target.value)}
       />
       <div className="row-between" style={{ marginTop: 8 }}>
         <span className="hint" style={{ margin: 0 }}>
-          {addImage ? 'Imagen lista' : 'Sin imagen'} · {addAudio ? 'audio listo' : 'sin audio'}
+          {addImage ? t('storyDetail.imageReady') : t('storyDetail.withoutImage')} ·{' '}
+          {addAudio ? t('storyDetail.audioReady') : t('storyDetail.withoutAudio')}
         </span>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button className="secondary" type="button" disabled={busy} onClick={() => addImageInput.current?.click()}>
-            <Icon name="sparkle" /> {addImage ? 'Cambiar imagen' : 'Imagen'}
+            <Icon name="sparkle" /> {addImage ? t('storyDetail.changeImage') : t('storyDetail.image')}
           </button>
           <button className="secondary" type="button" disabled={busy} onClick={() => addAudioInput.current?.click()}>
-            <Icon name="music" /> {addAudio ? 'Cambiar audio' : 'Audio'}
+            <Icon name="music" /> {addAudio ? t('storyDetail.changeAudio') : t('myStories.format.audio')}
           </button>
         </div>
       </div>
@@ -363,7 +373,7 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
         accept="image/jpeg,image/png,image/webp"
         className="hidden"
         onChange={(event) => void handleUpload(event, 'image', setAddImage)}
-        aria-label="Imagen de la etapa"
+        aria-label={t('storyDetail.imageAria')}
       />
       <input
         ref={addAudioInput}
@@ -371,7 +381,7 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
         accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/webm,audio/wav"
         className="hidden"
         onChange={(event) => void handleUpload(event, 'audio', setAddAudio)}
-        aria-label="Audio de la etapa"
+        aria-label={t('storyDetail.audioAria')}
       />
       <input
         ref={editImageInput}
@@ -392,7 +402,7 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
             setError(result.message);
           }
         }}
-        aria-label="Cambiar imagen de la etapa"
+        aria-label={t('storyDetail.changeImageAria')}
       />
       <input
         ref={editAudioInput}
@@ -413,12 +423,12 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
             setError(result.message);
           }
         }}
-        aria-label="Cambiar audio de la etapa"
+        aria-label={t('storyDetail.changeAudioAria')}
       />
 
 <div className="modal-actions">
         <button className="ghost" type="button" onClick={onClose}>
-          Cerrar
+          {t('common.close')}
         </button>
         <button
           className="primary"
@@ -427,7 +437,7 @@ export default function StoryDetailModal({ story, onClose, onChanged }: Props) {
           onClick={() => void submitAdd()}
           disabled={busy || (!addText.trim() && !addImage && !addAudio)}
         >
-          {busy ? 'Guardando…' : 'Añadir etapa'}
+          {busy ? t('storyDetail.saving') : t('storyDetail.addStage')}
         </button>
       </div>
 

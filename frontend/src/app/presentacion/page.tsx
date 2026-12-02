@@ -1,33 +1,43 @@
 import Link from 'next/link';
+import { cookies } from 'next/headers';
 import Icon from '@/components/wy/Icon';
 import type { IconName } from '@/components/wy/icons';
+import { DEFAULT_LANGUAGE, translate, type Language } from '@/lib/i18n/messages';
 
-const FEATURES: { icon: IconName; title: string; text: string }[] = [
+const FEATURES: { icon: IconName; titleKey: string; textKey: string }[] = [
   {
     icon: 'shield',
-    title: 'Identidad anónima',
-    text: 'Tu correo nunca se muestra. Creas un personaje público y escribes bajo ese seudónimo, sin exponer quién eres.',
+    titleKey: 'presentation.feature1.title',
+    textKey: 'presentation.feature1.copy',
   },
   {
     icon: 'lock',
-    title: 'Sesiones bajo tu control',
-    text: 'Ves cada dispositivo con acceso a tu cuenta y puedes cerrar cualquiera al instante.',
+    titleKey: 'presentation.feature2.title',
+    textKey: 'presentation.feature2.copy',
   },
   {
     icon: 'eye',
-    title: 'Privacidad granular',
-    text: 'Elige si tu perfil es público o privado y qué partes se muestran en la vista de la comunidad.',
+    titleKey: 'presentation.feature3.title',
+    textKey: 'presentation.feature3.copy',
   },
   {
     icon: 'user',
-    title: 'Avatar protegido',
-    text: 'Tu imagen se valida por contenido, se limpia de metadatos y se recodifica antes de publicarse.',
+    titleKey: 'presentation.feature4.title',
+    textKey: 'presentation.feature4.copy',
   },
 ];
 
 const CTA = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' };
 
-export default function Home() {
+async function currentLanguage(): Promise<Language> {
+  const value = (await cookies()).get('withyouly-language')?.value?.toLowerCase().slice(0, 2);
+  return value === 'en' ? 'en' : DEFAULT_LANGUAGE;
+}
+
+export default async function Home() {
+  const language = await currentLanguage();
+  const t = (key: string) => translate(language, key);
+
   return (
     <div className="wy">
       <div className="landing">
@@ -37,46 +47,43 @@ export default function Home() {
           </span>
           <nav style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
             <Link href="/login" className="secondary" style={{ textDecoration: 'none' }}>
-              Ingresar
+              {t('presentation.signIn')}
             </Link>
             <Link href="/register" className="primary" style={{ ...CTA, padding: '10px 16px' }}>
-              Crear cuenta
+              {t('auth.login.create')}
             </Link>
           </nav>
         </div>
 
         <section className="landing-hero">
-          <h1>Tu santuario personal de empatía.</h1>
-          <p>
-            Escribe y comparte lo que sientes con una identidad que te protege. Sin juicios, sin
-            algoritmos, solo personas.
-          </p>
+          <h1>{t('presentation.hero.title')}</h1>
+          <p>{t('presentation.hero.copy')}</p>
           <div className="landing-actions">
             <Link href="/register" className="primary" style={{ ...CTA, padding: '13px 20px' }}>
-              Crear mi personaje
+              {t('presentation.hero.create')}
             </Link>
             <Link href="/login" className="secondary" style={{ ...CTA, padding: '13px 20px' }}>
-              Ya tengo cuenta
+              {t('presentation.hero.haveAccount')}
             </Link>
           </div>
         </section>
 
         <section className="landing-grid">
           {FEATURES.map((feature) => (
-            <article key={feature.title} className="feature card">
+            <article key={feature.titleKey} className="feature card">
               <span>
                 <Icon name={feature.icon} />
               </span>
-              <h3>{feature.title}</h3>
-              <p>{feature.text}</p>
+              <h3>{t(feature.titleKey)}</h3>
+              <p>{t(feature.textKey)}</p>
             </article>
           ))}
         </section>
 
         <section className="card" style={{ marginTop: 22, padding: '44px 28px', textAlign: 'center' }}>
-          <h2 style={{ margin: '0 0 16px', fontSize: 26 }}>Tu voz merece un lugar sin rostro.</h2>
+          <h2 style={{ margin: '0 0 16px', fontSize: 26 }}>{t('presentation.cta.title')}</h2>
           <Link href="/register" className="primary" style={{ ...CTA, padding: '13px 22px' }}>
-            Empezar ahora
+            {t('presentation.cta.button')}
           </Link>
         </section>
 
@@ -96,10 +103,10 @@ export default function Home() {
           </span>
           <nav style={{ display: 'flex', gap: 16 }}>
             <Link href="/login" className="text-link">
-              Ingresar
+              {t('presentation.signIn')}
             </Link>
             <Link href="/register" className="text-link">
-              Crear cuenta
+              {t('auth.login.create')}
             </Link>
           </nav>
         </footer>

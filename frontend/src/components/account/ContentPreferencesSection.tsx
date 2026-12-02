@@ -8,11 +8,12 @@ import {
   removeAuthorPreference,
   type AuthorPreference,
 } from '@/lib/contentPreferences';
+import { useI18n } from '@/components/providers/I18nProvider';
 
-const LABELS = {
-  MUTE: 'Silenciado',
-  BLOCK: 'Bloqueado',
-  LESS: 'Ver menos',
+const LABEL_KEYS = {
+  MUTE: 'contentPrefs.kindMute',
+  BLOCK: 'contentPrefs.kindBlock',
+  LESS: 'contentPrefs.kindLess',
 } as const;
 
 export default function ContentPreferencesSection({
@@ -21,6 +22,7 @@ export default function ContentPreferencesSection({
   emptyVariant?: 'inline' | 'card';
 }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [items, setItems] = useState<AuthorPreference[]>([]);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -45,12 +47,12 @@ export default function ContentPreferencesSection({
         <span>
           <Icon name="users" />
         </span>
-        <h2>No administras ningún perfil</h2>
+        <h2>{t('contentPrefs.emptyTitle')}</h2>
         <p>
-          Desde el menú ⋯ de un relato puedes silenciar o bloquear a una persona.
+          {t('contentPrefs.emptyCopy')}
         </p>
         <button className="secondary" type="button" onClick={() => router.push('/feed')}>
-          Volver al feed
+          {t('contentPrefs.backToFeed')}
         </button>
       </section>
     );
@@ -58,20 +60,20 @@ export default function ContentPreferencesSection({
 
   return (
     <div>
-      <label className="field-label">Contenido de autores</label>
+      <label className="field-label">{t('contentPrefs.label')}</label>
       <p className="muted small" style={{ marginTop: 0 }}>
-        Puedes silenciar, bloquear o ver menos contenido desde el menú de cada relato.
+        {t('contentPrefs.copy')}
       </p>
       {error ? (
         <p className="auth-error" role="alert">
           {error}{' '}
           <button className="text-link" type="button" onClick={() => void load()}>
-            Reintentar
+            {t('common.retry')}
           </button>
         </p>
       ) : null}
       {items.length === 0 ? (
-        <p className="hint">No has silenciado ni bloqueado a ningún autor.</p>
+        <p className="hint">{t('contentPrefs.emptyInline')}</p>
       ) : (
         <div className="settings-list">
           {items.map((item) => (
@@ -81,7 +83,7 @@ export default function ContentPreferencesSection({
               </span>
               <span>
                 <b>{item.authorName}</b>
-                <small>{LABELS[item.kind]}</small>
+                <small>{t(LABEL_KEYS[item.kind])}</small>
               </span>
               <span>
                 <button
@@ -100,7 +102,7 @@ export default function ContentPreferencesSection({
                     });
                   }}
                 >
-                  Quitar
+                  {t('contentPrefs.remove')}
                 </button>
               </span>
             </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useId } from 'react';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 export type TreeSpecies = 'bonsai' | 'jacaranda' | 'olive' | 'cherry';
 export type TreePot = 'violet' | 'terracotta' | 'ivory';
@@ -38,6 +39,7 @@ export default function TreeArt({
   pot = 'violet',
 }: TreeArtProps) {
   const s = Math.max(0, Math.min(7, Math.round(stage)));
+  const { t } = useI18n();
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const groundId = `tree-ground-${uid}`;
   const trunkId = `tree-trunk-${uid}`;
@@ -98,7 +100,11 @@ export default function TreeArt({
       className={`${className ?? ''} species-${species} pot-${pot}`.trim()}
       viewBox="0 0 240 240"
       role="img"
-      aria-label={`${colors.label} en maceta ${potColors.label}, etapa ${s + 1} de 8`}
+      aria-label={t('garden.ariaTree', {
+        species: t(`garden.species.${species}`),
+        pot: t(`garden.pot.${pot}`),
+        current: s + 1,
+      })}
     >
       <defs>
         <linearGradient id={groundId} x1="0" y1="0" x2="0" y2="1">

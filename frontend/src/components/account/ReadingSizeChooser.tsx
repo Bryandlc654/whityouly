@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import { savePreferences, type Account, type AccountPreferences } from '@/lib/account';
+import { useI18n } from '@/components/providers/I18nProvider';
 
-const READING_SIZES: { value: AccountPreferences['readingSize']; label: string }[] = [
-  { value: 'NORMAL', label: 'Normal' },
-  { value: 'LARGE', label: 'Grande' },
-  { value: 'LARGER', label: 'Muy grande' },
+const READING_SIZES: { value: AccountPreferences['readingSize']; labelKey: string }[] = [
+  { value: 'NORMAL', labelKey: 'reading.normal' },
+  { value: 'LARGE', labelKey: 'reading.large' },
+  { value: 'LARGER', labelKey: 'reading.veryLarge' },
 ];
 
 export default function ReadingSizeChooser({
@@ -16,6 +17,7 @@ export default function ReadingSizeChooser({
   account: Account;
   onSaved: (account: Account) => void;
 }) {
+  const { t } = useI18n();
   const [current, setCurrent] = useState<AccountPreferences['readingSize']>(
     account.preferences.readingSize,
   );
@@ -41,7 +43,7 @@ export default function ReadingSizeChooser({
 
   return (
     <>
-      <div className="reading-choices" role="group" aria-label="Tamaño de lectura">
+      <div className="reading-choices" role="group" aria-label={t('reading.groupAria')}>
         {READING_SIZES.map((option) => (
           <button
             key={option.value}
@@ -50,19 +52,18 @@ export default function ReadingSizeChooser({
             aria-pressed={current === option.value}
             onClick={() => void choose(option.value)}
           >
-            {option.label}
+            {t(option.labelKey)}
           </button>
         ))}
       </div>
 
       <article className="reading-example">
-        <h2>Un momento para leer con calma</h2>
+        <h2>{t('reading.exampleTitle')}</h2>
         <p className="post-text">
-          Aquí, tus palabras tienen espacio. Elige el tamaño con el que te resulte más cómodo leer
-          relatos, etapas y comentarios.
+          {t('reading.exampleCopy')}
         </p>
         <p className="reading-comment-example">
-          También se ajusta el texto de los comentarios.
+          {t('reading.exampleComment')}
         </p>
       </article>
     </>

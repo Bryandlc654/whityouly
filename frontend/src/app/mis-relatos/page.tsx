@@ -37,6 +37,8 @@ import {
   type Appeal,
 } from '@/lib/moderation';
 import { SkeletonList } from '@/components/wy/PageSkeleton';
+import { useI18n } from '@/components/providers/I18nProvider';
+import { localeFor, timeAgo } from '@/lib/i18n/format';
 
 type StatusFilter = 'DRAFT' | 'PUBLISHED';
 type StoryView = 'published' | 'drafts' | 'saved';
@@ -49,23 +51,23 @@ function isAppealable(status: StoryStatus): boolean {
   return APPEALABLE_STATUSES.includes(status);
 }
 
-function statusLabel(status: StoryStatus): string {
-  if (status === 'PUBLISHED') return 'Publicado';
-  if (status === 'WITHDRAWN') return 'Retirado';
-  if (status === 'HIDDEN' || status === 'MODERATED' || status === 'REPORTED') return 'Oculto por moderación';
-  return 'Borrador';
+function statusKey(status: StoryStatus): string {
+  if (status === 'PUBLISHED') return 'myStories.status.published';
+  if (status === 'WITHDRAWN') return 'myStories.status.withdrawn';
+  if (status === 'HIDDEN' || status === 'MODERATED' || status === 'REPORTED') return 'myStories.status.hidden';
+  return 'common.draft';
 }
 
-const APPEAL_STATUS_LABELS: Record<Appeal['status'], string> = {
-  PENDING: 'Apelación en revisión',
-  ACCEPTED: 'Apelación aceptada',
-  REJECTED: 'Apelación rechazada',
+const APPEAL_STATUS_KEYS: Record<Appeal['status'], string> = {
+  PENDING: 'myStories.appeal.pending',
+  ACCEPTED: 'myStories.appeal.accepted',
+  REJECTED: 'myStories.appeal.rejected',
 };
 
-const VIEWS: { id: StoryView; label: string }[] = [
-  { id: 'published', label: 'Publicados' },
-  { id: 'drafts', label: 'Borradores' },
-  { id: 'saved', label: 'Guardados' },
+const VIEWS: { id: StoryView; labelKey: string }[] = [
+  { id: 'published', labelKey: 'myStories.tab.published' },
+  { id: 'drafts', labelKey: 'myStories.tab.drafts' },
+  { id: 'saved', labelKey: 'myStories.tab.saved' },
 ];
 
 function initialsOf(name?: string | null) {
@@ -73,46 +75,28 @@ function initialsOf(name?: string | null) {
   return name.trim().slice(0, 2).toUpperCase();
 }
 
-function formatDate(value: string): string {
+function formatDate(value: string, locale: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
-}
-
-/** Igual que v58: «Hace 4 días», «Hace 3 semanas». */
-function relativeTime(value: string): string {
-  const time = new Date(value).getTime();
-  if (Number.isNaN(time)) return '';
-  const minutes = Math.max(0, Math.round((Date.now() - time) / 60_000));
-  const unit = (n: number, one: string, many: string) => `Hace ${n} ${n === 1 ? one : many}`;
-  if (minutes < 1) return 'Ahora';
-  if (minutes < 60) return unit(minutes, 'minuto', 'minutos');
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return unit(hours, 'hora', 'horas');
-  const days = Math.round(hours / 24);
-  if (days < 7) return unit(days, 'día', 'días');
-  const weeks = Math.round(days / 7);
-  if (weeks < 5) return unit(weeks, 'semana', 'semanas');
-  const months = Math.round(days / 30);
-  if (months < 12) return unit(months, 'mes', 'meses');
-  return unit(Math.round(days / 365), 'año', 'años');
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(date);
 }
 
 /** Fecha corta de los borradores de v58 (toLocaleDateString es-PE). */
-function draftDate(value: string): string {
+function draftDate(value: string, locale: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('es-PE', { timeZone: 'America/Lima' });
+  return date.toLocaleDateString(locale, { timeZone: 'America/Lima' });
 }
 
-const VIEW_HEADINGS: Record<Exclude<StoryView, 'published'>, { title: string; hint: string }> = {
-  drafts: { title: 'Borradores', hint: 'Solo tú puedes verlos hasta que decidas publicar.' },
-  saved: { title: 'Relatos guardados', hint: 'Esta lista es privada y solo está disponible para ti.' },
+const VIEW_HEADINGS: Record<Exclude<StoryView, 'published'>, { titleKey: string; hintKey: string }> = {
+  drafts: { titleKey: 'myStories.tab.drafts', hintKey: 'myStories.drafts.hint' },
+  saved: { titleKey: 'myStories.saved.title', hintKey: 'myStories.saved.hint' },
 };
 
 
 export default function MyStoriesPage() {
   const router = useRouter();
+  const { t, language } = useI18n();
 
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -289,7 +273,7 @@ export default function MyStoriesPage() {
   const submitAppeal = async (storyId: string) => {
     const message = appealDraft.trim();
     if (message.length < APPEAL_MESSAGE_MIN_LENGTH) {
-      notify(`Cuéntanos un poco más (mínimo ${APPEAL_MESSAGE_MIN_LENGTH} caracteres).`);
+      notify(t('myStories.appeal.tooShort', { count: APPEAL_MESSAGE_MIN_LENGTH }));
       return;
     }
 
@@ -301,7 +285,7 @@ export default function MyStoriesPage() {
       setAppeals((prev) => ({ ...prev, [storyId]: result.data }));
       setAppealFor(null);
       setAppealDraft('');
-      notify('Apelación enviada. La revisaremos pronto.');
+      notify(t('myStories.toast.appealSent'));
       return;
     }
     notify(result.message);
@@ -314,19 +298,19 @@ export default function MyStoriesPage() {
 
   const openAccount = () => {
     setSheet({
-      title: 'Tu cuenta',
+      title: t('nav.account'),
       rows: [
-        { label: 'Ir al Feed', icon: 'home', onClick: () => router.push('/feed') },
+        { label: t('accountMenu.goToFeed'), icon: 'home', onClick: () => router.push('/feed') },
         {
-          label: 'Relatos retirados',
+          label: t('myStories.withdrawn.title'),
           icon: 'lock',
           onClick: () => router.push('/mis-relatos/retirados'),
         },
-        { label: 'Editar perfil', icon: 'edit', onClick: () => router.push('/perfil/editar') },
-        { label: 'Mis reportes', icon: 'flag', onClick: () => router.push('/mis-reportes') },
-        { label: 'Ayuda y soporte', icon: 'mail', onClick: () => router.push('/soporte') },
-        { label: 'Configuración de la cuenta', icon: 'settings', onClick: () => router.push('/cuenta/configuracion') },
-        { label: 'Cerrar sesión', icon: 'user', danger: true, onClick: () => void logout() },
+        { label: t('accountMenu.editProfile'), icon: 'edit', onClick: () => router.push('/perfil/editar') },
+        { label: t('accountMenu.myReports'), icon: 'flag', onClick: () => router.push('/mis-reportes') },
+        { label: t('accountMenu.helpSupport'), icon: 'mail', onClick: () => router.push('/soporte') },
+        { label: t('nav.settings'), icon: 'settings', onClick: () => router.push('/cuenta/configuracion') },
+        { label: t('nav.logout'), icon: 'user', danger: true, onClick: () => void logout() },
       ],
     });
   };
@@ -361,7 +345,7 @@ export default function MyStoriesPage() {
         router.push('/ayuda');
         break;
       default:
-        notify('Esta sección llega con los próximos módulos.');
+        notify(t('common.comingSoon'));
     }
   };
 
@@ -373,7 +357,7 @@ export default function MyStoriesPage() {
   const handleCreated = () => {
     setComposerOpen(false);
     setComposerDraft(undefined);
-    notify('Tu relato se guardó.');
+    notify(t('myStories.toast.saved'));
     void loadStories(filter);
   };
 
@@ -383,7 +367,11 @@ export default function MyStoriesPage() {
     setBusyId(null);
 
     if (result.status === 'ok') {
-      notify(story.status === 'PUBLISHED' ? 'Relato vuelto a borrador.' : 'Relato publicado.');
+      notify(
+        story.status === 'PUBLISHED'
+          ? t('myStories.toast.unpublished')
+          : t('myStories.toast.published'),
+      );
       void loadStories(filter);
       return;
     }
@@ -392,15 +380,15 @@ export default function MyStoriesPage() {
 
   const confirmWithdraw = (story: MyStoryListItem) => {
     setSheet({
-      title: '¿Retirar este relato?',
+      title: t('myStories.withdraw.title'),
       rows: [
         {
-          label: 'Conservar relato',
+          label: t('myStories.withdraw.keep'),
           icon: 'shield',
           onClick: () => setSheet(null),
         },
         {
-          label: 'Retirar y permitir restauración',
+          label: t('myStories.withdraw.confirm'),
           icon: 'lock',
           danger: true,
           onClick: () => void withdraw(story),
@@ -411,15 +399,15 @@ export default function MyStoriesPage() {
 
   const confirmDelete = (story: MyStoryListItem) => {
     setSheet({
-      title: '¿Eliminar este borrador?',
+      title: t('myStories.deleteDraft.title'),
       rows: [
         {
-          label: 'Conservar borrador',
+          label: t('myStories.deleteDraft.keep'),
           icon: 'shield',
           onClick: () => setSheet(null),
         },
         {
-          label: 'Eliminar definitivamente',
+          label: t('myStories.deletePermanently'),
           icon: 'trash',
           danger: true,
           onClick: () => void remove(story),
@@ -435,7 +423,7 @@ export default function MyStoriesPage() {
 
     if (result.status === 'ok') {
       setStories((prev) => prev.filter((item) => item.id !== story.id));
-      notify('Relato retirado. Puedes restaurarlo desde “Relatos retirados”.');
+      notify(t('myStories.toast.withdrawn'));
       return;
     }
     notify(result.message);
@@ -448,7 +436,7 @@ export default function MyStoriesPage() {
 
     if (result.status === 'ok') {
       setStories((prev) => prev.filter((item) => item.id !== story.id));
-      notify('Borrador eliminado definitivamente.');
+      notify(t('myStories.toast.deleted'));
       return;
     }
     notify(result.message);
@@ -460,7 +448,11 @@ export default function MyStoriesPage() {
     setBusyId(null);
 
     if (result.status === 'ok') {
-      notify(story.featuredAt ? 'Quitado de las destacadas.' : 'Relato destacado en tu perfil.');
+      notify(
+        story.featuredAt
+          ? t('myStories.toast.unfeatured')
+          : t('myStories.toast.featured'),
+      );
       void loadStories(filter);
       return;
     }
@@ -484,22 +476,22 @@ export default function MyStoriesPage() {
 
   const handleMetaSaved = () => {
     setMetaStory(null);
-    notify('Cambios guardados.');
+    notify(t('feed.toast.changesSaved'));
     void loadStories(filter);
   };
 
   const openStoryMenu = (story: MyStoryListItem) => {
     const rows: SheetRow[] = [
       ...(story.status === 'PUBLISHED'
-        ? [{ label: 'Continuar relato', icon: 'book' as const, onClick: () => continueStory(story) }]
+        ? [{ label: t('myStories.menu.continue'), icon: 'book' as const, onClick: () => continueStory(story) }]
         : []),
       {
-        label: 'Ver historia completa',
+        label: t('myStories.menu.fullHistory'),
         icon: 'book',
         onClick: () => void openDetail(story),
       },
       {
-        label: 'Editar relato',
+        label: t('post.menu.edit'),
         icon: 'edit',
         onClick: () =>
           setMetaStory({
@@ -521,7 +513,7 @@ export default function MyStoriesPage() {
       ...(story.status === 'PUBLISHED'
         ? [
             {
-              label: 'Compartir relato',
+              label: t('post.menu.share'),
               icon: 'share' as const,
               onClick: () =>
                 setShareStory({
@@ -534,37 +526,45 @@ export default function MyStoriesPage() {
                   externalShare: story.externalShare,
                   guestReadable: story.guestReadable,
                   format: story.opening?.audioUrl
-                    ? 'Audio con transcripción'
+                    ? t('share.format.audio')
                     : story.visualCardTheme
-                      ? 'Tarjeta visual'
-                      : 'Relato escrito',
+                      ? t('share.format.visualCard')
+                      : t('share.format.written'),
                 }),
             },
           ]
         : []),
       {
-        label: 'Transformar en borrador creativo',
+        label: t('myStories.menu.transform'),
         icon: 'sparkle',
         onClick: () => router.push(`/transformar?source=${encodeURIComponent(story.id)}`),
       },
       {
-        label: story.featuredAt ? 'Quitar de destacados' : 'Destacar en mi perfil',
+        label: story.featuredAt ? t('myStories.menu.unfeature') : t('myStories.menu.feature'),
         icon: 'sparkle',
         onClick: () => void toggleFeatured(story),
       },
     ];
 
     if (story.status === 'PUBLISHED') {
-      rows.push({ label: 'Abrir relato publicado', icon: 'globe', onClick: () => router.push(`/relato/${story.id}`) });
+      rows.push({
+        label: t('myStories.menu.open'),
+        icon: 'globe',
+        onClick: () => router.push(`/relato/${story.id}`),
+      });
     }
 
     if (isAppealable(story.status)) {
       if (!appeals[story.id]) {
-        rows.push({ label: 'Apelar decisión', icon: 'flag', onClick: () => openAppeal(story.id) });
+        rows.push({
+          label: t('myStories.menu.appeal'),
+          icon: 'flag',
+          onClick: () => openAppeal(story.id),
+        });
       }
     } else {
       rows.push({
-        label: story.status === 'PUBLISHED' ? 'Volver a borrador' : 'Publicar relato',
+        label: story.status === 'PUBLISHED' ? t('myStories.menu.unpublish') : t('myStories.menu.publish'),
         icon: story.status === 'PUBLISHED' ? 'lock' : 'globe',
         onClick: () => void toggleStatus(story),
       });
@@ -572,14 +572,14 @@ export default function MyStoriesPage() {
 
     if (story.status === 'PUBLISHED') {
       rows.push({
-        label: 'Retirar relato',
+        label: t('myStories.menu.withdraw'),
         icon: 'lock',
         danger: true,
         onClick: () => confirmWithdraw(story),
       });
     } else if (story.status === 'DRAFT') {
       rows.push({
-        label: 'Eliminar borrador',
+        label: t('myStories.menu.delete'),
         icon: 'trash',
         danger: true,
         onClick: () => confirmDelete(story),
@@ -649,11 +649,11 @@ export default function MyStoriesPage() {
           <>
             <div className="screen-heading">
               <div>
-                <h1>Mis relatos</h1>
-                <p>Puedes volver, editar o continuar cuando lo necesites.</p>
+                <h1>{t('nav.myStories')}</h1>
+                <p>{t('myStories.subtitle')}</p>
               </div>
               <button className="secondary" type="button" onClick={openComposer}>
-                Nuevo relato
+                {t('myStories.newStory')}
               </button>
             </div>
 
@@ -662,7 +662,7 @@ export default function MyStoriesPage() {
               type="button"
               onClick={() => router.push('/mis-relatos/retirados')}
             >
-              Ver relatos retirados
+              {t('myStories.viewWithdrawn')}
             </button>
 
             <div className="segmented my-stories-tabs">
@@ -674,7 +674,7 @@ export default function MyStoriesPage() {
                   aria-current={view === item.id ? 'page' : undefined}
                   onClick={() => setView(item.id)}
                 >
-                  {item.label}
+                  {t(item.labelKey)}
                 </button>
               ))}
             </div>
@@ -682,11 +682,11 @@ export default function MyStoriesPage() {
         ) : (
           <div className="screen-back">
             <button className="ghost" type="button" onClick={() => setView('published')}>
-              ← Mis relatos
+              ← {t('nav.myStories')}
             </button>
             <div>
-              <h1>{VIEW_HEADINGS[view].title}</h1>
-              <p>{VIEW_HEADINGS[view].hint}</p>
+              <h1>{t(VIEW_HEADINGS[view].titleKey)}</h1>
+              <p>{t(VIEW_HEADINGS[view].hintKey)}</p>
             </div>
           </div>
         )}
@@ -702,7 +702,7 @@ export default function MyStoriesPage() {
               onClick={() => void loadStories(filter)}
               style={{ marginLeft: 8 }}
             >
-              Reintentar
+              {t('common.retry')}
             </button>
           </div>
         ) : null}
@@ -716,21 +716,23 @@ export default function MyStoriesPage() {
               onClick={() => void loadSaved()}
               style={{ marginLeft: 8 }}
             >
-              Reintentar
+              {t('common.retry')}
             </button>
           </div>
         ) : null}
 
         {!loading && !listLoading && view !== 'saved' && !listError && stories.length === 0 ? (
           <div className="empty-state">
-            <h2>{view === 'drafts' ? 'No tienes borradores' : 'Todavía no has publicado relatos'}</h2>
+            <h2>
+              {view === 'drafts' ? t('myStories.empty.draftsTitle') : t('myStories.empty.publishedTitle')}
+            </h2>
             <p>
               {view === 'drafts'
-                ? 'Lo que escribas se conservará aquí hasta que lo publiques.'
-                : 'Comparte lo que necesitas sacar de tu pecho. Puedes guardarlo en privado y decidir después.'}
+                ? t('myStories.empty.draftsCopy')
+                : t('myStories.empty.publishedCopy')}
             </p>
             <button className="secondary" type="button" onClick={openComposer}>
-              Comparte tu relato
+              {t('feed.composer')}
             </button>
           </div>
         ) : null}
@@ -740,10 +742,10 @@ export default function MyStoriesPage() {
             <span>
               <Icon name="bookmark" />
             </span>
-            <h2>Aún no guardaste relatos</h2>
-            <p>Usa “Guardar” en cualquier relato para volver a él después.</p>
+            <h2>{t('myStories.empty.savedTitle')}</h2>
+            <p>{t('myStories.empty.savedCopy')}</p>
             <button className="secondary" type="button" onClick={() => router.push('/feed')}>
-              Explorar el feed
+              {t('myStories.empty.exploreFeed')}
             </button>
           </section>
         ) : null}
@@ -756,16 +758,20 @@ export default function MyStoriesPage() {
           ? stories.map((story) => (
               <article key={story.id} className="draft-card card">
                 <div>
-                  <span className="status-pill">Borrador</span>
-                  <h2>{story.title || 'Relato sin título'}</h2>
+                  <span className="status-pill">{t('common.draft')}</span>
+                  <h2>{story.title || t('myStories.untitled')}</h2>
                   <p>
-                    {story.opening?.audioUrl ? 'Audio' : story.visualCardTheme ? 'Tarjeta visual' : 'Texto'} ·{' '}
-                    {draftDate(story.updatedAt)}
+                    {story.opening?.audioUrl
+                      ? t('myStories.format.audio')
+                      : story.visualCardTheme
+                        ? t('share.format.visualCard')
+                        : t('myStories.format.text')}{' '}
+                    · {draftDate(story.updatedAt, localeFor(language))}
                   </p>
                 </div>
                 <div>
                   <button className="secondary" type="button" onClick={() => void openDetail(story)}>
-                    Continuar
+                    {t('myStories.continue')}
                   </button>
                   <button
                     className="ghost danger"
@@ -773,7 +779,7 @@ export default function MyStoriesPage() {
                     disabled={busyId === story.id}
                     onClick={() => confirmDelete(story)}
                   >
-                    Eliminar
+                    {t('myStories.deleteButton')}
                   </button>
                 </div>
               </article>
@@ -797,14 +803,14 @@ export default function MyStoriesPage() {
                       </button>
                     </h3>
                     <p>
-                      {relativeTime(story.createdAt)} · {story.commentCount}{' '}
-                      {story.commentCount === 1 ? 'comentario' : 'comentarios'}
+                      {timeAgo(t, story.createdAt)} ·{' '}
+                      {t('post.commentCount', { count: story.commentCount })}
                     </p>
                     {isAppealable(story.status) ? (
-                      <span className="my-story-note">{statusLabel(story.status)}</span>
+                      <span className="my-story-note">{t(statusKey(story.status))}</span>
                     ) : null}
                     {appeals[story.id] ? (
-                      <span className="my-story-note">{APPEAL_STATUS_LABELS[appeals[story.id].status]}</span>
+                      <span className="my-story-note">{t(APPEAL_STATUS_KEYS[appeals[story.id].status])}</span>
                     ) : null}
                   </div>
 
@@ -814,14 +820,14 @@ export default function MyStoriesPage() {
                       type="button"
                       onClick={() => setReader({ id: story.id, title: story.title })}
                     >
-                      Leer completo
+                      {t('myStories.readFull')}
                     </button>
                     <button
                       className="icon-btn"
                       type="button"
                       disabled={busyId === story.id}
                       onClick={() => openStoryMenu(story)}
-                      aria-label="Más opciones del relato"
+                      aria-label={t('post.moreOptions')}
                     >
                       <Icon name="more" />
                     </button>
@@ -832,20 +838,20 @@ export default function MyStoriesPage() {
                   <div className="appeal-block">
                     {appeals[story.id] ? (
                       <div className="appeal-status">
-                        <strong>{APPEAL_STATUS_LABELS[appeals[story.id].status]}</strong>
+                        <strong>{t(APPEAL_STATUS_KEYS[appeals[story.id].status])}</strong>
                         <p className="muted small" style={{ margin: '4px 0 0' }}>
                           {appeals[story.id].message}
                         </p>
                         {appeals[story.id].resolutionNote ? (
                           <p className="muted small" style={{ margin: '4px 0 0' }}>
-                            Respuesta de moderación: {appeals[story.id].resolutionNote}
+                            {t('myStories.appeal.reply', { note: appeals[story.id].resolutionNote ?? '' })}
                           </p>
                         ) : null}
                       </div>
                     ) : (
                       <div className="appeal-form">
                         <label className="field-label" htmlFor={`appeal-${story.id}`}>
-                          Cuéntanos por qué deberíamos revisarlo
+                          {t('myStories.appeal.label')}
                         </label>
                         <textarea
                           id={`appeal-${story.id}`}
@@ -854,7 +860,7 @@ export default function MyStoriesPage() {
                           maxLength={APPEAL_MESSAGE_MAX_LENGTH}
                           value={appealDraft}
                           onChange={(event) => setAppealDraft(event.target.value)}
-                          placeholder="Explica por qué tu relato no incumple las normas de la comunidad."
+                          placeholder={t('myStories.appeal.placeholder')}
                         />
                         <div className="appeal-actions">
                           <button
@@ -863,7 +869,7 @@ export default function MyStoriesPage() {
                             disabled={appealBusy}
                             onClick={() => void submitAppeal(story.id)}
                           >
-                            {appealBusy ? 'Enviando…' : 'Enviar apelación'}
+                            {appealBusy ? t('myStories.appeal.sending') : t('myStories.appeal.submit')}
                           </button>
                           <button
                             className="text-link"
@@ -874,7 +880,7 @@ export default function MyStoriesPage() {
                               setAppealDraft('');
                             }}
                           >
-                            Cancelar
+                            {t('common.cancel')}
                           </button>
                         </div>
                       </div>
@@ -902,18 +908,19 @@ export default function MyStoriesPage() {
                       </button>
                     </h3>
                     <p>
-                      {item.author?.name ?? 'Relato'} · Guardado el {formatDate(item.savedAt)}
+                      {item.author?.name ?? t('post.story')} ·{' '}
+                      {t('myStories.savedOn', { date: formatDate(item.savedAt, localeFor(language)) })}
                     </p>
                   </div>
                   <div className="story-row-actions">
                     <button className="secondary" type="button" onClick={() => router.push(`/relato/${item.id}`)}>
-                      Leer relato
+                      {t('myStories.readStory')}
                     </button>
                     <button
                       className="icon-btn"
                       type="button"
                       onClick={() => void removeSaved(item.id)}
-                      aria-label="Quitar de guardados"
+                      aria-label={t('post.menu.unsave')}
                     >
                       <Icon name="trash" />
                     </button>
@@ -934,7 +941,7 @@ export default function MyStoriesPage() {
                 void loadStories(filter, nextCursor).finally(() => setLoadingMore(false));
               }}
             >
-              {loadingMore ? 'Cargando…' : 'Ver más'}
+              {loadingMore ? t('common.loading') : t('myStories.loadMore')}
             </button>
           </div>
         ) : null}

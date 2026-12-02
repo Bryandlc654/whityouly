@@ -5,10 +5,23 @@ import { useRouter } from 'next/navigation';
 import Icon from '@/components/wy/Icon';
 import ProfileShell from '@/components/wy/ProfileShell';
 import { createGeneralReport } from '@/lib/reports';
-import { REPORT_REASONS, REPORT_REASON_LABELS } from '@/lib/moderation';
+import { REPORT_REASONS } from '@/lib/moderation';
+import { useI18n } from '@/components/providers/I18nProvider';
+
+const REASON_KEYS: Record<(typeof REPORT_REASONS)[number], string> = {
+  SPAM: 'help.reason.SPAM',
+  HARASSMENT: 'help.reason.HARASSMENT',
+  OFFENSIVE: 'help.reason.OFFENSIVE',
+  SEXUAL: 'help.reason.SEXUAL',
+  THREATS: 'help.reason.THREATS',
+  IMPERSONATION: 'help.reason.IMPERSONATION',
+  ILLEGAL: 'help.reason.ILLEGAL',
+  OTHER: 'help.reason.OTHER',
+};
 
 export default function HelpPage() {
   const router = useRouter();
+  const { t } = useI18n();
   const [reportOpen, setReportOpen] = useState(false);
   const [reportBusy, setReportBusy] = useState(false);
   const [reportError, setReportError] = useState('');
@@ -18,57 +31,52 @@ export default function HelpPage() {
     <ProfileShell>
       <section className="screen help-v58">
         <section className="card help-hero">
-          <h1>Ayuda y seguridad</h1>
-          <p>
-            Withyouly acompaña; no reemplaza atención psicológica, médica ni servicios de emergencia.
-          </p>
+          <h1>{t('nav.help')}</h1>
+          <p>{t('help.subtitle')}</p>
         </section>
 
         <section className="card urgent">
-          <h2>¿Tú o alguien está en peligro inmediato?</h2>
-          <p>
-            Contacta ahora a los servicios de emergencia de tu país o a una línea de crisis local. No
-            dependas de una respuesta de la comunidad.
-          </p>
+          <h2>{t('help.urgent.title')}</h2>
+          <p>{t('help.urgent.copy')}</p>
           <button className="secondary" type="button" onClick={() => router.push('/ayuda/recursos')}>
-            Encontrar recursos de mi región
+            {t('help.urgent.cta')}
           </button>
         </section>
 
         <div className="help-grid">
           <article className="card help-card">
             <span><Icon name="flag" /></span>
-            <h3>Reportar contenido</h3>
-            <p>Acoso, datos personales, autolesión, violencia o contenido que incumpla las normas.</p>
+            <h3>{t('help.card.report.title')}</h3>
+            <p>{t('help.card.report.copy')}</p>
             <button className="text-link" type="button" onClick={() => { setReportDone(false); setReportError('' ); setReportOpen(true); }}>
-              Abrir reporte
+              {t('help.card.report.cta')}
             </button>
           </article>
 
           <article className="card help-card">
             <span><Icon name="shield" /></span>
-            <h3>Centro de seguridad</h3>
-            <p>Cómo cuidamos la comunidad y qué conducta se espera.</p>
+            <h3>{t('help.card.safety.title')}</h3>
+            <p>{t('help.card.safety.copy')}</p>
             <button className="text-link" type="button" onClick={() => router.push('/ayuda/normas')}>
-              Conocer el proceso
+              {t('help.card.safety.cta')}
             </button>
           </article>
 
           <article className="card help-card">
             <span><Icon name="lock" /></span>
-            <h3>Protege tu identidad</h3>
-            <p>Consejos para publicar sin revelar información personal.</p>
+            <h3>{t('help.card.privacy.title')}</h3>
+            <p>{t('help.card.privacy.copy')}</p>
             <button className="text-link" type="button" onClick={() => router.push('/ayuda/privacidad')}>
-              Ver recomendaciones
+              {t('help.card.privacy.cta')}
             </button>
           </article>
 
           <article className="card help-card">
             <span><Icon name="mail" /></span>
-            <h3>Contactar soporte</h3>
-            <p>Ayuda con tu cuenta, seudónimo o una decisión de moderación.</p>
+            <h3>{t('help.card.support.title')}</h3>
+            <p>{t('help.card.support.copy')}</p>
             <button className="text-link" type="button" onClick={() => router.push('/soporte')}>
-              Escribir a soporte
+              {t('help.card.support.cta')}
             </button>
           </article>
         </div>
@@ -77,16 +85,16 @@ export default function HelpPage() {
           <button className="settings-row" type="button" onClick={() => router.push('/ayuda/normas')}>
             <span><Icon name="book" /></span>
             <span>
-              <b>Normas de la comunidad</b>
-              <small>Empatía, límites y contenido permitido</small>
+              <b>{t('help.list.norms')}</b>
+              <small>{t('help.list.normsCopy')}</small>
             </span>
             <span><Icon name="chevron" /></span>
           </button>
           <button className="settings-row" type="button" onClick={() => router.push('/cuenta/configuracion')}>
             <span><Icon name="lock" /></span>
             <span>
-              <b>Privacidad y datos</b>
-              <small>Qué guardamos y cómo eliminar tu cuenta</small>
+              <b>{t('help.list.privacy')}</b>
+              <small>{t('help.list.privacyCopy')}</small>
             </span>
             <span><Icon name="chevron" /></span>
           </button>
@@ -109,19 +117,19 @@ export default function HelpPage() {
             >
               <div className="modal-head">
                 <div>
-                  <span className="micro-label">REPORTAR CONTENIDO</span>
-                  <h2 id="reportHelpTitle">{reportDone ? 'Reporte enviado' : '¿Qué quieres reportar?'}</h2>
+                  <span className="micro-label">{t('help.report.kicker')}</span>
+                  <h2 id="reportHelpTitle">{reportDone ? t('help.report.sentTitle') : t('help.report.title')}</h2>
                   <p>
                     {reportDone
-                      ? 'Tu reporte fue enviado a revisión. Puedes seguir su estado desde Mis reportes.'
-                      : 'Elige el motivo que mejor describa la situación. No se comparte tu identidad con la persona reportada.'}
+                      ? t('help.report.sentCopy')
+                      : t('help.report.copy')}
                   </p>
                 </div>
                 <button
                   className="close"
                   type="button"
                   onClick={() => setReportOpen(false)}
-                  aria-label="Cerrar"
+                  aria-label={t('common.close')}
                   disabled={reportBusy}
                 >
                   <Icon name="x" />
@@ -141,14 +149,14 @@ export default function HelpPage() {
                   </span>
                   <div className="modal-actions">
                     <button className="ghost" type="button" onClick={() => setReportOpen(false)}>
-                      Cerrar
+                      {t('common.close')}
                     </button>
                     <button
                       className="primary"
                       type="button"
                       onClick={() => router.push('/mis-reportes')}
                     >
-                      Ver seguimiento
+                      {t('help.report.followUp')}
                     </button>
                   </div>
                 </div>
@@ -174,8 +182,8 @@ export default function HelpPage() {
                     >
                       <Icon name={reason === 'THREATS' || reason === 'HARASSMENT' ? 'shield' : 'flag'} />
                       <span>
-                        <b>{REPORT_REASON_LABELS[reason]}</b>
-                        <small>Enviar este motivo a revisión de seguridad.</small>
+                        <b>{t(REASON_KEYS[reason])}</b>
+                        <small>{t('help.report.sendReason')}</small>
                       </span>
                       <Icon name="chevron" />
                     </button>

@@ -2,6 +2,7 @@
 
 import Icon from './Icon';
 import StoryForm, { type StoryDraftSeed } from './StoryForm';
+import { useI18n } from '@/components/providers/I18nProvider';
 import type { MyStory } from '@/lib/stories';
 
 interface Props {
@@ -15,19 +16,21 @@ interface Props {
  * abren el mismo flujo de publicación encima del contenido.
  */
 export default function StoryComposer({ onClose, onCreated, initialDraft }: Props) {
+  const { t } = useI18n();
+
   return (
     <div
       className="modal compose-studio-modal"
       role="dialog"
       aria-modal="true"
-      aria-label="Compartir relato"
+      aria-label={t('share.title')}
     >
       <div className="modal-head">
         <div>
-          <h2>Comparte tu relato</h2>
-          <p>Elige texto, tarjeta visual o audio. Escribes bajo tu seudónimo y puedes guardarlo como borrador.</p>
+          <h2>{t('create.title')}</h2>
+          <p>{t('storyDetail.composerSubtitle')}</p>
         </div>
-        <button className="close" type="button" onClick={onClose} aria-label="Cerrar">
+        <button className="close" type="button" onClick={onClose} aria-label={t('common.close')}>
           <Icon name="x" />
         </button>
       </div>

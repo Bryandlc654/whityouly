@@ -19,11 +19,43 @@ import {
 } from '@/lib/stories';
 import { COUNTRIES, LANGUAGES } from '@/lib/locales';
 import { VISUAL_CARD_THEMES, type VisualCardTheme } from '@/lib/visualCards';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 const TITLE_MAX = 120;
 const CONTENT_MAX = 5000;
 const MAX_EMOTIONS = 5;
 const MAX_TAGS = 10;
+
+/** Etiquetas de los temas de tarjeta; los seis de v58 ya tienen clave propia. */
+const CARD_THEME_KEYS: Record<string, string> = {
+  lavender: 'create.card.theme.lavender',
+  sunset: 'create.card.theme.sunset',
+  forest: 'create.card.theme.forest',
+  ocean: 'create.card.theme.ocean',
+  rose: 'create.card.theme.rose',
+  paper: 'create.card.theme.paper',
+  violet: 'create.card.style.violet',
+  hope: 'create.card.style.hope',
+  calm: 'create.card.style.calm',
+  dawn: 'create.card.style.dawn',
+  night: 'create.card.style.night',
+  minimal: 'create.card.style.minimal',
+};
+
+const CARD_THEME_DESC_KEYS: Record<string, string> = {
+  lavender: 'create.card.theme.lavenderDesc',
+  sunset: 'create.card.theme.sunsetDesc',
+  forest: 'create.card.theme.forestDesc',
+  ocean: 'create.card.theme.oceanDesc',
+  rose: 'create.card.theme.roseDesc',
+  paper: 'create.card.theme.paperDesc',
+  violet: 'create.card.theme.violetDesc',
+  hope: 'create.card.theme.hopeDesc',
+  calm: 'create.card.theme.calmDesc',
+  dawn: 'create.card.theme.dawnDesc',
+  night: 'create.card.theme.nightDesc',
+  minimal: 'create.card.theme.minimalDesc',
+};
 
 type StoryFormat = 'text' | 'card' | 'audio';
 
@@ -63,6 +95,7 @@ export default function StoryForm({
   characterName,
 }: Props) {
   const minimal = variant === 'minimal';
+  const { t } = useI18n();
 
   const [catalog, setCatalog] = useState<TaxonomyCatalog | null>(null);
   const [catalogError, setCatalogError] = useState('');
@@ -139,7 +172,7 @@ export default function StoryForm({
       if (typeof draft.musicLabel === 'string') setMusicLabel(draft.musicLabel);
       if (draft.externalShare === false) setExternalShare(false);
       if (draft.guestReadable === false) setGuestReadable(false);
-      setDraftStatus('Borrador recuperado de este dispositivo.');
+      setDraftStatus('create.draft.recovered');
     } catch {
       /* borrador local inválido */
     }
@@ -162,7 +195,7 @@ export default function StoryForm({
       };
       if (!title.trim() && !content.trim() && !transcript.trim() && !musicLabel.trim()) return;
       window.sessionStorage.setItem('withyouly-compose-draft', JSON.stringify(draft));
-      setDraftStatus('Borrador guardado automáticamente.');
+      setDraftStatus('create.draft.saved');
     }, 600);
     return () => window.clearTimeout(timer);
   }, [
@@ -215,7 +248,7 @@ export default function StoryForm({
 
     if (result.status === 'ok') {
       setMediaId(result.data.id);
-      setMediaName(result.data.originalName ?? 'Imagen adjunta');
+      setMediaName(result.data.originalName ?? t('create.attachment.imageFallback'));
       setMediaUrl(result.data.fileUrl);
       return;
     }
@@ -234,7 +267,7 @@ export default function StoryForm({
 
     if (result.status === 'ok') {
       setAudioId(result.data.id);
-      setAudioName(result.data.originalName ?? 'Audio adjunto');
+      setAudioName(result.data.originalName ?? t('create.attachment.audioFallback'));
       setAudioUrl(result.data.fileUrl);
       setTranscript('');
       return;
@@ -262,12 +295,12 @@ export default function StoryForm({
       // v58 no deshabilita los botones: valida al enviar y explica qué falta.
       setError(
         !titleReady
-          ? 'Escribe un título de al menos 3 caracteres.'
+          ? t('create.error.titleMin')
           : !contentReady
             ? format === 'audio'
-              ? 'Graba o sube un audio antes de publicar.'
-              : 'Escribe tu relato antes de publicar.'
-            : 'Elige el relato que quieres continuar.',
+              ? t('create.error.audioRequired')
+              : t('create.error.bodyRequired')
+            : t('create.error.originRequired'),
       );
       return;
     }
@@ -358,7 +391,7 @@ export default function StoryForm({
       />
       <div className="story-locale-fields">
         <label className="field-label" htmlFor="storyLanguage">
-          Idioma del relato
+          {t('create.language.label')}
           <select id="storyLanguage" value={language} onChange={(event) => setLanguage(event.target.value)}>
             {LANGUAGES.map((item) => (
               <option key={item.code} value={item.code}>{item.label}</option>
@@ -366,9 +399,9 @@ export default function StoryForm({
           </select>
         </label>
         <label className="field-label" htmlFor="storyCountry">
-          País <span>(opcional)</span>
+          {t('create.country.label')} <span>{t('create.optional')}</span>
           <select id="storyCountry" value={countryCode} onChange={(event) => setCountryCode(event.target.value)}>
-            <option value="">Sin país</option>
+            <option value="">{t('create.country.none')}</option>
             {COUNTRIES.map((item) => (
               <option key={item.code} value={item.code}>{item.label}</option>
             ))}
@@ -378,31 +411,31 @@ export default function StoryForm({
 
       <div className="compose-advanced-settings">
         <label className="field-label" htmlFor="storyWarning">
-          Aviso de contenido <span>(opcional)</span>
+          {t('create.warning.title')} <span>{t('create.optional')}</span>
           <select id="storyWarning" value={contentWarning} onChange={(event) => setContentWarning(event.target.value)}>
-            <option value="">Sin aviso</option>
-            <option value="Duelo">Duelo</option>
-            <option value="Violencia">Violencia</option>
-            <option value="Autolesión">Autolesión</option>
-            <option value="Tema difícil">Tema difícil</option>
+            <option value="">{t('create.warning.none')}</option>
+            <option value="Duelo">{t('create.warning.choice.grief')}</option>
+            <option value="Violencia">{t('create.warning.choice.violence')}</option>
+            <option value="Autolesión">{t('create.warning.choice.selfHarm')}</option>
+            <option value="Tema difícil">{t('create.warning.choice.other')}</option>
           </select>
         </label>
         <label className="field-label" htmlFor="storyMusic">
-          Canción vinculada <span>(opcional)</span>
+          {t('create.music.label')} <span>{t('create.optional')}</span>
           <input
             id="storyMusic"
             className="field"
             type="text"
             value={musicLabel}
             maxLength={120}
-            placeholder="Canción — Artista"
+            placeholder={t('create.music.placeholder')}
             onChange={(event) => setMusicLabel(event.target.value)}
           />
         </label>
         <label className="compose-toggle">
           <span>
-            <b>Permitir compartir fuera de Withyouly</b>
-            <small>Habilita enlace, imagen y tarjeta visual.</small>
+            <b>{t('create.privacy.externalShare')}</b>
+            <small>{t('create.privacy.externalShareHint')}</small>
           </span>
           <input
             type="checkbox"
@@ -415,8 +448,8 @@ export default function StoryForm({
         </label>
         <label className="compose-toggle">
           <span>
-            <b>Permitir lectura sin iniciar sesión</b>
-            <small>Solo aplica a relatos públicos.</small>
+            <b>{t('create.privacy.guestRead')}</b>
+            <small>{t('create.privacy.guestReadHint')}</small>
           </span>
           <input
             type="checkbox"
@@ -444,12 +477,12 @@ export default function StoryForm({
             <b>
               {done
                 ? action === 'publish'
-                  ? '¡Publicado!'
-                  : '¡Borrador guardado!'
-                : 'Guardando tu relato…'}
+                  ? t('create.done.published')
+                  : t('create.done.draftSaved')
+                : t('create.savingStory')}
             </b>
             <span className="hint" style={{ margin: 0 }}>
-              {done ? 'Ya está en «Mis relatos».' : 'Un momento, por favor.'}
+              {done ? t('create.done.hint') : t('create.momentPlease')}
             </span>
           </div>
         </div>
@@ -467,11 +500,11 @@ export default function StoryForm({
           {error}
         </p>
       ) : null}
-      {draftStatus ? <p className="hint compose-draft-status">{draftStatus}</p> : null}
+      {draftStatus ? <p className="hint compose-draft-status">{t(draftStatus)}</p> : null}
 
       {continuation ? (
         <label className="field-label">
-          Relato que continúa
+          {t('create.origin.label')}
           <select
             className="field"
             value={continuationId}
@@ -479,7 +512,9 @@ export default function StoryForm({
             disabled={ownStoriesLoading}
           >
             {ownStories.length === 0 ? (
-              <option value="">{ownStoriesLoading ? 'Cargando tus relatos…' : 'No tienes relatos publicados'}</option>
+              <option value="">
+                {ownStoriesLoading ? t('create.origin.loading') : t('create.origin.none')}
+              </option>
             ) : (
               ownStories.map((story) => (
                 <option key={story.id} value={story.id}>
@@ -493,17 +528,17 @@ export default function StoryForm({
 
       {continuation ? (
         <label className="field-label">
-          ¿Qué ocurrió?
+          {t('create.updateType.label')}
           <select
             className="field"
             value={continuationKind}
             onChange={(event) => setContinuationKind(event.target.value)}
           >
-            <option>Hubo una conversación</option>
-            <option>Tomé una decisión o algo cambió</option>
-            <option>Nueva reflexión</option>
-            <option>Cierre que deseo compartir</option>
-            <option>Sin clasificación</option>
+            <option value="Hubo una conversación">{t('create.update.conversation')}</option>
+            <option value="Tomé una decisión o algo cambió">{t('create.update.decision')}</option>
+            <option value="Nueva reflexión">{t('create.update.reflection')}</option>
+            <option value="Cierre que deseo compartir">{t('create.update.close')}</option>
+            <option value="Sin clasificación">{t('create.update.none')}</option>
           </select>
         </label>
       ) : null}
@@ -511,7 +546,7 @@ export default function StoryForm({
       <div
         className={minimal ? 'compose-tabs' : 'compose-tabs compose-tabs-three card'}
         role="tablist"
-        aria-label="Formato del relato"
+        aria-label={t('create.tabsAria')}
       >
         <button
           type="button"
@@ -522,7 +557,7 @@ export default function StoryForm({
         >
           <Icon name="edit" />
           <span>
-            <b>Texto</b>
+            <b>{t('create.tab.text')}</b>
           </span>
         </button>
         <button
@@ -532,11 +567,11 @@ export default function StoryForm({
           className={format === 'card' ? 'active' : undefined}
           onClick={() => setFormat('card')}
           disabled={continuation}
-          title={continuation ? 'Las continuaciones se publican como texto o audio' : undefined}
+          title={continuation ? t('create.tab.cardDisabledHint') : undefined}
         >
           <Icon name="sparkle" />
           <span>
-            <b>Tarjeta visual</b>
+            <b>{t('create.tab.card')}</b>
           </span>
         </button>
         <button
@@ -548,7 +583,7 @@ export default function StoryForm({
         >
           <Icon name="music" />
           <span>
-            <b>Audio</b>
+            <b>{t('create.tab.audio')}</b>
           </span>
         </button>
       </div>
@@ -557,7 +592,8 @@ export default function StoryForm({
 
       {!minimal ? (
         <div className="privacy-badge">
-          <Icon name="lock" /> Publicarás como {characterName || 'tu seudónimo'}
+          <Icon name="lock" />{' '}
+          {t('create.publishingAs', { alias: characterName || t('create.aliasFallback') })}
         </div>
       ) : null}
 
@@ -569,7 +605,7 @@ export default function StoryForm({
               type="text"
               value={title}
               maxLength={TITLE_MAX}
-              placeholder="Título"
+              placeholder={t('create.titleLabel')}
               onChange={(event) => setTitle(event.target.value)}
             />
           ) : null}
@@ -577,7 +613,7 @@ export default function StoryForm({
             className="composer-body"
             value={content}
             maxLength={CONTENT_MAX}
-            placeholder="¿Qué quieres contar hoy?"
+            placeholder={t('create.bodyPlaceholderShort')}
             onChange={(event) => setContent(event.target.value)}
           />
         </>
@@ -585,42 +621,42 @@ export default function StoryForm({
         <>
           {!continuation ? (
             <>
-              <label htmlFor="storyTitle">Título</label>
+              <label htmlFor="storyTitle">{t('create.titleLabel')}</label>
               <input
                 id="storyTitle"
                 type="text"
                 value={title}
                 maxLength={TITLE_MAX}
-                placeholder="Ponle un título a lo que quieres contar"
+                placeholder={t('create.titlePlaceholder')}
                 onChange={(event) => setTitle(event.target.value)}
               />
             </>
           ) : null}
 
-          <label htmlFor="storyBody">Tu relato</label>
+          <label htmlFor="storyBody">{t('create.bodyLabel')}</label>
           <textarea
             id="storyBody"
             value={content}
             maxLength={CONTENT_MAX}
-            placeholder="Cuenta algo que quieras compartir: una alegría, una experiencia o un momento de tu día…"
+            placeholder={t('create.bodyPlaceholder')}
             onChange={(event) => setContent(event.target.value)}
           />
           <div className="char-count">
-            <span>{content.length}</span>/{CONTENT_MAX} caracteres
+            <span>{content.length}</span>{t('create.charSuffix')}
           </div>
           <p className="draft-status" role="status">
-            Puedes guardarlo como borrador desde Detalles del relato.
+            {t('create.draft.saveFromDetails')}
           </p>
         </>
       )) : (
         <>
-          <label htmlFor="storyTitle">Título</label>
+          <label htmlFor="storyTitle">{t('create.titleLabel')}</label>
           <input
             id="storyTitle"
             type="text"
             value={title}
             maxLength={TITLE_MAX}
-            placeholder="Ponle un título a lo que quieres contar"
+            placeholder={t('create.titlePlaceholder')}
             onChange={(event) => setTitle(event.target.value)}
           />
         </>
@@ -632,13 +668,11 @@ export default function StoryForm({
         <div className="story-card-picker">
           <div className="story-card-picker-head">
             <div>
-              <b>Diseño de tu tarjeta</b>
-              <span className="hint">
-                El título y el relato se colocan automáticamente. Elige el estilo que más te represente.
-              </span>
+              <b>{t('create.card.designTitle')}</b>
+              <span className="hint">{t('create.card.designCopy')}</span>
             </div>
           </div>
-          <div className="story-card-themes" role="group" aria-label="Tema de la tarjeta visual">
+          <div className="story-card-themes" role="group" aria-label={t('create.card.themeAria')}>
             {VISUAL_CARD_THEMES.map((theme) => (
               <button
                 key={theme.id}
@@ -647,20 +681,24 @@ export default function StoryForm({
                   cardTheme === theme.id ? ' active' : ''
                 }`}
                 aria-pressed={cardTheme === theme.id}
-                title={theme.description}
+                title={
+                  CARD_THEME_DESC_KEYS[theme.id]
+                    ? t(CARD_THEME_DESC_KEYS[theme.id])
+                    : theme.description
+                }
                 onClick={() => setCardTheme(theme.id)}
               >
                 <span aria-hidden />
-                {theme.label}
+                {CARD_THEME_KEYS[theme.id] ? t(CARD_THEME_KEYS[theme.id]) : theme.label}
               </button>
             ))}
           </div>
           <VisualStoryCard
             theme={cardTheme}
-            title={title.trim() || 'Tu título aparece aquí'}
-            text={content.trim() || 'El texto de tu relato se mostrará sobre este fondo.'}
+            title={title.trim() || t('create.card.titlePlaceholder')}
+            text={content.trim() || t('create.card.textPlaceholder')}
             category={category}
-            author="Tú"
+            author={t('common.you')}
             compact
             preview
           />
@@ -672,11 +710,8 @@ export default function StoryForm({
           <div className="audio-privacy-note">
             <Icon name="shield" />
             <div>
-              <b>Tu voz puede permitir que otras personas te reconozcan</b>
-              <p>
-                No menciones nombres, direcciones, centros de estudio, trabajos ni otros datos
-                identificables.
-              </p>
+              <b>{t('create.audio.voiceWarningTitle')}</b>
+              <p>{t('create.audio.voiceWarningCopy')}</p>
             </div>
           </div>
           <AudioRecorder
@@ -705,9 +740,10 @@ export default function StoryForm({
               onClick={() => audioInput.current?.click()}
               disabled={uploading || saving !== null || done}
             >
-              <Icon name="music" /> {audioName ? 'Cambiar archivo de audio' : 'Subir archivo de audio'}
+              <Icon name="music" />{' '}
+              {audioName ? t('create.audio.changeFile') : t('create.audio.upload')}
             </button>
-            <span className="hint">También puedes grabar directamente o subir un audio existente.</span>
+            <span className="hint">{t('create.audio.uploadHint')}</span>
           </div>
         </>
       ) : null}
@@ -718,7 +754,7 @@ export default function StoryForm({
         accept="image/jpeg,image/png,image/webp"
         onChange={(event) => void pickImage(event)}
         className="hidden"
-        aria-label="Elegir imagen"
+        aria-label={t('create.attachment.chooseImage')}
       />
       <input
         ref={audioInput}
@@ -726,7 +762,7 @@ export default function StoryForm({
         accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/webm,audio/wav"
         onChange={(event) => void pickAudio(event)}
         className="hidden"
-        aria-label="Elegir audio"
+        aria-label={t('create.attachment.chooseAudio')}
       />
 
       {minimal ? (
@@ -737,8 +773,8 @@ export default function StoryForm({
               className={`tool ${mediaName ? 'on' : ''}`}
               onClick={() => fileInput.current?.click()}
               disabled={uploading}
-              title={mediaName ? 'Cambiar imagen' : 'Añadir imagen'}
-              aria-label="Añadir imagen"
+              title={mediaName ? t('create.attachment.changeImage') : t('create.attachment.addImage')}
+              aria-label={t('create.attachment.addImage')}
             >
               <Icon name="sparkle" />
             </button>
@@ -747,8 +783,8 @@ export default function StoryForm({
               className={`tool ${audioName ? 'on' : ''}`}
               onClick={() => audioInput.current?.click()}
               disabled={uploading}
-              title={audioName ? 'Cambiar audio' : 'Añadir audio'}
-              aria-label="Añadir audio"
+              title={audioName ? t('create.attachment.changeAudio') : t('create.attachment.addAudio')}
+              aria-label={t('create.attachment.addAudio')}
             >
               <Icon name="music" />
             </button>
@@ -756,8 +792,8 @@ export default function StoryForm({
               type="button"
               className={`tool ${showOptions ? 'on' : ''}`}
               onClick={() => setShowOptions((value) => !value)}
-              title={showOptions ? 'Ocultar opciones' : 'Categoría, emoción y visibilidad'}
-              aria-label={showOptions ? 'Ocultar opciones' : 'Mostrar opciones'}
+              title={showOptions ? t('create.options.hide') : t('create.options.toggleTitle')}
+              aria-label={showOptions ? t('create.options.hide') : t('create.options.show')}
             >
               <Icon name="settings" />
             </button>
@@ -765,12 +801,12 @@ export default function StoryForm({
 
           <div className="toolbar-actions">
             <button className="ghost sm" type="button" onClick={() => void submit(false)} disabled={!canSubmit}>
-              {saving === 'draft' ? '…' : 'Borrador'}
+              {saving === 'draft' ? '…' : t('common.draft')}
             </button>
             <button className="primary sm" type="button" onClick={() => void submit(true)} disabled={!canSubmit}>
-              {saving === 'publish' ? '…' : 'Publicar'}
+              {saving === 'publish' ? '…' : t('common.publish')}
             </button>
-            <button className="tool" type="button" onClick={onCancel} title="Cancelar" aria-label="Cancelar">
+            <button className="tool" type="button" onClick={onCancel} title={t('common.cancel')} aria-label={t('common.cancel')}>
               <Icon name="x" />
             </button>
           </div>
@@ -780,22 +816,22 @@ export default function StoryForm({
           <summary>
             <span>
               <b>
-                Detalles del relato <small>(opcional)</small>
+                {t('create.details')} <small>{t('create.optional')}</small>
               </b>
-              <span data-compose-details-summary="">Tema, emoción, tipo, imagen y más</span>
+              <span data-compose-details-summary="">{t('create.detailsSummary')}</span>
             </span>
             <Icon name="chevron" />
           </summary>
           <div className="compose-details-body">
             <div className="metadata-fields">
               <div>
-                <label htmlFor="storyCategory">Tema <span className="field-optional">(opcional)</span></label>
+                <label htmlFor="storyCategory">{t('create.topic')} <span className="field-optional">{t('create.optional')}</span></label>
                 <select
               id="storyCategory"
               value={category ?? ''}
               onChange={(event) => setCategory(event.target.value || null)}
             >
-              <option value="">Sin elegir tema</option>
+              <option value="">{t('create.topicNone')}</option>
               {(catalog?.categories ?? []).map((item) => (
                 <option key={item.id ?? item.name} value={item.name}>
                   {item.name}
@@ -804,7 +840,7 @@ export default function StoryForm({
             </select>
               </div>
               <div>
-                <label htmlFor="storyEmotion">Emoción o estado <span className="field-optional">(opcional)</span></label>
+                <label htmlFor="storyEmotion">{t('create.emotion')} <span className="field-optional">{t('create.optional')}</span></label>
                 <select
                   id="storyEmotion"
                   value={emotions[0] ?? ''}
@@ -813,7 +849,7 @@ export default function StoryForm({
                     setEmotions((current) => (value ? [value, ...current.filter((item) => item !== value)].slice(0, MAX_EMOTIONS) : current.slice(1)));
                   }}
                 >
-                  <option value="">Sin elegir emoción</option>
+                  <option value="">{t('create.emotionNone')}</option>
                   {(catalog?.emotions ?? []).map((item) => (
                     <option key={item.id ?? item.name} value={item.name}>
                       {item.name}
@@ -824,7 +860,7 @@ export default function StoryForm({
             </div>
             <div className="editor-grid">
               <div>
-                <label htmlFor="storyKind">Tipo de publicación</label>
+                <label htmlFor="storyKind">{t('create.kind.label')}</label>
                 <select
               id="storyKind"
               value={continuation ? 'continuation' : 'new'}
@@ -833,8 +869,8 @@ export default function StoryForm({
                 if (event.target.value === 'continuation' && format === 'card') setFormat('text');
               }}
             >
-              <option value="new">Relato nuevo</option>
-              <option value="continuation">Actualización de un relato anterior</option>
+              <option value="new">{t('create.kind.new')}</option>
+              <option value="continuation">{t('create.kind.continuation')}</option>
             </select>
               </div>
             </div>
@@ -848,21 +884,25 @@ export default function StoryForm({
                     onClick={() => fileInput.current?.click()}
                     disabled={uploading}
                   >
-                    <Icon name="sparkle" /> {mediaName ? 'Cambiar imagen' : 'Imagen'}
+                    <Icon name="sparkle" /> {mediaName ? t('create.attachment.changeImage') : t('create.attachment.image')}
                   </button>
                 ) : null}
                 <button type="button" className="secondary" onClick={() => setShowOptions((value) => !value)}>
-                  <Icon name="settings" /> {showOptions ? 'Menos opciones' : 'Categoría y más'}
+                  <Icon name="settings" /> {showOptions ? t('create.options.less') : t('create.options.more')}
                 </button>
               </div>
               <span className="hint" style={{ margin: 0 }}>
-                {visibility === 'PUBLIC' ? 'Público' : visibility === 'FOLLOWERS' ? 'Seguidores' : 'Privado'}
+                {visibility === 'PUBLIC'
+                  ? t('create.visibility.public')
+                  : visibility === 'FOLLOWERS'
+                    ? t('create.visibility.followers')
+                    : t('create.visibility.private')}
               </span>
             </div>
             <div className="compose-draft-action">
-              <span>Puedes continuar más tarde.</span>
+              <span>{t('create.draft.continueLater')}</span>
               <button type="button" className="ghost" onClick={() => void submit(false)}>
-                {saving === 'draft' ? 'Guardando…' : 'Guardar borrador'}
+                {saving === 'draft' ? t('create.draft.saving') : t('create.draft.save')}
               </button>
             </div>
           </div>
@@ -875,11 +915,11 @@ export default function StoryForm({
         <>
           <div className="tip compose-privacy-hint">
             <Icon name="shield" />
-            <span>Antes de publicar, revisa que no hayas incluido datos que te identifiquen.</span>
+            <span>{t('create.privacy.tip')}</span>
           </div>
           <div className="editor-actions compose-publish-bar">
             <button className="secondary" type="button" onClick={() => setPreviewOpen(true)}>
-              Vista previa
+              {t('create.preview')}
             </button>
             <button
               className="primary"
@@ -887,12 +927,12 @@ export default function StoryForm({
               onClick={() => void submit(true)}
             >
               {saving === 'publish'
-                ? 'Publicando…'
+                ? t('create.status.publishing')
                 : format === 'card'
-                  ? 'Publicar tarjeta'
+                  ? t('create.publish.card')
                   : format === 'audio'
-                    ? 'Publicar audio'
-                    : 'Publicar relato'}
+                    ? t('create.publish.audio')
+                    : t('create.publish.story')}
             </button>
           </div>
         </>
@@ -904,17 +944,17 @@ export default function StoryForm({
           className="compose-preview-layer"
           role="dialog"
           aria-modal="true"
-          aria-label="Vista previa del relato"
+          aria-label={t('create.preview.dialogAria')}
           onClick={() => setPreviewOpen(false)}
         >
           <div className="modal compose-preview-modal" onClick={(event) => event.stopPropagation()}>
             <div className="modal-head">
               <div>
-                <span className="micro-label">VISTA PREVIA</span>
-                <h2>Así se verá tu publicación</h2>
-                <p>Revisa el resultado antes de guardarlo o publicarlo.</p>
+                <span className="micro-label">{t('create.previewKicker')}</span>
+                <h2>{t('create.preview.title')}</h2>
+                <p>{t('create.preview.copy')}</p>
               </div>
-              <button className="close" type="button" onClick={() => setPreviewOpen(false)} aria-label="Cerrar">
+              <button className="close" type="button" onClick={() => setPreviewOpen(false)} aria-label={t('common.close')}>
                 <Icon name="x" />
               </button>
             </div>
@@ -922,28 +962,28 @@ export default function StoryForm({
             {format === 'card' ? (
               <VisualStoryCard
                 theme={cardTheme}
-                title={title.trim() || 'Tu título aparecerá aquí'}
-                text={content.trim() || 'El texto de tu relato aparecerá aquí.'}
+                title={title.trim() || t('create.card.titlePlaceholder')}
+                text={content.trim() || t('create.preview.bodyPlaceholder')}
                 mediaUrl={mediaUrl}
                 category={category}
-                author="Tú"
+                author={t('common.you')}
               />
             ) : (
               <article className="compose-preview-story">
-                <h2>{title.trim() || 'Tu título aparecerá aquí'}</h2>
+                <h2>{title.trim() || t('create.card.titlePlaceholder')}</h2>
                 {format === 'audio' ? (
                   <>
-                    <p>{transcript.trim() || 'Tu audio aparecerá aquí.'}</p>
+                    <p>{transcript.trim() || t('create.preview.audioPlaceholder')}</p>
                     {audioUrl ? (
                       // eslint-disable-next-line jsx-a11y/media-has-caption
                       <audio controls src={audioUrl} className="post-audio" />
                     ) : (
-                      <p className="hint">Todavía no has añadido un audio.</p>
+                      <p className="hint">{t('create.preview.noAudio')}</p>
                     )}
                   </>
                 ) : (
                   <>
-                    <p>{content.trim() || 'Tu relato aparecerá aquí.'}</p>
+                    <p>{content.trim() || t('create.preview.bodyPlaceholder')}</p>
                     {mediaUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={mediaUrl} alt="" className="post-media" />
@@ -955,7 +995,7 @@ export default function StoryForm({
 
             <div className="modal-actions">
               <button className="primary" type="button" onClick={() => setPreviewOpen(false)}>
-                Volver a editar
+                {t('create.preview.keepEditing')}
               </button>
             </div>
           </div>

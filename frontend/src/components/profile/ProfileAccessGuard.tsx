@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { listAuthorPreferences } from '@/lib/contentPreferences';
 import { ensureAccessToken } from '@/lib/auth';
 import Icon from '@/components/wy/Icon';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 /**
  * Oculta el perfil cuando la persona autenticada bloqueó a su autor.
@@ -20,6 +21,7 @@ export default function ProfileAccessGuard({
   authorName: string;
   children: React.ReactNode;
 }) {
+  const { t } = useI18n();
   const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
@@ -51,10 +53,9 @@ export default function ProfileAccessGuard({
         <div className="status-icon" aria-hidden="true">
           <Icon name="lock" />
         </div>
-        <h1>Este perfil no está disponible</h1>
+        <h1>{t('publicProfile.blocked.title')}</h1>
         <p className="auth-note">
-          Bloqueaste a esta persona. Puedes revisar o quitar el bloqueo desde Cuenta →
-          Bloqueados.
+          {t('publicProfile.blocked.copy')}
         </p>
       </div>
     </section>

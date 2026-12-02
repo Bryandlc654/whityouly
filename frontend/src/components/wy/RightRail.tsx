@@ -22,54 +22,101 @@ interface RightRailProps {
 }
 
 /** Colores y emojis de emociones tal como los define v58 (emotionConfig). */
-const EMOTION: Record<string, { emoji: string; color: string; soft: string }> = {
-  Alegría: { emoji: '😄', color: '#F4B942', soft: '#FFF6D9' },
-  Calma: { emoji: '😌', color: '#42B8A8', soft: '#E2F7F3' },
-  Esperanza: { emoji: '🌱', color: '#62B878', soft: '#E8F6EC' },
-  Motivado: { emoji: '💪', color: '#F29A2E', soft: '#FFF0DC' },
+const EMOTION: Record<string, { emoji: string; color: string; soft: string; key: string }> = {
+  Alegría: { emoji: '😄', color: '#F4B942', soft: '#FFF6D9', key: 'alegria' },
+  Calma: { emoji: '😌', color: '#42B8A8', soft: '#E2F7F3', key: 'calma' },
+  Esperanza: { emoji: '🌱', color: '#62B878', soft: '#E8F6EC', key: 'esperanza' },
+  Motivado: { emoji: '💪', color: '#F29A2E', soft: '#FFF0DC', key: 'motivado' },
   // Ya no se ofrece, pero hay registros antiguos con esta emoción.
-  Neutral: { emoji: '😐', color: '#8B95A7', soft: '#EEF0F4' },
-  Tristeza: { emoji: '😔', color: '#5B84C4', soft: '#E7EFFB' },
-  Ansiedad: { emoji: '😟', color: '#8B6CCF', soft: '#F0EAFB' },
-  Enojo: { emoji: '😠', color: '#E06A5F', soft: '#FCEAE7' },
-  Soledad: { emoji: '🫥', color: '#6670A8', soft: '#EAECF5' },
-  Cansancio: { emoji: '😴', color: '#B08B68', soft: '#F5EEE7' },
+  Neutral: { emoji: '😐', color: '#8B95A7', soft: '#EEF0F4', key: 'neutral' },
+  Tristeza: { emoji: '😔', color: '#5B84C4', soft: '#E7EFFB', key: 'tristeza' },
+  Ansiedad: { emoji: '😟', color: '#8B6CCF', soft: '#F0EAFB', key: 'ansiedad' },
+  Enojo: { emoji: '😠', color: '#E06A5F', soft: '#FCEAE7', key: 'enojo' },
+  Soledad: { emoji: '🫥', color: '#6670A8', soft: '#EAECF5', key: 'soledad' },
+  Cansancio: { emoji: '😴', color: '#B08B68', soft: '#F5EEE7', key: 'cansancio' },
 };
 
 interface Recommendation {
   icon: string;
-  title: string;
-  copy: string;
-  cta: string;
+  titleKey: string;
+  copyKey: string;
+  ctaKey: string;
   href?: string;
 }
 
 /** Misma lógica que recommendationFor() de v58. */
 function recommendationFor(name: string | undefined, intensity: number): Recommendation {
   if (name === 'Ansiedad' || name === 'Enojo')
-    return { icon: '🌬️', title: 'Calma tu mente', copy: 'Una pausa guiada de un minuto para bajar el ritmo antes de continuar.', cta: 'Comenzar 1 minuto' };
+    return {
+      icon: '🌬️',
+      titleKey: 'rail.rec.calm.title',
+      copyKey: 'rail.rec.calm.copy',
+      ctaKey: 'rail.rec.calm.cta',
+    };
   if (name === 'Tristeza' || name === 'Soledad' || name === 'Cansancio')
-    return { icon: '👣', title: 'Un paso posible', copy: 'Elige una acción pequeña y realista para acompañarte hoy.', cta: 'Elegir mi paso' };
+    return {
+      icon: '👣',
+      titleKey: 'rail.rec.step.title',
+      copyKey: 'rail.rec.step.copy',
+      ctaKey: 'rail.rec.step.cta',
+    };
   if (name === 'Neutral')
-    return { icon: '🧩', title: 'Desenreda lo que sientes', copy: 'Separa lo que ocurrió, lo que necesitas y tu siguiente paso.', cta: 'Desenredar' };
+    return {
+      icon: '🧩',
+      titleKey: 'rail.rec.unravel.title',
+      copyKey: 'rail.rec.unravel.copy',
+      ctaKey: 'rail.rec.unravel.cta',
+    };
   if (name === 'Alegría' || name === 'Calma' || name === 'Esperanza' || name === 'Motivado')
-    return { icon: '✉️', title: 'Guarda este momento', copy: 'Conserva lo que hoy te hizo bien para volver a leerlo en el futuro.', cta: 'Crear cápsula', href: '/mis-capsulas' };
+    return {
+      icon: '✉️',
+      titleKey: 'rail.rec.save.title',
+      copyKey: 'rail.rec.save.copy',
+      ctaKey: 'rail.rec.save.cta',
+      href: '/mis-capsulas',
+    };
   return intensity >= 7
-    ? { icon: '🌬️', title: 'Calma tu mente', copy: 'Una pausa guiada de un minuto antes de decidir qué hacer.', cta: 'Comenzar 1 minuto' }
-    : { icon: '🧩', title: 'Desenreda lo que sientes', copy: 'Ordena este momento en tres pasos privados.', cta: 'Comenzar' };
+    ? {
+        icon: '🌬️',
+        titleKey: 'rail.rec.calm.title',
+        copyKey: 'rail.rec.calmHigh.copy',
+        ctaKey: 'rail.rec.calm.cta',
+      }
+    : {
+        icon: '🧩',
+        titleKey: 'rail.rec.unravel.title',
+        copyKey: 'rail.rec.unravelShort.copy',
+        ctaKey: 'rail.rec.unravelShort.cta',
+      };
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const isoDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const WEEK_LABELS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+type Translate = (key: string, vars?: Record<string, string | number>) => string;
+
+/** Etiqueta traducida de una emoción guardada; si es desconocida, su nombre. */
+function moodName(t: Translate, name: string) {
+  const key = EMOTION[name]?.key;
+  return key ? t(`mood.${key}`) : name;
+}
+
+const WEEK_LABEL_KEYS = [
+  'rail.weekday.mon',
+  'rail.weekday.tue',
+  'rail.weekday.wed',
+  'rail.weekday.thu',
+  'rail.weekday.fri',
+  'rail.weekday.sat',
+  'rail.weekday.sun',
+];
 
 /** Semana de lunes a domingo, con las iniciales que muestra v58. */
 function currentWeek() {
   const today = new Date();
   const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
-  return WEEK_LABELS.map((label, i) => ({
+  return WEEK_LABEL_KEYS.map((labelKey, i) => ({
     key: isoDay(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i)),
-    label,
+    labelKey,
   }));
 }
 
@@ -118,16 +165,16 @@ export default function RightRail({
   }, []);
 
   const byDay = new Map((summary?.days ?? []).map((day) => [day.date.slice(0, 10), day]));
-  const weekly = currentWeek().map(({ key, label }) => {
+  const weekly = currentWeek().map(({ key, labelKey }) => {
     const day = byDay.get(key);
     const value = day?.entries ? Math.round(day.averageIntensity ?? 0) : 0;
     const name = day?.emotion?.name ?? '';
     return {
       key,
-      label,
+      label: t(labelKey),
       value,
       color: value ? EMOTION[name]?.color ?? day?.emotion?.colorHex ?? '#E5E7EB' : '#E5E7EB',
-      title: value ? `${name} ${value}/10` : 'Sin registro',
+      title: value ? `${moodName(t, name)} ${value}/10` : t('rail.noRecordDay'),
     };
   });
 
@@ -140,7 +187,7 @@ export default function RightRail({
       ? t('rail.treeCopy', {
           total: tree.totalDrops,
           next: nextDrops,
-          stage: tree.stage.nextLabel ?? 'seguir creciendo',
+          stage: tree.stage.nextLabel ?? t('rail.keepGrowing'),
         })
       : t('rail.noRecords');
 
@@ -185,7 +232,9 @@ export default function RightRail({
               {summary && summary.totalEntries > 0 ? (
                 <>
                   <b>
-                    {t('rail.topEmotion', { emotion: `${topName} ${EMOTION[topName]?.emoji ?? '🌱'}` })}
+                    {t('rail.topEmotion', {
+                      emotion: `${moodName(t, topName)} ${EMOTION[topName]?.emoji ?? '🌱'}`,
+                    })}
                   </b>
                   <br />
                   {t('rail.recordsWeek', { count: summary.totalEntries })}
@@ -216,11 +265,11 @@ export default function RightRail({
             <span className="micro-label">
               {lastMood ? t('rail.recommendedLast') : t('rail.recommendedToday')}
             </span>
-            <h3>{recommendation.title}</h3>
-            <p>{recommendation.copy}</p>
+            <h3>{t(recommendation.titleKey)}</h3>
+            <p>{t(recommendation.copyKey)}</p>
             {lastMood ? (
               <small>
-                {EMOTION[lastMood.name]?.emoji ?? '🌱'} {lastMood.name} · {lastMood.value}/10
+                {EMOTION[lastMood.name]?.emoji ?? '🌱'} {moodName(t, lastMood.name)} · {lastMood.value}/10
               </small>
             ) : null}
           </div>
@@ -229,7 +278,7 @@ export default function RightRail({
             type="button"
             onClick={() => (recommendation.href ? router.push(recommendation.href) : onMood())}
           >
-            {recommendation.cta}
+            {t(recommendation.ctaKey)}
           </button>
         </section>
       ) : null}
@@ -247,7 +296,7 @@ export default function RightRail({
             <StageGlyph stage={tree?.stage.index ?? 0} />
           </span>
           <div className="tree-mini-copy">
-            <b>{tree?.stage.label ?? 'Semilla'}</b>
+            <b>{tree?.stage.label ?? t('rail.stageSeed')}</b>
             <small>{treeCopy}</small>
           </div>
         </div>

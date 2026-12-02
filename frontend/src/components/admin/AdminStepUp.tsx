@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { API_URL } from '@/lib/api';
 import { authFetch } from '@/lib/auth';
+import { useI18n } from '@/components/providers/I18nProvider';
 
 interface StepUpDetail {
   resolve: (token: string | null) => void;
@@ -13,6 +14,7 @@ interface StepUpDetail {
  * `adminFetch` espera aquí mientras la persona introduce el código.
  */
 export default function AdminStepUp() {
+  const { t } = useI18n();
   const resolver = useRef<((token: string | null) => void) | null>(null);
   const [open, setOpen] = useState(false);
   const [enroll, setEnroll] = useState(false);
@@ -56,14 +58,14 @@ export default function AdminStepUp() {
         body: JSON.stringify({ code }),
       });
       if (!response.ok) {
-        setError('El código no es válido o expiró. Inténtalo de nuevo.');
+        setError(t('adminStepUp.invalid'));
         setBusy(false);
         return;
       }
       const data = (await response.json()) as { stepUpToken: string };
       close(data.stepUpToken);
     } catch {
-      setError('No se pudo contactar con el servidor.');
+      setError(t('adminStepUp.serverError'));
       setBusy(false);
     }
   };
@@ -73,7 +75,7 @@ export default function AdminStepUp() {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Activar verificación en dos pasos"
+        aria-label={t('adminStepUp.ariaEnroll')}
         style={{
           position: 'fixed',
           inset: 0,
@@ -85,17 +87,16 @@ export default function AdminStepUp() {
         }}
       >
         <div className="card pad stack" style={{ maxWidth: 460 }}>
-          <h2 className="h-section">Activa la verificación en dos pasos</h2>
+          <h2 className="h-section">{t('adminStepUp.enrollTitle')}</h2>
           <p className="hint">
-            El panel de superadministración exige MFA. Actívala en Cuenta → Seguridad y vuelve a
-            entrar.
+            {t('adminStepUp.enrollCopy')}
           </p>
           <div style={{ display: 'flex', gap: 10 }}>
             <a className="primary" href="/cuenta/seguridad">
-              Ir a Seguridad
+              {t('adminStepUp.goSecurity')}
             </a>
             <button type="button" className="btn-outline" onClick={() => setEnroll(false)}>
-              Cerrar
+              {t('common.close')}
             </button>
           </div>
         </div>
@@ -109,7 +110,7 @@ export default function AdminStepUp() {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Confirmar acción administrativa"
+      aria-label={t('adminStepUp.ariaConfirm')}
       style={{
         position: 'fixed',
         inset: 0,
@@ -121,9 +122,9 @@ export default function AdminStepUp() {
       }}
     >
       <form className="card pad stack" onSubmit={submit} style={{ maxWidth: 420, width: '100%' }}>
-        <h2 className="h-section">Confirma la acción</h2>
+        <h2 className="h-section">{t('adminStepUp.confirmTitle')}</h2>
         <p className="hint" style={{ margin: 0 }}>
-          Introduce el código de tu aplicación de autenticación. La autorización dura 5 minutos.
+          {t('adminStepUp.confirmCopy')}
         </p>
         <input
           className="field"
@@ -138,10 +139,10 @@ export default function AdminStepUp() {
         {error ? <p className="auth-error" role="alert">{error}</p> : null}
         <div style={{ display: 'flex', gap: 10 }}>
           <button type="submit" className="primary" disabled={busy || code.length < 6}>
-            {busy ? 'Comprobando…' : 'Confirmar'}
+            {busy ? t('adminStepUp.checking') : t('adminStepUp.confirm')}
           </button>
           <button type="button" className="btn-outline" onClick={() => close(null)} disabled={busy}>
-            Cancelar
+            {t('common.cancel')}
           </button>
         </div>
       </form>

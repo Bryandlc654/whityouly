@@ -8,11 +8,14 @@ import {
   revokeSession,
   type AuthSession,
 } from '@/lib/sessions';
+import { useI18n } from '@/components/providers/I18nProvider';
+import { localeFor } from '@/lib/i18n/format';
+import type { Language } from '@/lib/i18n/messages';
 
-function formatDate(value: string): string {
+function formatDate(value: string, language: Language): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('es-ES', {
+  return new Intl.DateTimeFormat(localeFor(language), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -23,8 +26,8 @@ function formatDate(value: string): string {
  * El servidor guarda el user-agent completo. Para la lista de dispositivos basta
  * con una etiqueta corta y reconocible.
  */
-function formatDevice(value?: string | null): string {
-  if (!value) return 'Dispositivo desconocido';
+function formatDevice(value: string | null | undefined, unknown: string): string {
+  if (!value) return unknown;
 
   const browser = /Edg\//.test(value)
     ? 'Edge'
@@ -51,10 +54,11 @@ function formatDevice(value?: string | null): string {
             : null;
 
   if (browser && system) return `${browser} · ${system}`;
-  return browser ?? system ?? 'Dispositivo desconocido';
+  return browser ?? system ?? unknown;
 }
 
 export default function SessionsSection() {
+  const { t, language } = useI18n();
   const [sessions, setSessions] = useState<AuthSession[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -95,7 +99,7 @@ export default function SessionsSection() {
       return;
     }
 
-    setNotice('Sesión cerrada.');
+    setNotice(t('sessions.closed'));
     await load();
   };
 
@@ -116,10 +120,10 @@ export default function SessionsSection() {
 
     setNotice(
       result.data.revokedCount > 0
-        ? `Se cerraron ${result.data.revokedCount} ${
-            result.data.revokedCount === 1 ? 'sesión' : 'sesiones'
-          } en otros dispositivos.`
-        : 'No había otras sesiones abiertas.',
+        ? result.data.revokedCount === 1
+          ? t('sessions.closedOthersOne', { count: result.data.revokedCount })
+          : t('sessions.closedOthersMany', { count: result.data.revokedCount })
+        : t('sessions.noOthers'),
     );
     await load();
   };
@@ -130,8 +134,8 @@ export default function SessionsSection() {
     <section className="stack" aria-labelledby="sessions-title">
       <div className="section-heading">
         <div>
-          <h2 id="sessions-title">Dispositivos con acceso</h2>
-          <p>Cierra cualquier sesión que no reconozcas.</p>
+          <h2 id="sessions-title">{t('sessions.title')}</h2>
+          <p>{t('sessions.subtitle')}</p>
         </div>
         <button
           className="text-link"
@@ -139,7 +143,7 @@ export default function SessionsSection() {
           onClick={() => void closeOthers()}
           disabled={!hasOthers || busyAll || loading}
         >
-          {busyAll ? 'Cerrando…' : 'Cerrar las demás'}
+          {busyAll ? t('sessions.closing') : t('sessions.closeOthers')}
         </button>
       </div>
 
@@ -147,7 +151,7 @@ export default function SessionsSection() {
         <div className="auth-error" role="alert">
           {error}
           <button className="text-link" type="button" style={{ marginLeft: 8 }} onClick={() => void load()}>
-            Reintentar
+            {t('common.retry')}
           </button>
         </div>
       ) : null}
@@ -158,10 +162,10 @@ export default function SessionsSection() {
         </p>
       ) : null}
 
-      {loading ? <p className="muted small">Cargando dispositivos…</p> : null}
+      {loading ? <p className="muted small">{t('sessions.loading')}</p> : null}
 
       {!loading && sessions.length === 0 && !error ? (
-        <p className="hint">No hay sesiones activas registradas.</p>
+        <p className="hint">{t('sessions.empty')}</p>
       ) : null}
 
       {sessions.map((session) => (
@@ -170,14 +174,14 @@ export default function SessionsSection() {
             <Icon name={session.current ? 'check' : 'user'} />
           </span>
           <div>
-            <b title={session.deviceInfo ?? undefined}>{formatDevice(session.deviceInfo)}</b>
+            <b title={session.deviceInfo ?? undefined}>{formatDevice(session.deviceInfo, t('sessions.unknownDevice'))}</b>
             <small>
               {session.ipAddress ? `${session.ipAddress} · ` : ''}
-              {session.current ? 'Sesión actual' : `Inició el ${formatDate(session.createdAt)}`}
+              {session.current ? t('sessions.current') : t('sessions.startedAt', { date: formatDate(session.createdAt, language) })}
             </small>
           </div>
           {session.current ? (
-            <span className="status-pill safe">Este dispositivo</span>
+            <span className="status-pill safe">{t('sessions.thisDevice')}</span>
           ) : (
             <button
               className="secondary"
@@ -185,7 +189,7 @@ export default function SessionsSection() {
               disabled={busyId === session.id || busyAll}
               onClick={() => void closeOne(session)}
             >
-              {busyId === session.id ? 'Cerrando…' : 'Cerrar sesión'}
+              {busyId === session.id ? t('sessions.closing') : t('nav.logout')}
             </button>
           )}
         </section>

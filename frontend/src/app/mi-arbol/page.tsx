@@ -12,6 +12,7 @@ import MiEspacioNav from '@/components/wy/MiEspacioNav';
 import Guide58Modal from '@/components/wy/Guide58Modal';
 import type { IconName } from '@/components/wy/icons';
 import { Sheet, type SheetRow } from '@/components/wy/Overlays';
+import { useI18n } from '@/components/providers/I18nProvider';
 import { type TreePot, type TreeSpecies } from '@/components/wy/TreeArt';
 import StageGlyph from '@/components/wy/StageGlyph';
 import BonsaiArt from '@/components/wy/BonsaiArt';
@@ -31,24 +32,61 @@ const PATH_META: Record<TreePathKey, { icon: IconName; color: string; href: stri
   ACCOMPANIMENT: { icon: 'heart', color: 'violet', href: '/explorar' },
 };
 
-const SPECIES: { value: TreeSpecies; label: string; requirement: string }[] = [
-  { value: 'bonsai', label: 'Bonsái', requirement: 'Disponible' },
-  { value: 'jacaranda', label: 'Jacaranda', requirement: 'Con 1 árbol completo' },
-  { value: 'olive', label: 'Olivo', requirement: 'Con 1 árbol completo' },
-  { value: 'cherry', label: 'Cerezo', requirement: 'Con 3 árboles completos' },
+const SPECIES: { value: TreeSpecies; labelKey: string; requirementKey: string }[] = [
+  { value: 'bonsai', labelKey: 'tree.species.bonsai', requirementKey: 'tree.status.available' },
+  {
+    value: 'jacaranda',
+    labelKey: 'tree.species.jacaranda',
+    requirementKey: 'tree.requirement.oneTree',
+  },
+  { value: 'olive', labelKey: 'tree.species.olive', requirementKey: 'tree.requirement.oneTree' },
+  {
+    value: 'cherry',
+    labelKey: 'tree.species.cherry',
+    requirementKey: 'tree.requirement.threeTrees',
+  },
 ];
 
-const POTS: { value: TreePot; label: string; requirement: string }[] = [
-  { value: 'violet', label: 'Morada', requirement: 'Disponible' },
-  { value: 'terracotta', label: 'Terracota', requirement: 'Con tu primera gota' },
-  { value: 'ivory', label: 'Marfil', requirement: 'Con tu primera gota' },
+const POTS: { value: TreePot; labelKey: string; requirementKey: string }[] = [
+  { value: 'violet', labelKey: 'tree.pot.violet', requirementKey: 'tree.status.available' },
+  {
+    value: 'terracotta',
+    labelKey: 'tree.pot.terracotta',
+    requirementKey: 'tree.requirement.firstDrop',
+  },
+  { value: 'ivory', labelKey: 'tree.pot.ivory', requirementKey: 'tree.requirement.firstDrop' },
 ];
 
-const DECORATIONS: { value: TreeDecoration; label: string; requirement: string; symbol: string }[] = [
-  { value: 'none', label: 'Sin adorno', requirement: 'Disponible', symbol: '' },
-  { value: 'flower', label: 'Flores', requirement: 'Con 7 días acumulados', symbol: '✿ ✿ ✿' },
-  { value: 'stones', label: 'Piedras de río', requirement: 'Con 35 gotas', symbol: '● ● ●' },
-  { value: 'butterfly', label: 'Mariposas', requirement: 'Con 30 días acumulados', symbol: '✦ ✿ ✦' },
+const DECORATIONS: {
+  value: TreeDecoration;
+  labelKey: string;
+  requirementKey: string;
+  symbol: string;
+}[] = [
+  {
+    value: 'none',
+    labelKey: 'tree.decoration.none',
+    requirementKey: 'tree.status.available',
+    symbol: '',
+  },
+  {
+    value: 'flower',
+    labelKey: 'tree.decoration.flower',
+    requirementKey: 'tree.requirement.sevenDays',
+    symbol: '✿ ✿ ✿',
+  },
+  {
+    value: 'stones',
+    labelKey: 'tree.decoration.stones',
+    requirementKey: 'tree.requirement.thirtyFiveDrops',
+    symbol: '● ● ●',
+  },
+  {
+    value: 'butterfly',
+    labelKey: 'tree.decoration.butterfly',
+    requirementKey: 'tree.requirement.thirtyDays',
+    symbol: '✦ ✿ ✦',
+  },
 ];
 
 function initialsOf(name?: string | null) {
@@ -56,16 +94,9 @@ function initialsOf(name?: string | null) {
   return name.trim().slice(0, 2).toUpperCase();
 }
 
-function speciesLabel(value: TreeSpecies) {
-  return SPECIES.find((item) => item.value === value)?.label ?? 'Bonsái';
-}
-
-function decorationLabel(value: TreeDecoration) {
-  return DECORATIONS.find((item) => item.value === value)?.label ?? 'Sin adorno';
-}
-
 export default function MiArbolPage() {
   const router = useRouter();
+  const { t } = useI18n();
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -91,9 +122,9 @@ export default function MiArbolPage() {
     try {
       setTree(await getTree());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo cargar tu árbol.');
+      setError(err instanceof Error ? err.message : t('tree.error.load'));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     const verify = async () => {
@@ -134,18 +165,18 @@ export default function MiArbolPage() {
 
   const openAccount = () => {
     setSheet({
-      title: 'Tu cuenta',
+      title: t('nav.account'),
       rows: [
-        { label: 'Ir al Feed', icon: 'home', onClick: () => router.push('/feed') },
-        { label: 'Editar perfil', icon: 'edit', onClick: () => router.push('/perfil/editar') },
-        { label: 'Mis reportes', icon: 'flag', onClick: () => router.push('/mis-reportes') },
-        { label: 'Ayuda y soporte', icon: 'mail', onClick: () => router.push('/soporte') },
+        { label: t('accountMenu.goToFeed'), icon: 'home', onClick: () => router.push('/feed') },
+        { label: t('accountMenu.editProfile'), icon: 'edit', onClick: () => router.push('/perfil/editar') },
+        { label: t('accountMenu.myReports'), icon: 'flag', onClick: () => router.push('/mis-reportes') },
+        { label: t('accountMenu.helpSupport'), icon: 'mail', onClick: () => router.push('/soporte') },
         {
-          label: 'Configuración de la cuenta',
+          label: t('nav.settings'),
           icon: 'settings',
           onClick: () => router.push('/cuenta/configuracion'),
         },
-        { label: 'Cerrar sesión', icon: 'user', danger: true, onClick: () => void logout() },
+        { label: t('nav.logout'), icon: 'user', danger: true, onClick: () => void logout() },
       ],
     });
   };
@@ -179,7 +210,7 @@ export default function MiArbolPage() {
         router.push('/ayuda');
         break;
       default:
-        notify('Esta sección llega con los próximos módulos.');
+        notify(t('common.comingSoon'));
     }
   };
 
@@ -205,57 +236,54 @@ export default function MiArbolPage() {
     try {
       const updated = await updateTreeCustomization(input);
       setTree(updated);
-      notify('Personalización guardada.');
+      notify(t('tree.toast.saved'));
     } catch (err) {
-      setCustomizeError(err instanceof Error ? err.message : 'No se pudo guardar la personalización.');
+      setCustomizeError(err instanceof Error ? err.message : t('tree.error.save'));
     } finally {
       setCustomizing(false);
     }
   };
 
   const customizeModal = customizeOpen && tree ? (
-    <div className="modal garden-customize49" role="dialog" aria-modal="true" aria-label="Personalizar mi recorrido">
+    <div className="modal garden-customize49" role="dialog" aria-modal="true" aria-label={t('tree.customize.aria')}>
       <div className="modal-head">
         <div>
           <span className="diary-private">
-            <Icon name="lock" /> Solo para ti
+            <Icon name="lock" /> {t('tree.onlyYou')}
           </span>
-          <h2>Personaliza tu recorrido</h2>
+          <h2>{t('tree.customize.title')}</h2>
         </div>
-        <button className="close" type="button" onClick={() => setCustomizeOpen(false)} aria-label="Cerrar personalización">
+        <button className="close" type="button" onClick={() => setCustomizeOpen(false)} aria-label={t('tree.customize.closeAria')}>
           <Icon name="x" />
         </button>
       </div>
-      <p>
-        Elige lo que te guste. La especie y la maceta se aplican a tu árbol actual; los árboles completados conservan su
-        estilo.
-      </p>
+      <p>{t('tree.customize.copy')}</p>
 
       {[
         {
           key: 'species' as const,
-          label: 'Especie del árbol actual',
+          labelKey: 'tree.customize.species',
           items: SPECIES,
           selected: tree.customization.species,
           allowed: tree.unlocks.species,
         },
         {
           key: 'pot' as const,
-          label: 'Maceta del árbol actual',
+          labelKey: 'tree.customize.pot',
           items: POTS,
           selected: tree.customization.pot,
           allowed: tree.unlocks.pots,
         },
         {
           key: 'decoration' as const,
-          label: 'Adorno del jardín',
+          labelKey: 'tree.customize.decoration',
           items: DECORATIONS,
           selected: tree.customization.decoration,
           allowed: tree.unlocks.decorations,
         },
       ].map((group) => (
         <fieldset className="customize-options49" key={group.key}>
-          <legend>{group.label}</legend>
+          <legend>{t(group.labelKey)}</legend>
           {group.items.map((item) => {
             const allowed = (group.allowed as string[]).includes(item.value);
             const selected = group.selected === item.value;
@@ -268,8 +296,14 @@ export default function MiArbolPage() {
                 aria-pressed={selected}
                 onClick={() => void chooseCustomization({ [group.key]: item.value })}
               >
-                <b>{item.label}</b>
-                <small>{allowed ? (selected ? 'En uso' : 'Disponible') : item.requirement}</small>
+                <b>{t(item.labelKey)}</b>
+                <small>
+                  {allowed
+                    ? selected
+                      ? t('tree.status.inUse')
+                      : t('tree.status.available')
+                    : t(item.requirementKey)}
+                </small>
               </button>
             );
           })}
@@ -283,7 +317,7 @@ export default function MiArbolPage() {
       ) : null}
 
       <button className="primary" type="button" onClick={() => setCustomizeOpen(false)} disabled={customizing}>
-        {customizing ? 'Guardando…' : 'Listo'}
+        {customizing ? t('tree.customize.saving') : t('tree.customize.done')}
       </button>
     </div>
   ) : null;
@@ -301,7 +335,7 @@ export default function MiArbolPage() {
       rightRail={
         <RightRail
           summaryHidden={false}
-          onToggleSummary={() => notify('Tu árbol es privado: solo tú lo ves.')}
+          onToggleSummary={() => notify(t('tree.toast.private'))}
           onMood={() => router.push('/mi-estado')}
         />
       }
@@ -310,16 +344,13 @@ export default function MiArbolPage() {
         <MiEspacioNav active="tree" />
         <header className="tree-hero card space-description">
           <div>
-            <span className="micro-label">SOLO PARA TI · OPCIONAL</span>
-            <h1>Mi árbol</h1>
-            <p>
-              Mira cómo crece tu árbol con tus momentos de autoconocimiento, cuidado y expresión. Es privado,
-              opcional y no pierde progreso por ausencias.
-            </p>
+            <span className="micro-label">{t('tree.badge')}</span>
+            <h1>{t('tree.title')}</h1>
+            <p>{t('tree.subtitle')}</p>
           </div>
-          <button className="guide-btn" type="button" onClick={() => setGuideOpen(true)} aria-label="Cómo usar Mi árbol">
+          <button className="guide-btn" type="button" onClick={() => setGuideOpen(true)} aria-label={t('tree.guideAria')}>
             <Icon name="help" />
-            <span>Cómo usarlo</span>
+            <span>{t('tree.guide')}</span>
           </button>
         </header>
 
@@ -327,20 +358,20 @@ export default function MiArbolPage() {
           <div className="auth-error" role="alert">
             {error}
             <button className="text-link" type="button" onClick={() => void loadTree()} style={{ marginLeft: 8 }}>
-              Reintentar
+              {t('common.retry')}
             </button>
           </div>
         ) : null}
 
-        {loading && !tree ? <p className="muted small">Cargando tu árbol…</p> : null}
+        {loading && !tree ? <p className="muted small">{t('tree.loading')}</p> : null}
 
         {tree ? (
-          <nav className="tree-tabs49" aria-label="Vistas de Mi árbol">
+          <nav className="tree-tabs49" aria-label={t('tree.tabsAria')}>
             {[
-              ['tree', 'Mi árbol'],
-              ['garden', 'Mi jardín'],
-              ['awards', 'Mis logros'],
-            ].map(([key, label]) => (
+              ['tree', 'tree.tab.tree'],
+              ['garden', 'tree.tab.garden'],
+              ['awards', 'tree.tab.awards'],
+            ].map(([key, labelKey]) => (
               <button
                 key={key}
                 type="button"
@@ -350,7 +381,7 @@ export default function MiArbolPage() {
                   setGardenPage(0);
                 }}
               >
-                {label}
+                {t(labelKey)}
               </button>
             ))}
           </nav>
@@ -366,34 +397,50 @@ export default function MiArbolPage() {
                   pot={tree.customization.pot}
                 />
                 <span className="tree-stage-badge">
-                  {previewStage !== null && previewStage !== stageIndex ? 'Vista previa · ' : 'Etapa actual · '}
+                  {previewStage !== null && previewStage !== stageIndex ? t('tree.stage.preview') : t('tree.stage.current')}
                   <b>{previewStage !== null ? tree.stages[previewStage]?.label ?? stageLabel : stageLabel}</b>
                 </span>
               </div>
               <div className="tree-progress">
                 <p className="tree-counter49">
-                  Árbol {tree.cycle.number} · {tree.cycle.completed} completado
-                  {tree.cycle.completed === 1 ? '' : 's'} · {speciesLabel(tree.customization.species)}
+                  {t('tree.cycle.line', {
+                    number: tree.cycle.number,
+                    completed: t(
+                      tree.cycle.completed === 1 ? 'tree.cycle.completed.one' : 'tree.cycle.completed.many',
+                      { count: tree.cycle.completed },
+                    ),
+                    species: t(`tree.species.${tree.customization.species}`),
+                  })}
                 </p>
-                <span className="micro-label">{tree.stage.nextLabel ? 'PRÓXIMA ETAPA' : 'ETAPA ALCANZADA'}</span>
+                <span className="micro-label">
+                  {tree.stage.nextLabel ? t('tree.stage.next') : t('tree.stage.reached')}
+                </span>
                 <h2>{tree.stage.nextLabel ?? 'Frutos'}</h2>
                 <p>
                   {cycleDrops > 0
-                    ? `Has reunido ${cycleDrops} ${cycleDrops === 1 ? 'gota' : 'gotas'} en este árbol.`
-                    : 'Tu árbol empieza como una semilla. Puedes cuidarlo cuando quieras.'}{' '}
+                    ? t(cycleDrops === 1 ? 'tree.drops.earned.one' : 'tree.drops.earned.many', { count: cycleDrops })
+                    : t('tree.drops.empty')}{' '}
                   {tree.stage.nextLabel ? (
                     <>
-                      Faltan <b>{remaining} {remaining === 1 ? 'gota' : 'gotas'}</b> para {tree.stage.nextLabel}.
+                      {t('tree.drops.remainingLead')}{' '}
+                      <b>
+                        {t(remaining === 1 ? 'tree.drops.remainingCount.one' : 'tree.drops.remainingCount.many', {
+                          count: remaining,
+                        })}
+                      </b>{' '}
+                      {t('tree.drops.remainingTail', { stage: tree.stage.nextLabel })}
                     </>
                   ) : (
-                    'Tu árbol sigue contigo; puedes continuar a tu ritmo.'
+                    t('tree.drops.complete')
                   )}
                 </p>
                 <div
                   className="big-progress"
                   role="progressbar"
                   aria-label={
-                    tree.stage.nextLabel ? `Camino de ${stageLabel} a ${tree.stage.nextLabel}` : 'Etapa Frutos alcanzada'
+                    tree.stage.nextLabel
+                      ? t('tree.progress.aria', { from: stageLabel, to: tree.stage.nextLabel })
+                      : t('tree.progress.ariaDone')
                   }
                   aria-valuemin={0}
                   aria-valuemax={100}
@@ -405,26 +452,32 @@ export default function MiArbolPage() {
                   <span>{stageLabel}</span>
                   <span>
                     {tree.stage.nextLabel
-                      ? `${remaining} ${remaining === 1 ? 'gota restante' : 'gotas restantes'}`
-                      : 'Tu cuidado continúa'}
+                      ? t(remaining === 1 ? 'tree.progress.remaining.one' : 'tree.progress.remaining.many', {
+                          count: remaining,
+                        })
+                      : t('tree.progress.continues')}
                   </span>
                   <span>{tree.stage.nextLabel ?? 'Frutos'}</span>
                 </div>
                 <p className="growth-days">
                   {tree.history.length > 0
-                    ? `${tree.history.length} ${
-                        tree.history.length === 1 ? 'día con acciones registradas' : 'días con acciones registradas'
-                      }`
-                    : 'Todavía no has registrado acciones de cuidado.'}
+                    ? t(tree.history.length === 1 ? 'tree.days.one' : 'tree.days.many', {
+                        count: tree.history.length,
+                      })
+                    : t('tree.days.none')}
                 </p>
                 <div className="no-streak">
-                  <Icon name="shield" /> Tu progreso se conserva, aunque dejes de entrar.
+                  <Icon name="shield" /> {t('tree.noStreak')}
                 </div>
                 <p className="tree-total49">
-                  {cycleDrops} de {tree.cycle.goal} gotas en este árbol · {tree.totalDrops} en total
+                  {t('tree.total', {
+                    drops: cycleDrops,
+                    goal: tree.cycle.goal,
+                    total: tree.totalDrops,
+                  })}
                 </p>
                 <button className="secondary" type="button" onClick={() => setCustomizeOpen(true)}>
-                  Personalizar mi árbol
+                  {t('tree.customize')}
                 </button>
               </div>
             </section>
@@ -432,11 +485,8 @@ export default function MiArbolPage() {
             <section className="daily-growth" aria-labelledby="dailyGrowthTitle">
               <div className="section-title">
                 <div>
-                  <h2 id="dailyGrowthTitle">Pequeños gestos para hoy</h2>
-                  <p>
-                    Elige si te apetece. Cada camino puede sumar una gota al día; no necesitas completar
-                    los tres.
-                  </p>
+                  <h2 id="dailyGrowthTitle">{t('tree.today.title')}</h2>
+                  <p>{t('tree.today.copy')}</p>
                 </div>
               </div>
               <div className="drop-grid">
@@ -452,9 +502,9 @@ export default function MiArbolPage() {
                       <span className={'drop-icon ' + meta.color}>
                         <Icon name={path.earned ? 'check' : meta.icon} />
                       </span>
-                      <b>{path.label}</b>
-                      <small>{path.hint}</small>
-                      <em>{path.earned ? 'Gota de hoy obtenida' : 'Puede sumar 1 gota'}</em>
+                      <b>{t(`tree.path.${path.key}.label`)}</b>
+                      <small>{t(`tree.path.${path.key}.hint`)}</small>
+                      <em>{path.earned ? t('tree.today.earned') : t('tree.today.available')}</em>
                     </button>
                   );
                 })}
@@ -464,8 +514,8 @@ export default function MiArbolPage() {
             <section className="card stage-card">
               <div className="section-title">
                 <div>
-                  <h2>Explora las etapas</h2>
-                  <p>Puedes verlas sin cambiar tu progreso.</p>
+                  <h2>{t('tree.stages.title')}</h2>
+                  <p>{t('tree.stages.copy')}</p>
                 </div>
               </div>
               <div className="stage-track">
@@ -476,7 +526,7 @@ export default function MiArbolPage() {
                     className={`stage-node ${index <= stageIndex ? 'done' : ''} ${index === stageIndex ? 'current' : ''} ${
                       previewStage === index ? 'previewing' : ''
                     }`}
-                    aria-label={`Ver etapa ${stage.label}`}
+                    aria-label={t('tree.stages.viewAria', { stage: stage.label })}
                     onClick={() => setPreviewStage((value) => (value === index ? null : index))}
                   >
                     <span>
@@ -484,7 +534,12 @@ export default function MiArbolPage() {
                     </span>
                     <b>{stage.label}</b>
                     <small>
-                      {index === 0 ? 0 : stage.drops} {index !== 0 && stage.drops === 1 ? 'gota' : 'gotas'}
+                      {t(
+                        (index === 0 ? 0 : stage.drops) === 1
+                          ? 'tree.stages.drops.one'
+                          : 'tree.stages.drops.many',
+                        { count: index === 0 ? 0 : stage.drops },
+                      )}
                     </small>
                   </button>
                 ))}
@@ -492,19 +547,13 @@ export default function MiArbolPage() {
             </section>
 
             <section className="tree-meaning card">
-              <h2>Lo que representa tu árbol</h2>
-              <p>
-                Raíces, ramas, hojas, flores y frutos simbolizan tu recorrido. Las etapas cambian con las gotas que
-                acumulas; no dependen de que otras personas reaccionen a tus publicaciones.
-              </p>
-              <p>Tu árbol es privado. No compara tu bienestar con el de nadie y no mide qué tan feliz estás.</p>
+              <h2>{t('tree.meaning.title')}</h2>
+              <p>{t('tree.meaning.copy')}</p>
+              <p>{t('tree.meaning.private')}</p>
               <button className="secondary tree-capsule-cta" type="button" onClick={() => router.push('/mis-capsulas')}>
-                Crear una cápsula para mi futuro
+                {t('tree.meaning.cta')}
               </button>
-              <p>
-                Al reunir {tree.cycle.goal} gotas, el árbol pasa a tu jardín y comienza el siguiente. Conservas todas las
-                gotas. Puedes elegir nuevas especies y seguir completando tu jardín.
-              </p>
+              <p>{t('tree.meaning.cycle', { goal: tree.cycle.goal })}</p>
             </section>
           </>
         ) : null}
@@ -513,20 +562,28 @@ export default function MiArbolPage() {
           <section className="card garden49" aria-labelledby="gardenTitle49">
             <div className="chart-head">
               <div>
-                <h2 id="gardenTitle49">Mi jardín</h2>
+                <h2 id="gardenTitle49">{t('tree.garden.title')}</h2>
                 <p>
-                  {tree.cycle.completed} {tree.cycle.completed === 1 ? 'árbol completado' : 'árboles completados'} ·{' '}
-                  {tree.totalDrops} gotas acumuladas
+                  {t('tree.garden.summary', {
+                    completed: t(
+                      tree.cycle.completed === 1 ? 'tree.garden.completed.one' : 'tree.garden.completed.many',
+                      { count: tree.cycle.completed },
+                    ),
+                    drops: tree.totalDrops,
+                  })}
                 </p>
               </div>
               <button className="secondary" type="button" onClick={() => setCustomizeOpen(true)}>
-                Personalizar mi jardín
+                {t('tree.garden.customize')}
               </button>
             </div>
-            <p>
-              Cada árbol completo conserva su lugar. Tu recorrido es privado y continúa a tu ritmo.
-            </p>
-            <div className="garden-decoration49" aria-label={`Adorno: ${decorationLabel(tree.garden.decoration)}`}>
+            <p>{t('tree.garden.copy')}</p>
+            <div
+              className="garden-decoration49"
+              aria-label={t('tree.garden.decorationAria', {
+                name: t(`tree.decoration.${tree.garden.decoration}`),
+              })}
+            >
               {DECORATIONS.find((item) => item.value === tree.garden.decoration)?.symbol ?? ''}
             </div>
             <div className="garden-grid49">
@@ -535,23 +592,25 @@ export default function MiArbolPage() {
                   <article className="garden-tree49" key={item.index}>
                     <BonsaiArt stage={7} species={item.species} pot={item.pot} />
                     <b>{item.label}</b>
-                    <span>Completado · 300 gotas</span>
+                    <span>{t('tree.garden.completedLabel')}</span>
                   </article>
                 ))
               ) : (
                 <div className="empty-state">
-                  <p>Tu primer árbol tendrá un lugar aquí al alcanzar 300 gotas.</p>
+                  <p>{t('tree.garden.empty')}</p>
                   <button className="secondary" type="button" onClick={() => setTab('tree')}>
-                    Ver mi árbol
+                    {t('tree.garden.emptyCta')}
                   </button>
                 </div>
               )}
             </div>
             <p className="garden-capacity49">
-              Espacio {tree.garden.spaceNumber} · {tree.garden.spaceFilled} de {tree.garden.spaceSize} árboles.{' '}
-              {tree.cycle.completed >= 3
-                ? 'Tu jardín ya se amplió; cada grupo de tres árboles abre otro espacio.'
-                : 'Al completar tres árboles se abre un nuevo espacio.'}
+              {t('tree.garden.capacity', {
+                space: tree.garden.spaceNumber,
+                filled: tree.garden.spaceFilled,
+                size: tree.garden.spaceSize,
+              })}{' '}
+              {tree.cycle.completed >= 3 ? t('tree.garden.expanded') : t('tree.garden.expandHint')}
             </p>
             {tree.garden.pages > 1 ? (
               <div className="garden-pagination49">
@@ -561,10 +620,10 @@ export default function MiArbolPage() {
                   onClick={() => setGardenPage((page) => Math.max(0, page - 1))}
                   disabled={gardenPage === 0}
                 >
-                  Anteriores
+                  {t('tree.garden.previous')}
                 </button>
                 <span>
-                  Página {gardenPage + 1} de {tree.garden.pages}
+                  {t('tree.garden.page', { page: gardenPage + 1, total: tree.garden.pages })}
                 </span>
                 <button
                   className="secondary"
@@ -572,7 +631,7 @@ export default function MiArbolPage() {
                   onClick={() => setGardenPage((page) => Math.min(tree.garden.pages - 1, page + 1))}
                   disabled={gardenPage === tree.garden.pages - 1}
                 >
-                  Siguientes
+                  {t('tree.garden.next')}
                 </button>
               </div>
             ) : null}
@@ -583,14 +642,11 @@ export default function MiArbolPage() {
           <section className="card awards49" aria-labelledby="awardsTitle49">
             <div className="chart-head">
               <div>
-                <h2 id="awardsTitle49">Mis logros</h2>
-                <p>
-                  Reconocimientos de tus momentos de participación. Los días se acumulan aunque no sean consecutivos;
-                  todas las emociones cuentan igual.
-                </p>
+                <h2 id="awardsTitle49">{t('tree.awards.title')}</h2>
+                <p>{t('tree.awards.copy')}</p>
               </div>
               <button className="secondary" type="button" onClick={() => setCustomizeOpen(true)}>
-                Elegir mis personalizaciones
+                {t('tree.awards.customize')}
               </button>
             </div>
             <div className="award-list49">
@@ -603,7 +659,9 @@ export default function MiArbolPage() {
                     <h3>{award.title}</h3>
                     <p>{award.detail}</p>
                     <span className="award-status49">
-                      {award.unlocked ? 'Conseguido' : `${award.value} de ${award.goal} ${award.unit}`}
+                      {award.unlocked
+                        ? t('tree.awards.unlocked')
+                        : `${award.value} ${t('common.of')} ${award.goal} ${award.unit}`}
                     </span>
                     <progress max={award.goal} value={award.value} aria-label={award.title} />
                   </div>
