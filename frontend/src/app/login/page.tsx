@@ -21,6 +21,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [success, setSuccess] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [passwordChanged, setPasswordChanged] = useState(false);
   // Cuenta sin verificar: se pide el código en lugar de solo mostrar el error.
   const [verifyMode, setVerifyMode] = useState(false);
   // Segundo factor: el login devuelve un desafío en vez de una sesión.
@@ -38,6 +39,11 @@ export default function LoginPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    if (params.get('motivo') === 'clave') {
+      setPasswordChanged(true);
+      setCheckingSession(false);
+      return;
+    }
     if (params.get('motivo') === 'sesion') {
       setSessionExpired(true);
       setCheckingSession(false);
@@ -254,6 +260,11 @@ export default function LoginPage() {
         {sessionExpired ? (
           <div className="tip" role="status">
             <Icon name="lock" /> {t('auth.sessionExpired')}
+          </div>
+        ) : null}
+        {passwordChanged ? (
+          <div className="tip" role="status">
+            <Icon name="shield" /> {t('auth.passwordChanged')}
           </div>
         ) : null}
         {error ? <div className="auth-error">{error}</div> : null}

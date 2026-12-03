@@ -10,6 +10,7 @@ import WyFrame, { type WyRoute } from '@/components/wy/Shell';
 import RightRail from '@/components/wy/RightRail';
 import Icon from '@/components/wy/Icon';
 import { Sheet, type SheetRow } from '@/components/wy/Overlays';
+import AdminStepUp from '@/components/admin/AdminStepUp';
 import { useI18n } from '@/components/providers/I18nProvider';
 import { localeFor } from '@/lib/i18n/format';
 import {
@@ -1090,6 +1091,7 @@ export default function ModerationPage() {
           </form>
         </div>
       ) : null}
+      <AdminStepUp />
     </WyFrame>
   );
 }

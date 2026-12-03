@@ -304,8 +304,9 @@ describe('AuthService', () => {
     });
 
     await expect(service.refresh('refresh-token')).rejects.toBeInstanceOf(UnauthorizedException);
-    expect(mocks.sessionsService.revokeAllForUser).toHaveBeenCalledWith('user-1', 'SECURITY');
-    expect(mocks.auditService.logTokenReuse).toHaveBeenCalled();
+    // Un cierre legítimo no es un robo: no debe tumbar las sesiones nuevas.
+    expect(mocks.sessionsService.revokeAllForUser).not.toHaveBeenCalled();
+    expect(mocks.auditService.logTokenReuse).not.toHaveBeenCalled();
     expect(mocks.sessionsService.create).not.toHaveBeenCalled();
   });
 
@@ -327,7 +328,8 @@ describe('AuthService', () => {
     });
 
     await expect(service.refresh('refresh-token')).rejects.toBeInstanceOf(UnauthorizedException);
-    expect(mocks.sessionsService.revokeAllForUser).toHaveBeenCalledWith('user-1', 'SECURITY');
+    // Igual que el logout: la sesión ya estaba revocada, no hay alarma global.
+    expect(mocks.sessionsService.revokeAllForUser).not.toHaveBeenCalled();
     expect(mocks.sessionsService.create).not.toHaveBeenCalled();
   });
 

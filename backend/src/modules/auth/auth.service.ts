@@ -406,13 +406,7 @@ export class AuthService {
       throw new ForbiddenException('Activa la verificación en dos pasos antes de continuar.');
     }
 
-    let secret: string;
-    try {
-      secret = decryptMfaSecret(user.mfaSecret);
-    } catch {
-      throw new ForbiddenException('El secreto de verificación es inválido.');
-    }
-    if (!verifyTotp(secret, code)) {
+    if (!(await this.consumeMfaCode(user, code)).valid) {
       throw new UnauthorizedException('Código de verificación incorrecto.');
     }
 
@@ -501,6 +495,12 @@ export class AuthService {
         session.revokedReason === 'ROTATED' && revokedAgoMs < REFRESH_RACE_GRACE_MS;
 
       if (!isBenignRace) {
+        // Una sesión cerrada por logout, cambio de contraseña, baja o seguridad
+        // no es un robo: solo se rechaza. Revocar todo aquí cerraba también las
+        // sesiones nuevas del resto de dispositivos.
+        if (session.revokedReason !== 'ROTATED') {
+          throw new UnauthorizedException('La sesión ya no está activa');
+        }
         await this.sessionsService.revokeAllForUser(session.userId, 'SECURITY');
         await this.auditService.logTokenReuse({
           userId: session.userId,
