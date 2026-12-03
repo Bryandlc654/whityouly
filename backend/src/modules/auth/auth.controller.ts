@@ -27,6 +27,8 @@ import {
   MfaCodeDto,
   MfaVerifyLoginDto,
   MfaDisableDto,
+  MfaSetupDto,
+  MfaEnableDto,
 } from './dto/auth.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CsrfOriginGuard } from './guards/csrf-origin.guard';
@@ -126,9 +128,11 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Generar un secreto TOTP para activar MFA' })
-  setupMfa(@Req() req: AuthenticatedRequest) {
-    return this.authService.setupMfa(req.user.userId);
+  @ApiOperation({ summary: 'Generar un secreto TOTP para activar MFA (contraseña actual)' })
+  @ApiResponse({ status: 400, description: 'Falta la contraseña o el código al reconfigurar.' })
+  @ApiResponse({ status: 401, description: 'Contraseña actual incorrecta o código inválido.' })
+  setupMfa(@Req() req: AuthenticatedRequest, @Body() dto: MfaSetupDto) {
+    return this.authService.setupMfa(req.user.userId, dto);
   }
 
   @Post('mfa/enable')
@@ -136,9 +140,16 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Activar MFA confirmando un código' })
-  enableMfa(@Req() req: AuthenticatedRequest, @Body() dto: MfaCodeDto) {
-    return this.authService.enableMfa(req.user.userId, dto.code, req.user.sessionId);
+  @ApiOperation({ summary: 'Activar MFA confirmando la contraseña actual y un código' })
+  @ApiResponse({ status: 400, description: 'Falta la contraseña o el código no es válido.' })
+  @ApiResponse({ status: 401, description: 'Contraseña actual incorrecta.' })
+  enableMfa(@Req() req: AuthenticatedRequest, @Body() dto: MfaEnableDto) {
+    return this.authService.enableMfa(
+      req.user.userId,
+      dto,
+      req.user.sessionId,
+      this.sessionMeta(req),
+    );
   }
 
   @Post('mfa/disable')

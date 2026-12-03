@@ -37,6 +37,8 @@ export default function CommentSection({
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [commentCount, setCommentCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const loadingMoreRef = useRef(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [localNote, setLocalNote] = useState('');
@@ -53,25 +55,50 @@ export default function CommentSection({
   const notify = onNotify ?? ((message: string) => setLocalNote(message));
 
   const load = useCallback(
-    async (reset = true) => {
-      if (reset) setLoading(true);
+    async (reset = true, cursor?: string | null) => {
+      if (!reset) {
+        if (loadingMoreRef.current) return;
+        loadingMoreRef.current = true;
+        setLoadingMore(true);
+      } else {
+        setLoading(true);
+      }
       setError('');
-      const result = await listComments(storyId, reset ? undefined : (nextCursor ?? undefined), updateId);
+      const result = await listComments(
+        storyId,
+        reset ? undefined : (cursor ?? undefined),
+        updateId,
+      );
       if (result.status !== 'ok') {
         setError(result.message);
         setLoading(false);
+        if (!reset) {
+          loadingMoreRef.current = false;
+          setLoadingMore(false);
+        }
         return;
       }
-      setComments((prev) => (reset ? result.data.items : [...prev, ...result.data.items]));
+
+      setComments((prev) => {
+        const base = reset ? [] : prev;
+        const seen = new Set(base.map((comment) => comment.id));
+        return [...base, ...result.data.items.filter((comment) => !seen.has(comment.id))].sort(
+          (a, b) => a.createdAt.localeCompare(b.createdAt),
+        );
+      });
       setNextCursor(result.data.nextCursor);
       setCommentCount(result.data.commentCount);
       setLoading(false);
+      if (!reset) {
+        loadingMoreRef.current = false;
+        setLoadingMore(false);
+      }
     },
-    [storyId, nextCursor, updateId],
+    [storyId, updateId],
   );
 
   useEffect(() => {
-    void load();
+    void load(true);
   }, [load]);
 
   // El borrador vive en el servidor: sobrevive a recargas y cambios de
@@ -203,7 +230,7 @@ export default function CommentSection({
     replyMap.set(comment.parentId, list);
   }
 
-  const renderComment = (comment: StoryComment) => {
+  const renderComment = (comment: StoryComment, isReply = false) => {
     const editing = editingId === comment.id;
     const replying = replyingTo === comment.id;
     const reporting = reportFor === comment.id;
@@ -244,7 +271,7 @@ export default function CommentSection({
 
         {!comment.deleted ? (
           <div className="comment-actions">
-            {!commentsPaused ? (
+            {!commentsPaused && !isReply ? (
               <button
                 type="button"
                 className="action-link"
@@ -337,7 +364,7 @@ export default function CommentSection({
 
         {(replyMap.get(comment.id) ?? []).map((reply) => (
           <div key={reply.id} className="comment-reply">
-            {renderComment(reply)}
+            {renderComment(reply, true)}
           </div>
         ))}
       </div>
@@ -394,7 +421,7 @@ export default function CommentSection({
       {loading ? <p className="hint">{t('comments.loading')}</p> : null}
 
       <div className="comment-list">
-        {topLevel.length > 0 ? topLevel.map(renderComment) : !loading && !error ? (
+        {topLevel.length > 0 ? topLevel.map((comment) => renderComment(comment)) : !loading && !error ? (
           <p className="hint" style={{ padding: '8px 0' }}>
             {commentsPaused
               ? t('comments.emptyPaused')
@@ -404,8 +431,13 @@ export default function CommentSection({
       </div>
 
       {nextCursor ? (
-        <button className="btn-outline" type="button" disabled={busy} onClick={() => void load(false)}>
-          {t('comments.loadMore')}
+        <button
+          className="btn-outline"
+          type="button"
+          disabled={busy || loadingMore}
+          onClick={() => void load(false, nextCursor)}
+        >
+          {loadingMore ? t('comments.loading') : t('comments.loadMore')}
         </button>
       ) : null}
     </section>

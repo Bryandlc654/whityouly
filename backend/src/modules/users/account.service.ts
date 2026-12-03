@@ -32,6 +32,16 @@ interface EmailChangeToken {
 
 const CONFIRMATION_WORD = 'ELIMINAR';
 
+/** Escapa valores de usuario antes de interpolarlos en HTML de correo. */
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 @Injectable()
 export class AccountService {
   private readonly logger = new Logger(AccountService.name);
@@ -526,7 +536,7 @@ export class AccountService {
         text: `You asked to change the email for your account. Confirm it with this link (expires in 1 hour): \n\n${confirmLink}\n\nIf this wasn't you, ignore this email and contact support.`,
         html: `
           <h3>Confirm your new email</h3>
-          <p>You asked to change your account email to <strong>${to}</strong>.</p>
+          <p>You asked to change your account email to <strong>${escapeHtml(to)}</strong>.</p>
           <a href="${confirmLink}" style="padding: 10px 20px; background-color: #4648d4; color: white; text-decoration: none; border-radius: 5px;">Confirm email change</a>
           <p>Or copy this link: <br/> ${confirmLink}</p>
           <p>If this wasn't you, ignore this message: nothing will change.</p>
@@ -540,7 +550,7 @@ export class AccountService {
       text: `Has pedido cambiar el correo de tu cuenta. Confírmalo con este enlace (expira en 1 hora): \n\n${confirmLink}\n\nSi no fuiste tú, ignora este correo y avisa a soporte.`,
       html: `
           <h3>Confirma tu nuevo correo</h3>
-          <p>Has pedido cambiar el correo de tu cuenta a <strong>${to}</strong>.</p>
+          <p>Has pedido cambiar el correo de tu cuenta a <strong>${escapeHtml(to)}</strong>.</p>
           <a href="${confirmLink}" style="padding: 10px 20px; background-color: #4648d4; color: white; text-decoration: none; border-radius: 5px;">Confirmar cambio de correo</a>
           <p>O copia este enlace: <br/> ${confirmLink}</p>
           <p>Si no fuiste tú, ignora este mensaje: nada cambiará.</p>

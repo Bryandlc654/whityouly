@@ -315,9 +315,16 @@ export async function fetchMfaStatus(): Promise<LoadResult<MfaStatus>> {
   }
 }
 
-export async function setupMfa(): Promise<LoadResult<{ secret: string; otpauthUrl: string }>> {
+export async function setupMfa(
+  currentPassword: string,
+  code?: string,
+): Promise<LoadResult<{ secret: string; otpauthUrl: string }>> {
   try {
-    const response = await authFetch(`${API_URL}/auth/mfa/setup`, { method: 'POST' });
+    const response = await authFetch(`${API_URL}/auth/mfa/setup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentPassword, ...(code ? { code } : {}) }),
+    });
     if (!response.ok) {
       return { status: 'error', message: await readError(response, 'No se pudo iniciar MFA.') };
     }
@@ -330,12 +337,15 @@ export async function setupMfa(): Promise<LoadResult<{ secret: string; otpauthUr
   }
 }
 
-export async function enableMfa(code: string): Promise<LoadResult<{ recoveryCodes: string[] }>> {
+export async function enableMfa(
+  code: string,
+  currentPassword: string,
+): Promise<LoadResult<{ recoveryCodes: string[] }>> {
   try {
     const response = await authFetch(`${API_URL}/auth/mfa/enable`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code }),
+      body: JSON.stringify({ code, currentPassword }),
     });
     if (!response.ok) {
       return { status: 'error', message: await readError(response, 'El código no es válido.') };

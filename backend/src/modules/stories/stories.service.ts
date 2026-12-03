@@ -8,7 +8,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { NotificationStatus, Prisma, StoryStatus, TreePath } from '@prisma/client';
+import { CommentStatus, NotificationStatus, Prisma, StoryStatus, TreePath } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { QuotaService } from '../../common/quota/quota.service';
 import { TreeService } from '../tree/tree.service';
@@ -123,7 +123,14 @@ const STORY_DETAIL_SELECT = {
   emotions: { select: { emotion: { select: { name: true, colorHex: true } } } },
   tags: { select: { tag: { select: { name: true } } } },
   updates: { orderBy: { stageOrder: 'asc' }, select: STAGE_SELECT },
-  _count: { select: { comments: true, companionships: true, followers: true } },
+  // El panel de comentarios solo muestra los ACTIVE: el contador debe coincidir.
+  _count: {
+    select: {
+      comments: { where: { status: CommentStatus.ACTIVE } },
+      companionships: true,
+      followers: true,
+    },
+  },
 } satisfies Prisma.StorySelect;
 
 const STORY_LIST_SELECT = {
@@ -149,7 +156,14 @@ const STORY_LIST_SELECT = {
   emotions: { select: { emotion: { select: { name: true, colorHex: true } } } },
   tags: { select: { tag: { select: { name: true } } } },
   updates: { orderBy: { stageOrder: 'asc' }, take: 1, select: STAGE_SELECT },
-  _count: { select: { updates: true, comments: true, companionships: true } },
+  // El panel de comentarios solo muestra los ACTIVE: el contador debe coincidir.
+  _count: {
+    select: {
+      updates: true,
+      comments: { where: { status: CommentStatus.ACTIVE } },
+      companionships: true,
+    },
+  },
 } satisfies Prisma.StorySelect;
 
 @Injectable()
@@ -1394,7 +1408,10 @@ export class StoriesService {
     );
 
     return {
-      items: wanted.map((id) => this.toPublicListView(fullById.get(id) as StoryListView)),
+      items: wanted
+        .map((id) => fullById.get(id))
+        .filter((row): row is StoryListView => Boolean(row))
+        .map((row) => this.toPublicListView(row)),
     };
   }
 
@@ -1971,6 +1988,9 @@ export class StoriesService {
       accompaniment: story.accompaniment ?? null,
       externalShare: story.externalShare !== false,
       guestReadable: story.guestReadable !== false,
+      // El feed incluye el relato propio reciente con cualquier visibilidad y
+      // solo lo ve su autor; el público y el de seguidos nunca traen PRIVATE.
+      visibility: story.visibility,
       author: { name: story.character.name, avatarUrl: visibleAvatar(story.character) },
       commentsPaused: story.commentsPaused === true,
       categories: story.categories.map(({ category }) => category.name),
@@ -2012,7 +2032,12 @@ const RECOMMEND_SELECT = {
   categories: { select: { category: { select: { name: true } } } },
   emotions: { select: { emotion: { select: { name: true } } } },
   tags: { select: { tag: { select: { name: true } } } },
-  _count: { select: { comments: true, companionships: true } },
+  _count: {
+    select: {
+      comments: { where: { status: CommentStatus.ACTIVE } },
+      companionships: true,
+    },
+  },
 } satisfies Prisma.StorySelect;
 
 /** Fila ligera para el ranking de recomendación. */

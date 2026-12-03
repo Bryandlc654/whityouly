@@ -512,3 +512,10 @@ body .wy .conversation-like.active svg{color:#6246F5!important;fill:currentColor
   .wy .guest-story .lang-switch{padding:0 7px;gap:4px}
 }
 
+
+/* Busqueda en movil: el buscador de la cabecera se oculta a 520 px. */
+.wy .feed-search-shortcut{display:none}
+@media (max-width:520px){
+  .wy .feed-search-shortcut{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px}
+}
+

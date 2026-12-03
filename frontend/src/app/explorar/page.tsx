@@ -26,7 +26,7 @@ import {
   unfollowStory,
   unsupportStory,
 } from '@/lib/interactions';
-import { saveStory, unsaveStory } from '@/lib/bookmarks';
+import { listSavedStories, saveStory, unsaveStory } from '@/lib/bookmarks';
 import { saveAuthorPreference } from '@/lib/contentPreferences';
 import { REPORT_REASONS, type ReportReason } from '@/lib/moderation';
 import type { FeedStory } from '@/components/wy/feedData';
@@ -241,6 +241,13 @@ export default function ExplorePage() {
     void whatIFollow().then((result) => {
       if (result.status === 'ok') {
         setFollowStories(new Set(result.data.stories.map((story) => story.id)));
+      }
+    });
+
+    // Sembrar los guardados mantiene el icono y el menú correctos al recargar.
+    void listSavedStories().then((result) => {
+      if (result.status === 'ok') {
+        setSaved(new Set(result.data.items.map((item) => item.id)));
       }
     });
   }, [router]);

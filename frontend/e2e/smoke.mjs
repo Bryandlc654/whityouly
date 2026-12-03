@@ -29,7 +29,7 @@ import { chromium } from 'playwright-core';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ARTIFACTS_DIR = path.join(__dirname, '.artifacts');
 
-const BASE_URL = (process.env.E2E_BASE_URL || 'https://withyouly.com').replace(/\/+$/, '');
+const BASE_URL = (process.env.E2E_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
 const STORY_ID = (process.env.E2E_STORY_ID || '').trim();
 const EMAIL = (process.env.E2E_EMAIL || '').trim();
 const PASSWORD = process.env.E2E_PASSWORD || '';

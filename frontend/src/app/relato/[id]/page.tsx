@@ -395,6 +395,9 @@ export default function StoryPage() {
               </div>
   
               <StoryViewer
+                // El lector guarda el cuerpo en estado al montar: al alternar
+                // original/traducción se remonta para que cambie también el texto.
+                key={translated ? 'translated' : 'original'}
                 story={displayStory ?? story}
                 variant="page"
                 onNotify={notify}

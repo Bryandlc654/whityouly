@@ -25,9 +25,16 @@ import {
   unfollowStory,
   unsupportStory,
 } from '@/lib/interactions';
-import { saveStory, unsaveStory } from '@/lib/bookmarks';
+import { listSavedStories, saveStory, unsaveStory } from '@/lib/bookmarks';
 import { saveAuthorPreference } from '@/lib/contentPreferences';
-import { getFeed, pauseStoryComments, reportStory, resumeStoryComments, type FollowingStory } from '@/lib/stories';
+import {
+  getFeed,
+  pauseStoryComments,
+  reportStory,
+  resumeStoryComments,
+  type FollowingStory,
+  type StoryVisibility,
+} from '@/lib/stories';
 import { REPORT_REASONS, type ReportReason } from '@/lib/moderation';
 import { unreadNotificationsCount } from '@/lib/notifications';
 import type { FeedStory } from '@/components/wy/feedData';
@@ -47,6 +54,12 @@ interface FeedEntry extends FeedStory {
   mediaUrl?: string | null;
   audioUrl?: string | null;
 }
+
+/**
+ * El API del feed ya puede incluir la visibilidad del relato, pero el tipo
+ * compartido todavía no la declara: se lee de forma opcional.
+ */
+type FollowingStoryWithVisibility = FollowingStory & { visibility?: StoryVisibility };
 
 function initialsOf(name?: string | null) {
   if (!name) return '?';
@@ -135,7 +148,13 @@ export default function FeedPage() {
   const [followStories, setFollowStories] = useState<Set<string>>(new Set());
 
   const [reader, setReader] = useState<{ id: string; title: string } | null>(null);
-  const [commentsFor, setCommentsFor] = useState<{ id: string; title: string; author: string; accompaniment: string | null } | null>(null);
+  const [commentsFor, setCommentsFor] = useState<{
+    id: string;
+    title: string;
+    author: string;
+    accompaniment: string | null;
+    commentsPaused: boolean;
+  } | null>(null);
   const [shareStory, setShareStory] = useState<ShareStoryData | null>(null);
   const [moodOpen, setMoodOpen] = useState(false);
   const [moodName, setMoodName] = useState('Esperanza');
@@ -209,11 +228,12 @@ export default function FeedPage() {
     if (!options?.silent) setFeedLoading(true);
     setFeedError('');
 
-    const [feed, follows, followedStories, supportedStories, unread] = await Promise.all([
+    const [feed, follows, followedStories, supportedStories, savedStories, unread] = await Promise.all([
       getFeed(),
       listFollowing(),
       whatIFollow(),
       listSupportedStoryIds(),
+      listSavedStories(),
       unreadNotificationsCount(),
     ]);
 
@@ -227,6 +247,12 @@ export default function FeedPage() {
 
     if (supportedStories.status === 'ok') {
       setSupported(new Set(supportedStories.data.storyIds));
+    }
+
+    // Sembrar los guardados permite que el icono y el menú reflejen el estado
+    // real después de recargar, no solo tras pulsar “Guardar”.
+    if (savedStories.status === 'ok') {
+      setSaved(new Set(savedStories.data.items.map((item) => item.id)));
     }
 
     if (unread.status === 'ok') {
@@ -492,8 +518,9 @@ export default function FeedPage() {
     setMetaStory({
       id: story.id,
       title: story.title,
-      // El feed solo contiene relatos públicos.
-      visibility: 'PUBLIC',
+      // Se respeta la visibilidad real del relato; el fallback cubre respuestas
+      // antiguas del API que aún no enviaban el campo.
+      visibility: (story as FollowingStoryWithVisibility).visibility ?? 'PUBLIC',
       categories: story.categories,
       emotions: story.emotions,
       tags: story.tags,
@@ -695,7 +722,13 @@ export default function FeedPage() {
           onPlay={() => notify(t('feed.toast.previewPlaying'))}
           onAuthor={() => router.push(`/personaje/${encodeURIComponent(entry.author)}`)}
           onComment={() =>
-            setCommentsFor({ id: story.id, title: story.title, author: entry.author, accompaniment: story.accompaniment })
+            setCommentsFor({
+              id: story.id,
+              title: story.title,
+              author: entry.author,
+              accompaniment: story.accompaniment,
+              commentsPaused: story.commentsPaused,
+            })
           }
           onOpenStory={() => setReader({ id: story.id, title: story.title })}
           onShare={() =>
@@ -834,6 +867,9 @@ export default function FeedPage() {
           viewerName={character?.name}
           viewerAvatarUrl={character?.avatarUrl}
           accompaniment={commentsFor.accompaniment}
+          // CommentsPanel todavía no declara esta prop; se envía igual para que
+          // el panel pueda respetar los comentarios pausados en cuanto la exponga.
+          {...{ commentsPaused: commentsFor.commentsPaused }}
           onNotify={notify}
           onClose={() => setCommentsFor(null)}
         />
@@ -933,6 +969,18 @@ export default function FeedPage() {
             {t('feed.followingTab')}
           </button>
         </div>
+
+        {/* En móvil el buscador de la cabecera se oculta: este atajo mantiene la
+            búsqueda a un toque desde el feed. Solo se muestra a ≤520 px. */}
+        <button
+          type="button"
+          className="secondary feed-search-shortcut"
+          onClick={() => router.push('/explorar')}
+          aria-label={t('search.aria')}
+        >
+          <Icon name="search" />
+          <span>{t('common.search')}</span>
+        </button>
 
         {feedError ? (
           <div className="auth-error" role="alert">

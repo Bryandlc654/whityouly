@@ -5,19 +5,58 @@ import { useRouter } from 'next/navigation';
 import {
   changePassword,
   disableMfa,
-  enableMfa,
   fetchMfaStatus,
   requestEmailChange,
-  setupMfa,
   type Account,
+  type LoadResult,
   type MfaStatus,
 } from '@/lib/account';
-import { tokenStorage } from '@/lib/auth';
+import { API_URL, extractErrorMessage } from '@/lib/api';
+import { authFetch, tokenStorage } from '@/lib/auth';
 import { useI18n } from '@/components/providers/I18nProvider';
 
 type Status = { kind: 'ok' | 'error'; text: string } | null;
 
 const PASSWORD_RULE_KEYS = ['security.rule.minLength', 'security.rule.mix'];
+
+/**
+ * El alta y la confirmación de MFA exigen la contraseña actual (una sesión
+ * robada no debe poder enrolar su propio autenticador). Se llama directamente
+ * a la API para enviar `currentPassword` sin cambiar el contrato de `account`.
+ */
+async function postMfa<T>(
+  path: string,
+  body: unknown,
+  fallback: string,
+): Promise<LoadResult<T>> {
+  let response: Response;
+
+  try {
+    response = await authFetch(`${API_URL}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    return { status: 'error', message: 'No se pudo contactar con el servidor.' };
+  }
+
+  if (!response.ok) {
+    let payload: unknown = null;
+    try {
+      payload = await response.json();
+    } catch {
+      /* respuesta sin JSON: se usa el mensaje genérico */
+    }
+    return { status: 'error', message: extractErrorMessage(payload, fallback) };
+  }
+
+  try {
+    return { status: 'ok', data: (await response.json()) as T };
+  } catch {
+    return { status: 'error', message: fallback };
+  }
+}
 
 export default function SecuritySection({ account }: { account: Account }) {
   const router = useRouter();
@@ -36,6 +75,8 @@ export default function SecuritySection({ account }: { account: Account }) {
 
   const [mfa, setMfa] = useState<MfaStatus | null>(null);
   const [mfaSetup, setMfaSetup] = useState<{ secret: string; otpauthUrl: string } | null>(null);
+  const [mfaPassword, setMfaPassword] = useState('');
+  const [mfaConfirmPassword, setMfaConfirmPassword] = useState('');
   const [mfaCode, setMfaCode] = useState('');
   const [mfaStatus, setMfaStatus] = useState<Status>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
@@ -95,10 +136,17 @@ export default function SecuritySection({ account }: { account: Account }) {
     setEmailStatus({ kind: 'error', text: result.message });
   }
 
-  async function startMfaSetup() {
+  async function startMfaSetup(event: React.FormEvent) {
+    event.preventDefault();
+    if (!mfaPassword) return;
+
     setMfaBusy(true);
     setMfaStatus(null);
-    const result = await setupMfa();
+    const result = await postMfa<{ secret: string; otpauthUrl: string }>(
+      '/auth/mfa/setup',
+      { currentPassword: mfaPassword },
+      'No se pudo iniciar MFA.',
+    );
     setMfaBusy(false);
     if (result.status !== 'ok') {
       setMfaStatus({ kind: 'error', text: result.message });
@@ -111,7 +159,11 @@ export default function SecuritySection({ account }: { account: Account }) {
     event.preventDefault();
     setMfaBusy(true);
     setMfaStatus(null);
-    const result = await enableMfa(mfaCode);
+    const result = await postMfa<{ recoveryCodes: string[] }>(
+      '/auth/mfa/enable',
+      { code: mfaCode, currentPassword: mfaConfirmPassword },
+      'El código no es válido.',
+    );
     setMfaBusy(false);
     if (result.status !== 'ok') {
       setMfaStatus({ kind: 'error', text: result.message });
@@ -121,6 +173,8 @@ export default function SecuritySection({ account }: { account: Account }) {
     setMfa({ enabled: true, recoveryCodesRemaining: result.data.recoveryCodes.length });
     setMfaSetup(null);
     setMfaCode('');
+    setMfaPassword('');
+    setMfaConfirmPassword('');
     setMfaStatus({ kind: 'ok', text: t('security.mfaEnabledToast') });
   }
 
@@ -137,6 +191,8 @@ export default function SecuritySection({ account }: { account: Account }) {
     setMfa({ enabled: false, recoveryCodesRemaining: 0 });
     setDisablePassword('');
     setDisableCode('');
+    setMfaPassword('');
+    setMfaConfirmPassword('');
     setRecoveryCodes(null);
     setMfaStatus({ kind: 'ok', text: t('security.mfaDisabledToast') });
   }
@@ -280,6 +336,17 @@ export default function SecuritySection({ account }: { account: Account }) {
               {mfaSetup.otpauthUrl}
             </p>
             <label className="field-label" style={{ marginTop: 0 }}>
+              {t('security.currentPassword')}
+              <input
+                className="field"
+                type="password"
+                autoComplete="current-password"
+                value={mfaConfirmPassword}
+                onChange={(event) => setMfaConfirmPassword(event.target.value)}
+                required
+              />
+            </label>
+            <label className="field-label" style={{ marginTop: 0 }}>
               {t('security.code6')}
               <input
                 className="field"
@@ -291,17 +358,41 @@ export default function SecuritySection({ account }: { account: Account }) {
               />
             </label>
             <div>
-              <button type="submit" className="primary" disabled={mfaBusy || mfaCode.length < 6}>
+              <button
+                type="submit"
+                className="primary"
+                disabled={mfaBusy || mfaCode.length < 6 || mfaConfirmPassword.length === 0}
+              >
                 {mfaBusy ? t('security.activating') : t('security.enableMfa')}
               </button>
             </div>
           </form>
         ) : (
-          <div>
-            <button type="button" className="primary" onClick={startMfaSetup} disabled={mfaBusy}>
-              {mfaBusy ? t('security.generating') : t('security.enableMfa')}
-            </button>
-          </div>
+          <form onSubmit={startMfaSetup} className="stack">
+            <label className="field-label" style={{ marginTop: 0 }}>
+              {t('security.currentPassword')}
+              <input
+                className="field"
+                type="password"
+                autoComplete="current-password"
+                value={mfaPassword}
+                onChange={(event) => setMfaPassword(event.target.value)}
+                required
+              />
+            </label>
+            <p className="hint" style={{ margin: 0 }}>
+              {t('security.mfaSetupPasswordHint')}
+            </p>
+            <div>
+              <button
+                type="submit"
+                className="primary"
+                disabled={mfaBusy || mfaPassword.length === 0}
+              >
+                {mfaBusy ? t('security.generating') : t('security.enableMfa')}
+              </button>
+            </div>
+          </form>
         )}
 
         {recoveryCodes ? (

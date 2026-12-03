@@ -7,6 +7,15 @@ import { parseVisualCardTheme, type VisualCardTheme } from './visualCards';
 
 export type StoryVisibility = 'PUBLIC' | 'FOLLOWERS' | 'PRIVATE';
 
+const VISIBILITIES: StoryVisibility[] = ['PUBLIC', 'FOLLOWERS', 'PRIVATE'];
+
+/** La visibilidad nunca debe degradarse a PUBLIC por un valor inesperado. */
+function parseVisibility(value: unknown): StoryVisibility {
+  return typeof value === 'string' && (VISIBILITIES as string[]).includes(value)
+    ? (value as StoryVisibility)
+    : 'PUBLIC';
+}
+
 /** «¿Qué te gustaría recibir al compartir?» (v58). */
 export type StoryAccompaniment = 'share' | 'experiences' | 'suggestions';
 
@@ -221,7 +230,7 @@ function parseStory(value: unknown): MyStory | null {
     accompaniment: typeof record.accompaniment === 'string' ? record.accompaniment : null,
     externalShare: record.externalShare !== false,
     guestReadable: record.guestReadable !== false,
-    visibility: (record.visibility as StoryVisibility) ?? 'PUBLIC',
+    visibility: parseVisibility(record.visibility),
     status: (record.status as StoryStatus) ?? 'DRAFT',
     author:
       typeof authorRecord.name === 'string'
@@ -264,7 +273,7 @@ function parseStoryListItem(value: unknown): MyStoryListItem | null {
     accompaniment: typeof record.accompaniment === 'string' ? record.accompaniment : null,
     externalShare: record.externalShare !== false,
     guestReadable: record.guestReadable !== false,
-    visibility: (record.visibility as StoryVisibility) ?? 'PUBLIC',
+    visibility: parseVisibility(record.visibility),
     status: (record.status as StoryStatus) ?? 'DRAFT',
     featuredAt: typeof record.featuredAt === 'string' ? record.featuredAt : null,
     categories: parseNames(record.categories),
@@ -608,6 +617,12 @@ export interface FollowingStory {
   accompaniment: string | null;
   externalShare: boolean;
   guestReadable: boolean;
+  /**
+   * Visibilidad real del relato. Opcional porque `lib/discovery.ts` reutiliza
+   * esta forma para destacados/tendencias; el feed la rellena siempre y la usa
+   * para no convertir un relato privado/de seguidores en público al editarlo.
+   */
+  visibility?: StoryVisibility;
   author: { name: string; avatarUrl: string | null };
   categories: string[];
   emotions: StoryEmotion[];
@@ -657,6 +672,7 @@ function parseFollowingStory(value: unknown): FollowingStory | null {
     accompaniment: typeof record.accompaniment === 'string' ? record.accompaniment : null,
     externalShare: record.externalShare !== false,
     guestReadable: record.guestReadable !== false,
+    visibility: parseVisibility(record.visibility),
     author: { name: authorRecord.name, avatarUrl: safeAvatarUrl(authorRecord.avatarUrl) },
     categories: parseNames(record.categories),
     emotions: parseEmotions(record.emotions),

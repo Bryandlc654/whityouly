@@ -26,6 +26,7 @@ interface Props {
   viewerAvatarUrl?: string | null;
   /** Cómo prefiere que le acompañen quien publicó (v58). */
   accompaniment?: string | null;
+  commentsPaused?: boolean;
   onClose: () => void;
   onNotify?: (message: string) => void;
 }
@@ -39,12 +40,15 @@ let openCommentPanels = 0;
  * Panel lateral de comentarios con el marcado de v58 (#commentsLayer):
  * fondo, encabezado, conversación con respuestas y redacción fija abajo.
  */
-export default function CommentsPanel({ storyId, title, author, viewerName, viewerAvatarUrl, accompaniment, onClose, onNotify }: Props) {
+export default function CommentsPanel({ storyId, title, author, viewerName, viewerAvatarUrl, accompaniment, commentsPaused = false, onClose, onNotify }: Props) {
   const { t } = useI18n();
   const preference = accompaniment ? ACCOMPANIMENT_LABELS[accompaniment as StoryAccompaniment] : undefined;
   const [comments, setComments] = useState<StoryComment[]>([]);
   const [count, setCount] = useState(0);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const loadingMoreRef = useRef(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState('');
@@ -55,21 +59,40 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
   const [deleteFor, setDeleteFor] = useState<string | null>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const onCloseRef = useRef(onClose);
+  const likeBusyRef = useRef(false);
   const notify = onNotify ?? (() => undefined);
 
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
 
-  const load = useCallback(async () => {
-    const result = await listComments(storyId);
+  const load = useCallback(async (reset = true, cursor?: string | null) => {
+    if (!reset) {
+      if (loadingMoreRef.current) return;
+      loadingMoreRef.current = true;
+      setLoadingMore(true);
+    } else {
+      setLoading(true);
+    }
+    const result = await listComments(storyId, reset ? undefined : (cursor ?? undefined));
+    if (!reset) {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+    }
     setLoading(false);
     if (result.status !== 'ok') {
       setError(result.message);
       return;
     }
     setError('');
-    setComments(result.data.items);
+    setComments((prev) => {
+      const base = reset ? [] : prev;
+      const seen = new Set(base.map((comment) => comment.id));
+      return [...base, ...result.data.items.filter((comment) => !seen.has(comment.id))].sort(
+        (a, b) => a.createdAt.localeCompare(b.createdAt),
+      );
+    });
+    setNextCursor(result.data.nextCursor);
     setCount(result.data.commentCount);
   }, [storyId]);
 
@@ -155,24 +178,44 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
     const content = text.trim();
     if (!content || busy) return;
     setBusy(true);
-    const result = editingId
-      ? await editComment(editingId, content)
-      : await createComment(storyId, { content, parentId: replyTo ? replyTo.parentId ?? replyTo.id : undefined });
+    const wasEditing = Boolean(editingId);
+    const target = replyTo;
+    const result = wasEditing
+      ? await editComment(editingId!, content)
+      : await createComment(storyId, { content, parentId: target ? target.parentId ?? target.id : undefined });
     setBusy(false);
     if (result.status !== 'ok') {
       setError(result.message);
       return;
     }
-    if (replyTo) setOpenReplies((prev) => new Set(prev).add(replyTo.parentId ?? replyTo.id));
+
+    if (wasEditing) {
+      setComments((prev) =>
+        prev.map((comment) => (comment.id === result.data.id ? result.data : comment)),
+      );
+    } else {
+      // La API ordena de más antiguo a más nuevo y pagina de 50 en 50: insertar
+      // localmente garantiza que el comentario recién publicado se vea siempre.
+      setComments((prev) =>
+        prev.some((comment) => comment.id === result.data.id) ? prev : [...prev, result.data],
+      );
+      setCount((prev) => prev + 1);
+      if (target) {
+        setOpenReplies((prev) => new Set(prev).add(target.parentId ?? target.id));
+      }
+    }
+
     setText('');
     setReplyTo(null);
     setEditingId(null);
-    notify(editingId ? t('comments.toast.edited') : t('comments.toast.published'));
-    await load();
+    notify(wasEditing ? t('comments.toast.edited') : t('comments.toast.published'));
   };
 
   const like = async (comment: StoryComment) => {
+    if (comment.isOwn || likeBusyRef.current) return;
+    likeBusyRef.current = true;
     const result = await toggleHelpful(comment.id);
+    likeBusyRef.current = false;
     if (result.status !== 'ok') {
       setError(result.message);
       return;
@@ -186,16 +229,24 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
 
   const confirmDelete = async () => {
     if (!deleteFor) return;
+    const targetId = deleteFor;
     setBusy(true);
-    const result = await deleteComment(deleteFor);
+    const result = await deleteComment(targetId);
     setBusy(false);
     setDeleteFor(null);
     if (result.status !== 'ok') {
       setError(result.message);
       return;
     }
+    setComments((prev) =>
+      prev.map((comment) =>
+        comment.id === targetId
+          ? { ...comment, deleted: true, content: null, helpfulCount: 0, helpfulByMe: false }
+          : comment,
+      ),
+    );
+    setCount((prev) => Math.max(0, prev - 1));
     notify(t('comments.toast.deleted'));
-    await load();
   };
 
   const report = async (id: string, reason: ReportReason) => {
@@ -226,29 +277,33 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
           {!comment.deleted ? (
             <div className="conversation-meta">
               <span>{timeAgo(t, comment.createdAt)}</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingId(null);
-                  setReplyTo(comment);
-                  textRef.current?.focus();
-                }}
-              >
-                {t('comments.reply')}
-              </button>
+              {!isReply && !commentsPaused ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingId(null);
+                    setReplyTo(comment);
+                    textRef.current?.focus();
+                  }}
+                >
+                  {t('comments.reply')}
+                </button>
+              ) : null}
               {comment.isOwn ? (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setReplyTo(null);
-                      setEditingId(comment.id);
-                      setText(comment.content ?? '');
-                      textRef.current?.focus();
-                    }}
-                  >
-                    {t('comments.edit')}
-                  </button>
+                  {!commentsPaused ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReplyTo(null);
+                        setEditingId(comment.id);
+                        setText(comment.content ?? '');
+                        textRef.current?.focus();
+                      }}
+                    >
+                      {t('comments.edit')}
+                    </button>
+                  ) : null}
                   <button type="button" onClick={() => setDeleteFor(comment.id)}>
                     {t('comments.delete')}
                   </button>
@@ -292,7 +347,7 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
             </>
           ) : null}
         </div>
-        {!comment.deleted ? (
+        {!comment.deleted && !comment.isOwn ? (
           <button
             type="button"
             className={`conversation-like ${comment.helpfulByMe ? 'active' : ''}`}
@@ -338,12 +393,27 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
           ) : null}
           {loading ? <p>{t('comments.loading')}</p> : null}
           {!loading && !error && topLevel.length === 0 ? <p>{t('comments.empty')}</p> : null}
+          {commentsPaused ? (
+            <p className="moderation-context" role="status">
+              <Icon name="lock" /> {t('comments.paused')}
+            </p>
+          ) : null}
           {error ? (
             <p className="auth-error" role="alert">
               {error}
             </p>
           ) : null}
           {topLevel.map((comment) => renderComment(comment))}
+          {nextCursor ? (
+            <button
+              className="btn-outline"
+              type="button"
+              disabled={loadingMore || busy}
+              onClick={() => void load(false, nextCursor)}
+            >
+              {loadingMore ? t('comments.loading') : t('comments.loadMore')}
+            </button>
+          ) : null}
         </div>
         <div className="comment-delete-confirm" hidden={!deleteFor}>
           <p>{t('comments.deleteConfirm')}</p>
@@ -354,13 +424,14 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
             {t('comments.delete')}
           </button>
         </div>
-        <form
-          className="conversation-compose"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void submit();
-          }}
-        >
+        {!commentsPaused ? (
+          <form
+            className="conversation-compose"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submit();
+            }}
+          >
           <div className="reply-context" hidden={!replyTo && !editingId}>
             <span>{editingId ? t('comments.editing') : replyTo ? t('comments.replyingTo', { name: replyTo.author.name }) : ''}</span>
             <button
@@ -390,8 +461,9 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
             <button className="text-link" type="submit" disabled={busy}>
               {t('common.publish')}
             </button>
-          </div>
-        </form>
+            </div>
+          </form>
+        ) : null}
       </section>
     </div>
   );

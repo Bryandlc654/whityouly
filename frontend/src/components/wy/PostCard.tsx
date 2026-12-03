@@ -217,7 +217,9 @@ export default function PostCard({
       </div>
 
       {(() => {
-        const support = supportCount ?? story.support + (supported ? 1 : 0);
+        // `story.support` ya incluye el apoyo propio del servidor: no se suma
+        // otra vez. Tras pulsar, `supportCount` es el valor autoritativo.
+        const support = supportCount ?? story.support;
         return (
           <div className="post-stats" hidden={!support && !story.comments}>
             <span className="support-summary" hidden={!support}>

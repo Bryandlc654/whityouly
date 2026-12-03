@@ -15,6 +15,8 @@ import {
   ResetPasswordDto,
   ResendVerificationDto,
   VerifyEmailCodeDto,
+  MfaSetupDto,
+  MfaEnableDto,
 } from './dto/auth.dto';
 import * as bcrypt from 'bcrypt';
 import { MailService } from '../../common/mail/mail.service';
@@ -280,18 +282,42 @@ export class AuthService {
     };
   }
 
-  /** Genera un secreto nuevo. No queda activo hasta confirmarlo con un código. */
-  async setupMfa(userId: string) {
+  /**
+   * Genera un secreto nuevo. No queda activo hasta confirmarlo con un código.
+   * Exige la contraseña actual: el token de acceso por sí solo no autoriza el
+   * alta (una sesión robada podría enrolar su propio autenticador). Si MFA ya
+   * está activo, además hay que demostrar que se tiene un código vigente.
+   */
+  async setupMfa(userId: string, dto: MfaSetupDto) {
     const user = await this.usersService.findById(userId);
     if (!user) {
       throw new UnauthorizedException('La cuenta ya no existe.');
     }
+
+    await this.assertCurrentPassword(user, dto.currentPassword);
+
     if (user.mfaEnabled) {
-      throw new BadRequestException('La verificación en dos pasos ya está activada.');
+      if (!dto.code) {
+        throw new BadRequestException(
+          'Para reconfigurar la verificación en dos pasos, introduce un código actual.',
+        );
+      }
+      if (!(await this.consumeMfaCode(user, dto.code)).valid) {
+        throw new UnauthorizedException('Código de verificación incorrecto.');
+      }
     }
 
     const secret = generateTotpSecret();
-    await this.usersService.setMfaSecret(user.id, encryptMfaSecret(secret));
+    const encrypted = encryptMfaSecret(secret);
+
+    if (user.mfaEnabled) {
+      // Reconfiguración: se conserva MFA activo (sin ventana de downgrade) y se
+      // sustituye el secreto. Los códigos de recuperación actuales siguen
+      // sirviendo hasta confirmar el nuevo autenticador.
+      await this.usersService.replaceMfaSecret(user.id, encrypted);
+    } else {
+      await this.usersService.setMfaSecret(user.id, encrypted);
+    }
 
     return {
       secret,
@@ -299,14 +325,19 @@ export class AuthService {
     };
   }
 
-  async enableMfa(userId: string, code: string, sessionId?: string) {
+  async enableMfa(
+    userId: string,
+    dto: MfaEnableDto,
+    sessionId?: string,
+    meta: SessionMeta = {},
+  ) {
     const user = await this.usersService.findById(userId);
     if (!user) {
       throw new UnauthorizedException('La cuenta ya no existe.');
     }
-    if (user.mfaEnabled) {
-      throw new BadRequestException('La verificación en dos pasos ya está activada.');
-    }
+
+    await this.assertCurrentPassword(user, dto.currentPassword);
+
     if (!user.mfaSecret) {
       throw new BadRequestException('Primero genera el secreto de verificación.');
     }
@@ -317,10 +348,11 @@ export class AuthService {
     } catch {
       throw new BadRequestException('El secreto de verificación es inválido. Genera uno nuevo.');
     }
-    if (!verifyTotp(secret, code)) {
+    if (!verifyTotp(secret, dto.code)) {
       throw new BadRequestException('El código no es válido. Revisa la hora de tu dispositivo.');
     }
 
+    const wasEnabled = user.mfaEnabled;
     const recoveryCodes = generateRecoveryCodes();
     await this.usersService.enableMfa(
       user.id,
@@ -334,6 +366,13 @@ export class AuthService {
     } else {
       await this.sessionsService.revokeAllForUser(user.id);
     }
+
+    await this.auditService.logMfaChanged({
+      userId: user.id,
+      ip: meta.ipAddress,
+      deviceInfo: meta.deviceInfo,
+      reason: wasEnabled ? 'reconfigured' : 'enabled',
+    });
 
     return { recoveryCodes };
   }
@@ -383,6 +422,22 @@ export class AuthService {
     );
 
     return { stepUpToken, expiresInSeconds: 300 };
+  }
+
+  /**
+   * Valida la contraseña de la cuenta para operaciones sensibles sobre MFA.
+   * Se compara siempre contra un hash válido para no filtrar el estado de la
+   * cuenta por tiempo de respuesta.
+   */
+  private async assertCurrentPassword(user: User, password: string): Promise<void> {
+    if (typeof password !== 'string' || password === '') {
+      throw new UnauthorizedException('La contraseña actual no es correcta.');
+    }
+
+    const isValid = await bcrypt.compare(password, user.passwordHash ?? DUMMY_HASH);
+    if (!user.passwordHash || !isValid) {
+      throw new UnauthorizedException('La contraseña actual no es correcta.');
+    }
   }
 
   private async consumeMfaCode(
@@ -804,7 +859,7 @@ export class AuthService {
     } catch (e) {
       // No bloqueamos el registro por un fallo del proveedor de correo,
       // pero lo registramos para poder diagnosticarlo.
-      console.error('Error enviando correo de verificación:', e);
+      console.error('Error enviando correo de verificación:', e instanceof Error ? e.message : 'error');
     }
   }
 

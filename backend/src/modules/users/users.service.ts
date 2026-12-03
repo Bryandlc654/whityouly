@@ -146,6 +146,18 @@ export class UsersService {
     });
   }
 
+  /**
+   * Sustituye el secreto sin desactivar MFA. Se usa al reconfigurar el
+   * autenticador tras validar la contraseña y un código vigente: así no hay
+   * ninguna ventana en la que la cuenta quede sin segundo factor.
+   */
+  async replaceMfaSecret(id: string, encryptedSecret: string): Promise<void> {
+    await this.prisma.user.update({
+      where: { id },
+      data: { mfaSecret: encryptedSecret },
+    });
+  }
+
   async enableMfa(id: string, recoveryCodeHashes: string[]): Promise<void> {
     await this.prisma.user.update({
       where: { id },

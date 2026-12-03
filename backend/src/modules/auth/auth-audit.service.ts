@@ -69,4 +69,9 @@ export class AuthAuditService {
   logSessionRevoked(details: AuditDetails): Promise<void> {
     return this.record('auth.session.revoked', details);
   }
+
+  /** Activación o reconfiguración de la verificación en dos pasos. */
+  logMfaChanged(details: AuditDetails): Promise<void> {
+    return this.record('auth.mfa.changed', details);
+  }
 }

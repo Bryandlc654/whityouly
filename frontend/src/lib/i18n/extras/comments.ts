@@ -204,6 +204,8 @@ export const commentsEs: Record<string, string> = {
   'security.disableMfa': 'Desactivar verificación en dos pasos',
   'security.mfaSetupIntro':
     'Añade este secreto a tu aplicación de autenticación y confirma el código que genere:',
+  'security.mfaSetupPasswordHint':
+    'Por seguridad, confirma tu contraseña actual para generar el secreto.',
   'security.activating': 'Activando…',
   'security.enableMfa': 'Activar verificación en dos pasos',
   'security.generating': 'Generando…',
@@ -826,6 +828,8 @@ export const commentsEn: Record<string, string> = {
   'security.disableMfa': 'Disable two-step verification',
   'security.mfaSetupIntro':
     'Add this secret to your authenticator app and confirm the code it generates:',
+  'security.mfaSetupPasswordHint':
+    'For security, confirm your current password to generate the secret.',
   'security.activating': 'Enabling…',
   'security.enableMfa': 'Enable two-step verification',
   'security.generating': 'Generating…',

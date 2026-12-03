@@ -10,7 +10,16 @@ import { AuthAuditService } from './auth-audit.service.js';
 import { CooldownService } from '../../common/cooldown/cooldown.service.js';
 import { JwtService } from '@nestjs/jwt';
 import { MailService } from '../../common/mail/mail.service.js';
-import { hashRecoveryCode } from '../../common/security/totp.js';
+import * as bcrypt from 'bcrypt';
+import {
+  encryptMfaSecret,
+  generateTotpSecret,
+  hashRecoveryCode,
+  totpCode,
+} from '../../common/security/totp.js';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { MfaEnableDto, MfaSetupDto } from './dto/auth.dto.js';
 
 interface Mocks {
   usersService: {
@@ -23,6 +32,10 @@ interface Mocks {
     setEmailVerificationCode: ReturnType<typeof vi.fn>;
     recordEmailVerificationFailure: ReturnType<typeof vi.fn>;
     replaceRecoveryCodes: ReturnType<typeof vi.fn>;
+    setMfaSecret: ReturnType<typeof vi.fn>;
+    replaceMfaSecret: ReturnType<typeof vi.fn>;
+    enableMfa: ReturnType<typeof vi.fn>;
+    disableMfa: ReturnType<typeof vi.fn>;
     getLanguage: ReturnType<typeof vi.fn>;
   };
   sessionsService: {
@@ -53,6 +66,7 @@ interface Mocks {
     logPasswordReset: ReturnType<typeof vi.fn>;
     logTokenReuse: ReturnType<typeof vi.fn>;
     logSessionRevoked: ReturnType<typeof vi.fn>;
+    logMfaChanged: ReturnType<typeof vi.fn>;
   };
   cooldownService: { consume: ReturnType<typeof vi.fn> };
   jwtService: {
@@ -79,6 +93,10 @@ describe('AuthService', () => {
         setEmailVerificationCode: vi.fn().mockResolvedValue(undefined),
         recordEmailVerificationFailure: vi.fn().mockResolvedValue(1),
         replaceRecoveryCodes: vi.fn().mockResolvedValue(undefined),
+        setMfaSecret: vi.fn().mockResolvedValue(undefined),
+        replaceMfaSecret: vi.fn().mockResolvedValue(undefined),
+        enableMfa: vi.fn().mockResolvedValue(undefined),
+        disableMfa: vi.fn().mockResolvedValue(undefined),
         getLanguage: vi.fn().mockResolvedValue('es'),
       },
       sessionsService: {
@@ -109,6 +127,7 @@ describe('AuthService', () => {
         logPasswordReset: vi.fn().mockResolvedValue(undefined),
         logTokenReuse: vi.fn().mockResolvedValue(undefined),
         logSessionRevoked: vi.fn().mockResolvedValue(undefined),
+        logMfaChanged: vi.fn().mockResolvedValue(undefined),
       },
       cooldownService: {
         consume: vi.fn().mockResolvedValue({ allowed: true, retryAfterSeconds: 0 }),
@@ -670,6 +689,169 @@ describe('AuthService', () => {
       });
       await expect(service.verifyEmailCode({ email: 'user@example.com', code: codeFromMail() })).rejects.toThrow(/incorrecto o ha expirado/);
       expect(mocks.usersService.markEmailAsVerified).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('alta y reconfiguración de MFA', () => {
+    const password = 'Secret123';
+    let passwordHash: string;
+
+    beforeAll(async () => {
+      passwordHash = await bcrypt.hash(password, 4);
+    });
+
+    const mfaUser = (overrides: Record<string, unknown> = {}) => ({
+      id: 'user-1',
+      email: 'user@example.com',
+      status: 'ACTIVE',
+      passwordHash,
+      mfaEnabled: false,
+      mfaSecret: null,
+      mfaRecoveryCodes: [],
+      ...overrides,
+    });
+
+    it('el DTO exige currentPassword en setup y enable (400 en el controlador)', async () => {
+      const setupErrors = await validate(plainToInstance(MfaSetupDto, {}));
+      const enableErrors = await validate(
+        plainToInstance(MfaEnableDto, { code: '123456' }),
+      );
+
+      expect(setupErrors.some((error) => error.property === 'currentPassword')).toBe(true);
+      expect(enableErrors.some((error) => error.property === 'currentPassword')).toBe(true);
+    });
+
+    it('no genera el secreto sin la contraseña actual', async () => {
+      mocks.usersService.findById.mockResolvedValue(mfaUser());
+
+      await expect(
+        service.setupMfa('user-1', { currentPassword: '' }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+
+      expect(mocks.usersService.setMfaSecret).not.toHaveBeenCalled();
+    });
+
+    it('rechaza la contraseña incorrecta al iniciar el alta', async () => {
+      mocks.usersService.findById.mockResolvedValue(mfaUser());
+
+      await expect(
+        service.setupMfa('user-1', { currentPassword: 'OtraClave123' }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+
+      expect(mocks.usersService.setMfaSecret).not.toHaveBeenCalled();
+    });
+
+    it('genera el secreto con la contraseña correcta', async () => {
+      mocks.usersService.findById.mockResolvedValue(mfaUser());
+
+      const result = await service.setupMfa('user-1', { currentPassword: password });
+
+      expect(result.secret).toMatch(/^[A-Z2-7]+$/);
+      expect(result.otpauthUrl).toContain('otpauth://totp/');
+      expect(mocks.usersService.setMfaSecret).toHaveBeenCalledWith(
+        'user-1',
+        expect.any(String),
+      );
+    });
+
+    it('no activa MFA sin la contraseña actual', async () => {
+      const secret = generateTotpSecret();
+      mocks.usersService.findById.mockResolvedValue(
+        mfaUser({ mfaSecret: encryptMfaSecret(secret) }),
+      );
+
+      await expect(
+        service.enableMfa('user-1', { code: totpCode(secret), currentPassword: '' }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+
+      expect(mocks.usersService.enableMfa).not.toHaveBeenCalled();
+    });
+
+    it('rechaza la contraseña incorrecta al confirmar el alta', async () => {
+      const secret = generateTotpSecret();
+      mocks.usersService.findById.mockResolvedValue(
+        mfaUser({ mfaSecret: encryptMfaSecret(secret) }),
+      );
+
+      await expect(
+        service.enableMfa('user-1', {
+          code: totpCode(secret),
+          currentPassword: 'OtraClave123',
+        }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+
+      expect(mocks.usersService.enableMfa).not.toHaveBeenCalled();
+    });
+
+    it('activa MFA con contraseña correcta y código válido, y lo audita', async () => {
+      const secret = generateTotpSecret();
+      mocks.usersService.findById.mockResolvedValue(
+        mfaUser({ mfaSecret: encryptMfaSecret(secret) }),
+      );
+
+      const result = await service.enableMfa(
+        'user-1',
+        { code: totpCode(secret), currentPassword: password },
+        'session-1',
+      );
+
+      expect(result.recoveryCodes).toHaveLength(8);
+      expect(mocks.usersService.enableMfa).toHaveBeenCalledTimes(1);
+      expect(mocks.sessionsService.revokeAllForUserExcept).toHaveBeenCalledWith(
+        'user-1',
+        'session-1',
+      );
+      expect(mocks.auditService.logMfaChanged).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: 'user-1', reason: 'enabled' }),
+      );
+    });
+
+    it('bloquea la reconfiguración sin un código vigente sin tocar el secreto', async () => {
+      mocks.usersService.findById.mockResolvedValue(
+        mfaUser({ mfaEnabled: true, mfaSecret: 'encrypted-secret' }),
+      );
+
+      await expect(
+        service.setupMfa('user-1', { currentPassword: password }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      expect(mocks.usersService.replaceMfaSecret).not.toHaveBeenCalled();
+      expect(mocks.usersService.setMfaSecret).not.toHaveBeenCalled();
+    });
+
+    it('reconfigura con un código de recuperación válido sin desactivar MFA', async () => {
+      const recoveryCode = 'ABCD-EFGH';
+      mocks.usersService.findById.mockResolvedValue(
+        mfaUser({
+          mfaEnabled: true,
+          mfaSecret: 'encrypted-secret',
+          mfaRecoveryCodes: [hashRecoveryCode(recoveryCode)],
+        }),
+      );
+
+      const result = await service.setupMfa('user-1', {
+        currentPassword: password,
+        code: recoveryCode,
+      });
+
+      expect(result.secret).toBeDefined();
+      expect(mocks.usersService.replaceMfaSecret).toHaveBeenCalledWith(
+        'user-1',
+        expect.any(String),
+      );
+      expect(mocks.usersService.setMfaSecret).not.toHaveBeenCalled();
+    });
+
+    it('rechaza con 401 un código de reconfiguración incorrecto', async () => {
+      mocks.usersService.findById.mockResolvedValue(
+        mfaUser({ mfaEnabled: true, mfaSecret: 'encrypted-secret' }),
+      );
+
+      await expect(
+        service.setupMfa('user-1', { currentPassword: password, code: '123456' }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+
+      expect(mocks.usersService.replaceMfaSecret).not.toHaveBeenCalled();
     });
   });
 });

@@ -8,11 +8,18 @@ import {
   IsDateString,
   IsBoolean,
   Equals,
+  IsOptional,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 
 const normalizeEmail = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim().toLowerCase() : value;
+
+const normalizeMfaCode = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.replace(/\s+/g, '').toUpperCase() : value;
+
+/** Acepta un TOTP de 6 dígitos o un código de recuperación con formato XXXX-XXXX. */
+const MFA_CODE_PATTERN = /^(\d{6}|[A-Z0-9]{4}-[A-Z0-9]{4})$/;
 
 // Fuerza una política de contraseña: mínimo 8, con mayúscula, minúscula y número.
 // Se exporta para que el cambio de contraseña desde la configuración de cuenta
@@ -117,4 +124,31 @@ export class MfaDisableDto extends MfaCodeDto {
   @IsNotEmpty({ message: 'La contraseña es requerida' })
   @MaxLength(MAX_PASSWORD_LENGTH)
   password!: string;
+}
+
+/**
+ * Alta o reconfiguración de MFA. El access token no basta: una sesión robada
+ * podría enrolar su propio autenticador y saltarse el bloqueo. Se exige la
+ * contraseña actual y, si MFA ya está activo, un código vigente.
+ */
+export class MfaSetupDto {
+  @IsString()
+  @IsNotEmpty({ message: 'La contraseña es requerida' })
+  @MaxLength(MAX_PASSWORD_LENGTH, { message: 'La contraseña no puede superar los 72 caracteres' })
+  currentPassword!: string;
+
+  /** Obligatorio solo al reconfigurar: TOTP actual o código de recuperación. */
+  @IsOptional()
+  @Transform(normalizeMfaCode)
+  @IsString()
+  @Matches(MFA_CODE_PATTERN, { message: 'El código no es válido' })
+  code?: string;
+}
+
+/** Confirmación del alta de MFA: contraseña actual + código del nuevo secreto. */
+export class MfaEnableDto extends MfaCodeDto {
+  @IsString()
+  @IsNotEmpty({ message: 'La contraseña es requerida' })
+  @MaxLength(MAX_PASSWORD_LENGTH, { message: 'La contraseña no puede superar los 72 caracteres' })
+  currentPassword!: string;
 }
