@@ -42,6 +42,7 @@ tmp/
 !roadmap_backend.md
 !docs/
 !docs/**/*.md
+!frontend/e2e/README.md
 # Equipo de agentes del proyecto
 !.opencode/agents/*.md
 
