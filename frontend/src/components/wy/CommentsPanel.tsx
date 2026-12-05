@@ -392,7 +392,7 @@ export default function CommentsPanel({ storyId, title, author, viewerName, view
             </p>
           ) : null}
           {loading ? <p>{t('comments.loading')}</p> : null}
-          {!loading && !error && topLevel.length === 0 ? <p>{t('comments.empty')}</p> : null}
+          {!loading && !error && !commentsPaused && topLevel.length === 0 ? <p>{t('comments.empty')}</p> : null}
           {commentsPaused ? (
             <p className="moderation-context" role="status">
               <Icon name="lock" /> {t('comments.paused')}

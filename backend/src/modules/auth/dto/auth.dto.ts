@@ -132,7 +132,7 @@ export class MfaDisableDto extends MfaCodeDto {
  * contraseña actual y, si MFA ya está activo, un código vigente.
  */
 export class MfaSetupDto {
-  @IsString()
+  @IsString({ message: 'La contraseña debe ser texto' })
   @IsNotEmpty({ message: 'La contraseña es requerida' })
   @MaxLength(MAX_PASSWORD_LENGTH, { message: 'La contraseña no puede superar los 72 caracteres' })
   currentPassword!: string;
@@ -147,7 +147,7 @@ export class MfaSetupDto {
 
 /** Confirmación del alta de MFA: contraseña actual + código del nuevo secreto. */
 export class MfaEnableDto extends MfaCodeDto {
-  @IsString()
+  @IsString({ message: 'La contraseña debe ser texto' })
   @IsNotEmpty({ message: 'La contraseña es requerida' })
   @MaxLength(MAX_PASSWORD_LENGTH, { message: 'La contraseña no puede superar los 72 caracteres' })
   currentPassword!: string;

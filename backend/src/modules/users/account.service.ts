@@ -298,7 +298,7 @@ export class AccountService {
    * cancelarse hasta la fecha `eligibleAt`; la purga real la ejecuta un proceso
    * programado, nunca esta petición.
    */
-  async requestDeletion(userId: string, dto: DeleteAccountDto) {
+  async requestDeletion(userId: string, dto: DeleteAccountDto, currentSessionId?: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { id: true, email: true, passwordHash: true, role: true, status: true },
@@ -357,10 +357,15 @@ export class AccountService {
         data: { status: 'DELETION_PENDING' },
       });
 
-      // Cerrar sesiones reduce el riesgo si la solicitud no la hizo la persona
-      // titular. Puede volver a entrar (estado pendiente) para cancelarla.
+      // Cerrar las demás sesiones reduce el riesgo si la solicitud no la hizo
+      // la persona titular. La sesión actual se conserva para que pueda ver el
+      // estado pendiente y cancelar la baja en la misma pantalla.
       const revoked = await tx.session.updateMany({
-        where: { userId, revokedAt: null },
+        where: {
+          userId,
+          revokedAt: null,
+          ...(currentSessionId ? { id: { not: currentSessionId } } : {}),
+        },
         data: { revokedAt: now },
       });
 

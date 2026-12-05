@@ -311,7 +311,7 @@ export default function OnboardingPage() {
                   >
                     <span className="avatar avatar-illustrated">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={url} alt="" width={96} height={96} />
+                      <img src={url} alt="" width={96} height={96} loading="lazy" decoding="async" />
                     </span>
                     <small>
                       {AVATAR_NAMES[index] ??
@@ -337,7 +337,7 @@ export default function OnboardingPage() {
                   >
                     <span className="avatar avatar-illustrated">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={item.url} alt="" width={96} height={96} />
+                      <img src={item.url} alt="" width={96} height={96} loading="lazy" decoding="async" />
                     </span>
                     <small>{item.label}</small>
                   </button>

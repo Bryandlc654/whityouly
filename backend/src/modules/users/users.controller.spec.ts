@@ -67,8 +67,8 @@ describe('UsersController', () => {
 
   it('solicita y cancela la baja con el usuario del token', () => {
     const dto = { currentPassword: 'Actual1234', confirmation: 'ELIMINAR' };
-    controller.requestDeletion({ user: { userId: 'u1' } } as never, dto as never);
-    expect(accountService.requestDeletion).toHaveBeenCalledWith('u1', dto);
+    controller.requestDeletion({ user: { userId: 'u1', sessionId: 's1' } } as never, dto as never);
+    expect(accountService.requestDeletion).toHaveBeenCalledWith('u1', dto, 's1');
 
     controller.getDeletion({ user: { userId: 'u1' } } as never);
     expect(accountService.getDeletion).toHaveBeenCalledWith('u1');

@@ -519,3 +519,13 @@ body .wy .conversation-like.active svg{color:#6246F5!important;fill:currentColor
   .wy .feed-search-shortcut{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px}
 }
 
+
+/* Iconos inline y pestanas de explorar en movil. */
+.wy p > svg,
+.wy .tip > svg,
+.wy .moderation-context > svg{width:16px;height:16px;flex:0 0 16px}
+.wy .profile-links{gap:10px;align-items:center;flex-wrap:wrap}
+@media (max-width:520px){
+  .wy .search-result-tabs{flex-wrap:wrap}
+}
+

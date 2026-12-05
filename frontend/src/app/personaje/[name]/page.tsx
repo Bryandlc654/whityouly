@@ -6,6 +6,7 @@ import Avatar from '@/components/wy/Avatar';
 import Icon from '@/components/wy/Icon';
 import ProfileShell from '@/components/wy/ProfileShell';
 import ProfileAccessGuard from '@/components/profile/ProfileAccessGuard';
+import ProfileFollowButton from '@/components/profile/ProfileFollowButton';
 import { DEFAULT_LANGUAGE, translate, type Language } from '@/lib/i18n/messages';
 import { localeFor } from '@/lib/i18n/format';
 
@@ -199,6 +200,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
         ) : null}
 
         <div className="profile-links">
+          <ProfileFollowButton name={profile.name} />
           <Link
             href={`/seguidores/${encodeURIComponent(profile.name)}`}
             className="text-link"

@@ -27,7 +27,7 @@ import {
   UpdatePreferencesDto,
 } from './dto/account.dto';
 
-type AuthenticatedRequest = Request & { user: { userId: string } };
+type AuthenticatedRequest = Request & { user: { userId: string; sessionId?: string } };
 
 @ApiTags('Users')
 @ApiBearerAuth()
@@ -94,7 +94,7 @@ export class UsersController {
   @ApiResponse({ status: 401, description: 'La contraseña actual no es correcta.' })
   @ApiResponse({ status: 409, description: 'Ya hay una baja pendiente.' })
   requestDeletion(@Req() req: AuthenticatedRequest, @Body() dto: DeleteAccountDto) {
-    return this.accountService.requestDeletion(req.user.userId, dto);
+    return this.accountService.requestDeletion(req.user.userId, dto, req.user.sessionId);
   }
 
   @Get('me/deletion')
