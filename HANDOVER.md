@@ -84,7 +84,7 @@ El runbook completo está en [`docs/OPERATIONS.md`](docs/OPERATIONS.md). Resumen
 Es idempotente, pero para producción se recomienda migrar/sembrar en el release
 y arrancar solo `node dist/main.js`.
 
-**Despliegue realizado:** 3 de diciembre de 2026, commit `f8e45f6`, con
+**Despliegue realizado:** 5 de diciembre de 2026, commit `7eb6d8e`, con
 migración `20261201120000_session_revoked_reason` aplicada y health 200.
 
 ## 4. Respaldos
@@ -206,6 +206,8 @@ Recomendado antes de abrir al público:
 | E2E versionado | `npm run e2e`: 11/11 PASS en público y autenticado (login, feed, menú, preferencias, emoción) |
 | E2E funcional ampliado | 17/17 flujos principales y 14/15 casos límite; los 2 fallos se corrigieron. Ver `docs/FUNCTIONAL_AUDIT_2026-12-03.md` |
 | Correcciones funcionales | Visibilidad privada al editar, guardados persistentes, contadores activos, paginación/pausa de comentarios, búsqueda móvil, MFA con contraseña, sesiones revocadas |
+| E2E ronda 3 | Onboarding completo, tarjeta visual, audio, etapas, compartir/descargar, seguridad de cuenta, baja reversible y MFA de staff: PASS. Ver `docs/E2E_ROUND3_2026-12-05.md` |
+| Correcciones ronda 3 | Seguir desde perfil, iconos gigantes, baja sin expulsar sesión, export con fecha, guías accesibles, tabs móviles y avatares con carga diferida |
 | Restauración | Dump real restaurado en base temporal: users 27, stories 25, sessions 120; base eliminada |
 | Relato compartido | Selector de idioma visible también sin sesión; sin desbordamiento a 360 px |
 | Modales | `Escape` cierra el registro de emoción y el modal de compartir |
