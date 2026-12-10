@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { API_URL } from '@/lib/api';
 import { fetchAccount } from '@/lib/account';
 import { ensureAccessToken, authFetch, logout as endSession, tokenStorage } from '@/lib/auth';
+import { rememberReturnTo } from '@/lib/returnTo';
 import type { CharacterSummary } from '@/components/feed/types';
 import Avatar from '@/components/wy/Avatar';
 import Icon from '@/components/wy/Icon';
@@ -135,6 +136,7 @@ export default function ExplorePage() {
   const { t, language } = useI18n();
 
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
+  const [guest, setGuest] = useState(false);
   const [loading, setLoading] = useState(true);
   const [featured, setFeatured] = useState<FeaturedStory[]>([]);
   const [latest, setLatest] = useState<FollowingStory | null>(null);
@@ -183,73 +185,113 @@ export default function ExplorePage() {
     toastTimer.current = setTimeout(() => setToast(''), 2400);
   }, []);
 
+  const requireAuth = useCallback(() => {
+    if (!guest) return false;
+    rememberReturnTo(`${window.location.pathname}${window.location.search}`);
+    router.push('/login');
+    return true;
+  }, [guest, router]);
+
   useEffect(() => () => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
   }, []);
 
+  // Contenido público: se carga siempre, con o sin sesión.
   useEffect(() => {
+    let active = true;
+
+    void getFeaturedStories(6).then((result) => {
+      if (active && result.status === 'ok') setFeatured(result.data.items);
+    });
+
+    // Si no hay destacados, se recomienda el relato público más reciente.
+    void listPublicStories({ limit: 1 }).then((result) => {
+      if (active && result.status === 'ok') setLatest(result.data.items[0] ?? null);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
     const verify = async () => {
-      if (!(await ensureAccessToken())) {
-        router.replace('/login');
+      const token = await ensureAccessToken();
+      if (!active) return;
+
+      if (!token) {
+        setGuest(true);
+        setLoading(false);
         return;
       }
 
+      let authenticated = false;
+
       try {
         const res = await authFetch(`${API_URL}/characters/me`);
+        if (!active) return;
+
         if (res.status === 401) {
           tokenStorage.clear();
-          router.replace('/login');
+          setGuest(true);
           return;
         }
         if (res.status === 404) {
           router.replace('/onboarding');
           return;
         }
-        if (res.ok) setCharacter(await res.json());
+        if (res.ok) {
+          setCharacter(await res.json());
+          authenticated = true;
+        }
       } catch (err) {
         console.error('Error verificando sesión', err);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
+
+      if (!active || !authenticated) return;
+
+      // Datos personales: solo con sesión confirmada.
+      void fetchAccount().then((result) => {
+        if (active && result.status === 'ok') {
+          setPreferredLanguage(result.data.preferences.language || 'es');
+        }
+      });
+
+      void listFollowing().then((result) => {
+        if (active && result.status === 'ok') {
+          setFollowing(new Set(result.data.items.map((item) => item.name)));
+        }
+      });
+
+      void listSupportedStoryIds().then((result) => {
+        if (active && result.status === 'ok') {
+          setSupported(new Set(result.data.storyIds));
+        }
+      });
+
+      void whatIFollow().then((result) => {
+        if (active && result.status === 'ok') {
+          setFollowStories(new Set(result.data.stories.map((story) => story.id)));
+        }
+      });
+
+      // Sembrar los guardados mantiene el icono y el menú correctos al recargar.
+      void listSavedStories().then((result) => {
+        if (active && result.status === 'ok') {
+          setSaved(new Set(result.data.items.map((item) => item.id)));
+        }
+      });
     };
 
     void verify();
 
-    void getFeaturedStories(6).then((result) => {
-      if (result.status === 'ok') setFeatured(result.data.items);
-    });
-
-    // Si no hay destacados, se recomienda el relato público más reciente.
-    void listPublicStories({ limit: 1 }).then((result) => {
-      if (result.status === 'ok') setLatest(result.data.items[0] ?? null);
-    });
-
-    void fetchAccount().then((result) => {
-      if (result.status === 'ok') setPreferredLanguage(result.data.preferences.language || 'es');
-    });
-
-    void listFollowing().then((result) => {
-      if (result.status === 'ok') {
-        setFollowing(new Set(result.data.items.map((item) => item.name)));
-      }
-    });
-
-    void listSupportedStoryIds().then((result) => {
-      if (result.status === 'ok') setSupported(new Set(result.data.storyIds));
-    });
-
-    void whatIFollow().then((result) => {
-      if (result.status === 'ok') {
-        setFollowStories(new Set(result.data.stories.map((story) => story.id)));
-      }
-    });
-
-    // Sembrar los guardados mantiene el icono y el menú correctos al recargar.
-    void listSavedStories().then((result) => {
-      if (result.status === 'ok') {
-        setSaved(new Set(result.data.items.map((item) => item.id)));
-      }
-    });
+    return () => {
+      active = false;
+    };
   }, [router]);
 
   // La URL es la fuente de verdad de la búsqueda: así el buscador de la
@@ -441,6 +483,7 @@ export default function ExplorePage() {
   };
 
   const toggleFollow = async (name: string) => {
+    if (requireAuth()) return;
     const isFollowing = following.has(name);
     setBusyAuthor(name);
     const result = isFollowing ? await unfollowCharacter(name) : await followCharacter(name);
@@ -460,6 +503,7 @@ export default function ExplorePage() {
   };
 
   const toggleSupport = async (storyId: string) => {
+    if (requireAuth()) return;
     const active = supported.has(storyId);
     const result = active ? await unsupportStory(storyId) : await supportStory(storyId);
 
@@ -489,6 +533,7 @@ export default function ExplorePage() {
   };
 
   const toggleFollowStory = async (storyId: string) => {
+    if (requireAuth()) return;
     const active = followStories.has(storyId);
     const result = active ? await unfollowStory(storyId) : await followStory(storyId);
 
@@ -511,6 +556,7 @@ export default function ExplorePage() {
   };
 
   const toggleSave = async (storyId: string) => {
+    if (requireAuth()) return;
     const active = saved.has(storyId);
     const result = active ? await unsaveStory(storyId) : await saveStory(storyId);
 
@@ -552,6 +598,7 @@ export default function ExplorePage() {
   };
 
   const openPostMenu = (storyId: string) => {
+    if (requireAuth()) return;
     const story = stories.find((item) => item.id === storyId);
     const authorName = story?.author.name;
     setSheet({
@@ -610,6 +657,7 @@ export default function ExplorePage() {
   };
 
   const openReportMenu = (storyId: string) => {
+    if (requireAuth()) return;
     setSheet({
       title: t('feed.report.title'),
       rows: REPORT_REASONS.map((reason) => ({
@@ -621,6 +669,7 @@ export default function ExplorePage() {
   };
 
   const submitStoryReport = async (storyId: string, reason: ReportReason) => {
+    if (requireAuth()) return;
     setSheet(null);
     const result = await reportStory(storyId, reason);
     notify(result.status === 'ok' ? t('feed.toast.reportSent') : result.message);
@@ -810,8 +859,10 @@ export default function ExplorePage() {
       avatarUrl={character?.avatarUrl}
       activeRoute="explore"
       onNavigate={navigate}
-      onOpenAccount={openAccount}
+      onOpenAccount={guest ? undefined : openAccount}
       toast={toast}
+      publicView={guest}
+      showAccess={guest}
       overlay={
         <>
           {filtersOpen ? (
@@ -914,11 +965,13 @@ export default function ExplorePage() {
       }
       sheet={sheet ? <Sheet title={sheet.title} rows={sheet.rows} onClose={() => setSheet(null)} /> : null}
       rightRail={
-        <RightRail
-          summaryHidden={summaryHidden}
-          onToggleSummary={() => setSummaryHidden((value) => !value)}
-          onMood={() => router.push('/mi-estado')}
-        />
+        guest ? null : (
+          <RightRail
+            summaryHidden={summaryHidden}
+            onToggleSummary={() => setSummaryHidden((value) => !value)}
+            onMood={() => router.push('/mi-estado')}
+          />
+        )
       }
     >
       <section className="screen explore-page">

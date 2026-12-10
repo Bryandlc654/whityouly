@@ -85,6 +85,9 @@ function TopBar({
           {publicView ? (
             showAccess ? (
               <>
+                <button className="text-link" type="button" onClick={() => router.push('/explorar')}>
+                  {t('nav.explore')}
+                </button>
                 <button className="text-link" type="button" onClick={() => router.push('/login')}>
                   {t('auth.login.submit')}
                 </button>

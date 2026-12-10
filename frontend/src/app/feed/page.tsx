@@ -15,6 +15,7 @@ import MoodModal from '@/components/wy/MoodModal';
 import WyFrame, { type WyRoute } from '@/components/wy/Shell';
 import { Sheet, type SheetRow } from '@/components/wy/Overlays';
 import StoryViewer from '@/components/wy/StoryViewer';
+import JoinPrompt from '@/components/wy/JoinPrompt';
 import HowToStartModal from '@/components/wy/HowToStartModal';
 import StartGuideModal from '@/components/wy/StartGuideModal';
 import { followCharacter, listFollowing, unfollowCharacter, whatIFollow } from '@/lib/follows';
@@ -29,10 +30,13 @@ import { listSavedStories, saveStory, unsaveStory } from '@/lib/bookmarks';
 import { saveAuthorPreference } from '@/lib/contentPreferences';
 import {
   getFeed,
+  listPublicStories,
   pauseStoryComments,
   reportStory,
   resumeStoryComments,
+  viewPublicStory,
   type FollowingStory,
+  type MyStory,
   type StoryVisibility,
 } from '@/lib/stories';
 import { REPORT_REASONS, type ReportReason } from '@/lib/moderation';
@@ -136,6 +140,11 @@ export default function FeedPage() {
   const { t, language } = useI18n();
   const [loading, setLoading] = useState(true);
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
+  // Sin sesión el feed sigue siendo legible: se muestra la lista pública y las
+  // acciones piden unirse en lugar de ejecutarse.
+  const [guest, setGuest] = useState(false);
+  const [joinReason, setJoinReason] = useState<string | null>(null);
+  const [publicStory, setPublicStory] = useState<MyStory | null>(null);
 
   const [feedItems, setFeedItems] = useState<FollowingStory[] | null>(null);
   const [feedLoading, setFeedLoading] = useState(false);
@@ -186,12 +195,24 @@ export default function FeedPage() {
     if (toastTimer.current) clearTimeout(toastTimer.current);
   }, []);
 
+  /** Invitado: cualquier acción social abre la invitación en vez de ejecutarse. */
+  const guardGuest = useCallback(
+    (reason: string) => {
+      if (!guest) return false;
+      setJoinReason(reason);
+      return true;
+    },
+    [guest],
+  );
+
   useEffect(() => {
     const verifySession = async () => {
       const token = await ensureAccessToken();
 
       if (!token) {
-        router.replace('/login');
+        // Invitado: el feed público sigue disponible, sin redirigir al login.
+        setGuest(true);
+        setLoading(false);
         return;
       }
 
@@ -227,6 +248,22 @@ export default function FeedPage() {
   const loadFeed = useCallback(async (options?: { silent?: boolean }) => {
     if (!options?.silent) setFeedLoading(true);
     setFeedError('');
+
+    if (guest) {
+      // Invitado: solo relatos públicos y ninguna llamada privada (seguidos,
+      // apoyos, guardados, notificaciones ni estado emocional).
+      const publicFeed = await listPublicStories({ limit: 60 });
+      if (publicFeed.status !== 'ok') {
+        setFeedError('feed.error');
+        setFeedItems(null);
+        setFeedLoading(false);
+        return;
+      }
+
+      setFeedItems(publicFeed.data.items);
+      setFeedLoading(false);
+      return;
+    }
 
     const [feed, follows, followedStories, supportedStories, savedStories, unread] = await Promise.all([
       getFeed(),
@@ -285,7 +322,7 @@ export default function FeedPage() {
 
     setFeedItems(items);
     setFeedLoading(false);
-  }, []);
+  }, [guest]);
 
   useEffect(() => {
     if (!loading) void loadFeed();
@@ -297,14 +334,14 @@ export default function FeedPage() {
   }, []);
 
   useEffect(() => {
-    if (!loading) void loadMoodToday();
-  }, [loading, loadMoodToday]);
+    if (!loading && !guest) void loadMoodToday();
+  }, [guest, loading, loadMoodToday]);
 
   // La guía de publicación se abre sola únicamente para personajes recién
   // creados: quien ya usaba Whityouly no debe verla al cambiar de dominio o de
   // navegador (localStorage es por origen). Siempre se puede abrir a mano.
   useEffect(() => {
-    if (!character) return;
+    if (guest || !character) return;
     const createdAt = character.createdAt ? Date.parse(character.createdAt) : NaN;
     if (Number.isNaN(createdAt) || Date.now() - createdAt > NEW_CHARACTER_WINDOW_MS) return;
     try {
@@ -314,10 +351,11 @@ export default function FeedPage() {
     }
     setIntroMode('guide');
     setIntroOpen(true);
-  }, [character]);
+  }, [character, guest]);
 
   // Si la pestaña sigue abierta al cambiar el día, se vuelve a comprobar.
   useEffect(() => {
+    if (guest) return;
     const onVisible = () => {
       if (document.visibilityState === 'visible') void loadMoodToday();
     };
@@ -327,7 +365,7 @@ export default function FeedPage() {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', onVisible);
     };
-  }, [loadMoodToday]);
+  }, [guest, loadMoodToday]);
 
   const logout = useCallback(async () => {
     await endSession();
@@ -349,6 +387,7 @@ export default function FeedPage() {
   };
 
   const openMood = (name = 'Esperanza') => {
+    if (guardGuest(t('mood.modal.title'))) return;
     setMoodName(name);
     setMoodNote('');
     setMoodError('');
@@ -365,11 +404,13 @@ export default function FeedPage() {
   };
 
   const openIntro = () => {
+    if (guardGuest(t('feed.howToStart'))) return;
     setIntroMode('choices');
     setIntroOpen(true);
   };
 
   const saveMood = async () => {
+    if (guardGuest(t('mood.modal.title'))) return;
     setMoodSaving(true);
     setMoodError('');
 
@@ -394,6 +435,7 @@ export default function FeedPage() {
   };
 
   const toggleFollowAuthor = async (authorName: string) => {
+    if (guardGuest(t('post.followAuthor'))) return;
     const isFollowing = followedAuthors.has(authorName);
     const result = isFollowing ? await unfollowCharacter(authorName) : await followCharacter(authorName);
 
@@ -418,6 +460,7 @@ export default function FeedPage() {
   };
 
   const toggleSupport = async (storyId: string) => {
+    if (guardGuest(t('post.withYou'))) return;
     const active = supported.has(storyId);
     const result = active ? await unsupportStory(storyId) : await supportStory(storyId);
 
@@ -450,6 +493,7 @@ export default function FeedPage() {
   };
 
   const toggleFollowStory = async (storyId: string) => {
+    if (guardGuest(t('post.followStory'))) return;
     const active = followStories.has(storyId);
     const result = active ? await unfollowStory(storyId) : await followStory(storyId);
 
@@ -472,6 +516,7 @@ export default function FeedPage() {
   };
 
   const toggleSave = async (storyId: string) => {
+    if (guardGuest(t('post.save'))) return;
     const active = saved.has(storyId);
     const result = active ? await unsaveStory(storyId) : await saveStory(storyId);
 
@@ -487,6 +532,24 @@ export default function FeedPage() {
       return next;
     });
     notify(active ? t('feed.toast.unsaved') : t('feed.toast.saved'));
+  };
+
+  const openStory = (story: FollowingStory) => {
+    if (!guest) {
+      setReader({ id: story.id, title: story.title });
+      return;
+    }
+
+    // Invitado: se lee con el endpoint público; si el autor no lo permite, se
+    // invita a unirse en vez de mostrar un error crudo.
+    void (async () => {
+      const result = await viewPublicStory(story.id);
+      if (result.status === 'ok') {
+        setPublicStory(result.data);
+        return;
+      }
+      setJoinReason(t('story.join.community'));
+    })();
   };
 
   const shareFromId = (storyId: string) => {
@@ -511,6 +574,7 @@ export default function FeedPage() {
     });
   };
   const openStoryEditor = (storyId: string) => {
+    if (guardGuest(t('post.menu.edit'))) return;
     const story = (feedItems ?? []).find((item) => item.id === storyId);
     if (!story) return;
 
@@ -535,6 +599,7 @@ export default function FeedPage() {
   };
 
   const toggleStoryComments = async (storyId: string) => {
+    if (guardGuest(t('post.menu.title'))) return;
     const story = (feedItems ?? []).find((item) => item.id === storyId);
     if (!story) return;
 
@@ -563,6 +628,7 @@ export default function FeedPage() {
   };
 
   const openPostMenu = (storyId: string) => {
+    if (guardGuest(t('post.moreOptions'))) return;
     const story = (feedItems ?? []).find((item) => item.id === storyId);
     const authorName = story?.author.name;
     const isOwn = Boolean(story && authorName === name);
@@ -641,6 +707,7 @@ export default function FeedPage() {
   };
 
   const openReportMenu = (storyId: string) => {
+    if (guardGuest(t('post.menu.report'))) return;
     setSheet({
       title: t('feed.report.title'),
       rows: REPORT_REASONS.map((reason) => ({
@@ -652,12 +719,21 @@ export default function FeedPage() {
   };
 
   const submitStoryReport = async (storyId: string, reason: ReportReason) => {
+    if (guardGuest(t('post.menu.report'))) return;
     setSheet(null);
     const result = await reportStory(storyId, reason);
     notify(result.status === 'ok' ? t('feed.toast.reportSent') : result.message);
   };
 
   const navigate = (route: WyRoute) => {
+    if (guest) {
+      // Invitado: el marco público no tiene navegación privada; cualquier
+      // destino que no sea el propio feed pide unirse.
+      if (route === 'home') window.scrollTo({ top: 0, behavior: 'smooth' });
+      else setJoinReason(t('join.title'));
+      return;
+    }
+
     switch (route) {
       case 'home':
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -721,16 +797,17 @@ export default function FeedPage() {
           onOpenMenu={() => openPostMenu(entry.id)}
           onPlay={() => notify(t('feed.toast.previewPlaying'))}
           onAuthor={() => router.push(`/personaje/${encodeURIComponent(entry.author)}`)}
-          onComment={() =>
+          onComment={() => {
+            if (guardGuest(t('post.comment'))) return;
             setCommentsFor({
               id: story.id,
               title: story.title,
               author: entry.author,
               accompaniment: story.accompaniment,
               commentsPaused: story.commentsPaused,
-            })
-          }
-          onOpenStory={() => setReader({ id: story.id, title: story.title })}
+            });
+          }}
+          onOpenStory={() => openStory(story)}
           onShare={() =>
             setShareStory({
               id: entry.id,
@@ -763,22 +840,27 @@ export default function FeedPage() {
 
   const name = character?.name ?? '';
   const initials = initialsOf(character?.name);
-  const visibleFeed =
-    feedTab === 'following'
+  const visibleFeed = guest
+    ? (feedItems ?? [])
+    : feedTab === 'following'
       ? (feedItems ?? []).filter((story) => followedAuthors.has(story.author.name))
       : (feedItems ?? []);
 
   return (
     <WyFrame
       characterInitials={initials}
-      avatarUrl={character?.avatarUrl}
+      avatarUrl={guest ? undefined : character?.avatarUrl}
       activeRoute="home"
       onNavigate={navigate}
-      onOpenAccount={openAccount}
+      onOpenAccount={guest ? undefined : openAccount}
       toast={toast}
-      unreadNotifications={unreadCount}
+      unreadNotifications={guest ? 0 : unreadCount}
+      publicView={guest}
+      showAccess={guest}
       overlay={
-        introOpen && introMode === 'choices' ? (
+        joinReason ? (
+          <JoinPrompt returnTo="/feed" reason={joinReason} onClose={() => setJoinReason(null)} />
+        ) : introOpen && introMode === 'choices' ? (
           <HowToStartModal
             onClose={closeIntro}
             onRead={() => {
@@ -832,6 +914,13 @@ export default function FeedPage() {
             onNotify={notify}
             onClose={() => setReader(null)}
           />
+        ) : publicStory ? (
+          <StoryViewer
+            story={publicStory}
+            guest={{ returnTo: '/feed' }}
+            onNotify={notify}
+            onClose={() => setPublicStory(null)}
+          />
         ) : moodOpen ? (
           <MoodModal
             name={moodName}
@@ -851,12 +940,14 @@ export default function FeedPage() {
       }
       sheet={sheet ? <Sheet title={sheet.title} rows={sheet.rows} onClose={() => setSheet(null)} /> : null}
       rightRail={
-        <RightRail
-          summaryHidden={summaryHidden}
-          onToggleSummary={() => setSummaryHidden((value) => !value)}
-          onMood={() => router.push('/mi-estado')}
-          showRecommendation
-        />
+        guest ? null : (
+          <RightRail
+            summaryHidden={summaryHidden}
+            onToggleSummary={() => setSummaryHidden((value) => !value)}
+            onMood={() => router.push('/mi-estado')}
+            showRecommendation
+          />
+        )
       }
     >
       {commentsFor ? (
@@ -877,12 +968,16 @@ export default function FeedPage() {
       <section className="screen home-screen">
         <div className="welcome-row">
           <h1>{t('feed.greeting', { name: name || t('feed.guest') })}</h1>
-          <button className="text-link" type="button" onClick={openIntro}>
-            {t('feed.howToStart')}
-          </button>
+          {!guest ? (
+            <button className="text-link" type="button" onClick={openIntro}>
+              {t('feed.howToStart')}
+            </button>
+          ) : null}
         </div>
 
-        {moodRegisteredToday === false ? (
+        {guest ? <JoinPrompt variant="card" returnTo="/feed" /> : null}
+
+        {!guest && moodRegisteredToday === false ? (
           <section className="quick-mood card compact-checkin">
             <div className="quick-title">
               <div>
@@ -919,7 +1014,7 @@ export default function FeedPage() {
               </button>
             </div>
           </section>
-        ) : moodRegisteredToday === true ? (
+        ) : moodRegisteredToday === true && !guest ? (
           <section className="quick-mood card compact-checkin checkin-done">
             <div className="quick-title">
               <div>
@@ -935,52 +1030,58 @@ export default function FeedPage() {
           </section>
         ) : null}
 
-        <section className="composer card">
-          <div className="composer-top">
-            <Avatar initials={initials} avatarUrl={character?.avatarUrl} />
+        {!guest ? (
+          <section className="composer card">
+            <div className="composer-top">
+              <Avatar initials={initials} avatarUrl={character?.avatarUrl} />
+              <button
+                className="composer-trigger"
+                type="button"
+                onClick={() => router.push('/crear')}
+              >
+                <span>{t('feed.composer')}</span>
+                <Icon name="edit" />
+              </button>
+            </div>
+          </section>
+        ) : null}
+
+        {!guest ? (
+          <>
+            <div className="feed-tabs" role="tablist" aria-label={t('feed.tabs')}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={feedTab === 'for-you'}
+                className={feedTab === 'for-you' ? 'active' : undefined}
+                onClick={() => setFeedTab('for-you')}
+              >
+                {t('feed.forYou')}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={feedTab === 'following'}
+                className={feedTab === 'following' ? 'active' : undefined}
+                onClick={() => setFeedTab('following')}
+              >
+                {t('feed.followingTab')}
+              </button>
+            </div>
+
+            {/* En móvil el buscador de la cabecera se oculta: este atajo mantiene la
+                búsqueda a un toque desde el feed. Solo se muestra a ≤520 px. */}
             <button
-              className="composer-trigger"
               type="button"
-              onClick={() => router.push('/crear')}
+              className="secondary feed-search-shortcut"
+              onClick={() => router.push('/explorar')}
+              aria-label={t('search.aria')}
             >
-              <span>{t('feed.composer')}</span>
-              <Icon name="edit" />
+              <Icon name="search" />
+              <span>{t('common.search')}</span>
             </button>
-          </div>
-        </section>
-
-        <div className="feed-tabs" role="tablist" aria-label={t('feed.tabs')}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={feedTab === 'for-you'}
-            className={feedTab === 'for-you' ? 'active' : undefined}
-            onClick={() => setFeedTab('for-you')}
-          >
-            {t('feed.forYou')}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={feedTab === 'following'}
-            className={feedTab === 'following' ? 'active' : undefined}
-            onClick={() => setFeedTab('following')}
-          >
-            {t('feed.followingTab')}
-          </button>
-        </div>
-
-        {/* En móvil el buscador de la cabecera se oculta: este atajo mantiene la
-            búsqueda a un toque desde el feed. Solo se muestra a ≤520 px. */}
-        <button
-          type="button"
-          className="secondary feed-search-shortcut"
-          onClick={() => router.push('/explorar')}
-          aria-label={t('search.aria')}
-        >
-          <Icon name="search" />
-          <span>{t('common.search')}</span>
-        </button>
+          </>
+        ) : null}
 
         {feedError ? (
           <div className="auth-error" role="alert">
@@ -1002,9 +1103,11 @@ export default function FeedPage() {
             <section className="empty-state">
               <h2>{t('feed.empty.title')}</h2>
               <p>{t('feed.empty.copy')}</p>
-              <button className="secondary" type="button" onClick={() => router.push('/explorar')}>
-                {t('feed.empty.cta')}
-              </button>
+              {!guest ? (
+                <button className="secondary" type="button" onClick={() => router.push('/explorar')}>
+                  {t('feed.empty.cta')}
+                </button>
+              ) : null}
             </section>
           ) : null}
         </div>

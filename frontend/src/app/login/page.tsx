@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { API_URL, extractErrorMessage } from '@/lib/api';
 import { authFetch, ensureAccessToken, tokenStorage } from '@/lib/auth';
@@ -322,6 +323,11 @@ export default function LoginPage() {
           <button type="button" onClick={() => router.push('/register')}>
             {t('auth.login.create')}
           </button>
+        </div>
+        <div className="create-account-line" style={{ marginTop: 0 }}>
+          <Link href="/feed" className="text-link">
+            {t('auth.login.browse')}
+          </Link>
         </div>
         <div className="reference-legal">
           <button type="button" onClick={() => router.push('/ayuda/privacidad')}>

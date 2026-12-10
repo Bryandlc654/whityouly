@@ -8,7 +8,8 @@ import { authFetch, ensureAccessToken } from '@/lib/auth';
 
 /**
  * Entrada de la app y `start_url` de la PWA. Recupera la cookie de refresco
- * antes de decidir: con sesión va al feed/onboarding; sin sesión, al acceso.
+ * antes de decidir: con sesión va al feed/onboarding; sin sesión, al feed como
+ * invitado (el feed público no exige cuenta).
  */
 export default function Home() {
   const router = useRouter();
@@ -20,7 +21,7 @@ export default function Home() {
       const token = await ensureAccessToken();
       if (!active) return;
       if (!token) {
-        router.replace('/login');
+        router.replace('/feed');
         return;
       }
 
