@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Icon from './Icon';
 import { useI18n } from '@/components/providers/I18nProvider';
@@ -23,6 +24,20 @@ interface Props {
 export default function JoinPrompt({ returnTo, reason, onClose, variant = 'modal' }: Props) {
   const router = useRouter();
   const { t } = useI18n();
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (variant !== 'modal' || !onClose) return;
+    ref.current?.querySelector<HTMLButtonElement>('button.close')?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onClose, variant]);
 
   const go = (path: '/login' | '/register') => {
     rememberReturnTo(returnTo);
@@ -52,7 +67,7 @@ export default function JoinPrompt({ returnTo, reason, onClose, variant = 'modal
   }
 
   return (
-    <div className="modal join-prompt join-prompt-modal" role="dialog" aria-modal="true" aria-labelledby="joinPromptTitle">
+    <div ref={ref} className="modal join-prompt join-prompt-modal" role="dialog" aria-modal="true" aria-labelledby="joinPromptTitle">
       <button className="close" type="button" onClick={onClose} aria-label={t('common.close')}>
         <Icon name="x" />
       </button>
