@@ -529,3 +529,16 @@ body .wy .conversation-like.active svg{color:#6246F5!important;fill:currentColor
   .wy .search-result-tabs{flex-wrap:wrap}
 }
 
+
+/* Cabecera publica: evita que los CTA se partan en vertical. */
+.wy .public-login-short{display:none}
+.wy .public-explore svg{display:none}
+@media (max-width:520px){
+  .wy .public-register{display:none}
+  .wy .public-explore-text{display:none}
+  .wy .public-explore svg{display:block;width:18px;height:18px}
+  .wy .public-login-long{display:none}
+  .wy .public-login-short{display:inline}
+  .wy .top-actions .text-link{white-space:nowrap;font-size:12px;flex:0 0 auto;min-height:36px;padding:0 6px}
+}
+

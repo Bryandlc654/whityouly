@@ -85,13 +85,29 @@ function TopBar({
           {publicView ? (
             showAccess ? (
               <>
-                <button className="text-link" type="button" onClick={() => router.push('/explorar')}>
-                  {t('nav.explore')}
+                <button
+                  className="text-link public-explore"
+                  type="button"
+                  onClick={() => router.push('/explorar')}
+                  aria-label={t('nav.explore')}
+                >
+                  <span className="public-explore-text">{t('nav.explore')}</span>
+                  <Icon name="search" />
                 </button>
-                <button className="text-link" type="button" onClick={() => router.push('/login')}>
-                  {t('auth.login.submit')}
+                <button
+                  className="text-link public-login"
+                  type="button"
+                  onClick={() => router.push('/login')}
+                  aria-label={t('auth.login.submit')}
+                >
+                  <span className="public-login-long">{t('auth.login.submit')}</span>
+                  <span className="public-login-short">{t('auth.login.short')}</span>
                 </button>
-                <button className="secondary" type="button" onClick={() => router.push('/register')}>
+                <button
+                  className="secondary public-register"
+                  type="button"
+                  onClick={() => router.push('/register')}
+                >
                   {t('auth.login.create')}
                 </button>
               </>
