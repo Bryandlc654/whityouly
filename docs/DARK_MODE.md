@@ -35,5 +35,11 @@ toasts y estados deshabilitados.
 - E2E de tema: **9/9 PASS** (sistema oscuro, cookie, toggle, persistencia,
   preferencias claro/oscuro/sistema y páginas clave sin superficies blancas).
 - E2E de invitado en modo claro: **16/16 PASS**.
+- Auditoría visual de 25 rutas autenticadas: 0 superficies blancas y corrección
+  de contraste en navegación, Mi espacio, árbol, cápsulas, Pulso, comentarios,
+  guía, compartir, avisos y formularios.
+- Confirmación previa antes de cerrar las demás sesiones.
+- Preferencias muestra el tema efectivo y ya no anuncia el modo oscuro como
+  “próximamente”.
 - Build/lint: 0 errores.
-- Desplegado: `91baa68`; web 200 y API `ok`.
+- Desplegado: `cc05b7e`; web 200 y API `ok`.

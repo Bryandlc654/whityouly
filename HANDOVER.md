@@ -84,7 +84,7 @@ El runbook completo está en [`docs/OPERATIONS.md`](docs/OPERATIONS.md). Resumen
 Es idempotente, pero para producción se recomienda migrar/sembrar en el release
 y arrancar solo `node dist/main.js`.
 
-**Despliegue realizado:** 11 de diciembre de 2026, commit `91baa68`, con
+**Despliegue realizado:** 11 de diciembre de 2026, commit `cc05b7e`, con
 migración `20261201120000_session_revoked_reason` aplicada y health 200.
 
 ## 4. Respaldos
