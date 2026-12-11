@@ -994,3 +994,49 @@ html[data-theme="dark"] .wy input[type="radio"]{color-scheme:dark}
   html:not([data-theme="light"]) .wy input[type="checkbox"],
   html:not([data-theme="light"]) .wy input[type="radio"]{color-scheme:dark}
 }
+
+/* Textos con color fijo del tema claro dentro del modo oscuro. */
+html[data-theme="dark"] .wy .author-name,
+html[data-theme="dark"] .wy .post-author .author-name,
+html[data-theme="dark"] .wy .post h2,
+html[data-theme="dark"] .wy .post-body h2,
+html[data-theme="dark"] .wy .story-stage-text,
+html[data-theme="dark"] .wy .story-page-title,
+html[data-theme="dark"] .wy .join-prompt h2{color:var(--ink)!important}
+html[data-theme="dark"] .wy .post-time,
+html[data-theme="dark"] .wy .story-page-meta,
+html[data-theme="dark"] .wy .screen-heading p,
+html[data-theme="dark"] .wy .screen-back p,
+html[data-theme="dark"] .wy .join-prompt p{color:var(--text-soft-2)!important}
+html[data-theme="dark"] .wy .filter-pill{color:var(--text-soft)!important}
+html[data-theme="dark"] .wy .filter-pill.active,
+html[data-theme="dark"] .wy .post-tags .tag{color:var(--purple)!important;background:var(--purple-3)!important}
+html[data-theme="dark"] .wy .post-stats,
+html[data-theme="dark"] .wy .post-stats button{color:var(--text-soft-2)!important;background:transparent!important}
+html[data-theme="dark"] .wy .help-hero h1,
+html[data-theme="dark"] .wy .help-card h2{color:var(--ink)!important}
+html[data-theme="dark"] .wy .help-hero p,
+html[data-theme="dark"] .wy .help-card p{color:var(--text-soft-2)!important}
+@media (prefers-color-scheme:dark){
+  html:not([data-theme="light"]) .wy .author-name,
+  html:not([data-theme="light"]) .wy .post-author .author-name,
+  html:not([data-theme="light"]) .wy .post h2,
+  html:not([data-theme="light"]) .wy .post-body h2,
+  html:not([data-theme="light"]) .wy .story-stage-text,
+  html:not([data-theme="light"]) .wy .story-page-title,
+  html:not([data-theme="light"]) .wy .join-prompt h2{color:var(--ink)!important}
+  html:not([data-theme="light"]) .wy .post-time,
+  html:not([data-theme="light"]) .wy .story-page-meta,
+  html:not([data-theme="light"]) .wy .screen-heading p,
+  html:not([data-theme="light"]) .wy .screen-back p,
+  html:not([data-theme="light"]) .wy .join-prompt p{color:var(--text-soft-2)!important}
+  html:not([data-theme="light"]) .wy .filter-pill{color:var(--text-soft)!important}
+  html:not([data-theme="light"]) .wy .filter-pill.active,
+  html:not([data-theme="light"]) .wy .post-tags .tag{color:var(--purple)!important;background:var(--purple-3)!important}
+  html:not([data-theme="light"]) .wy .post-stats,
+  html:not([data-theme="light"]) .wy .post-stats button{color:var(--text-soft-2)!important;background:transparent!important}
+  html:not([data-theme="light"]) .wy .help-hero h1,
+  html:not([data-theme="light"]) .wy .help-card h2{color:var(--ink)!important}
+  html:not([data-theme="light"]) .wy .help-hero p,
+  html:not([data-theme="light"]) .wy .help-card p{color:var(--text-soft-2)!important}
+}
