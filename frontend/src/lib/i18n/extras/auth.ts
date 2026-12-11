@@ -996,6 +996,12 @@ export const authEs: Record<string, string> = {
   'adminStepUp.serverError': 'No se pudo contactar con el servidor.',
   'adminStepUp.checking': 'Comprobando…',
   'adminStepUp.confirm': 'Confirmar',
+  'theme.toggle': 'Cambiar tema',
+  'prefs.theme': 'Tema',
+  'prefs.themeLight': 'Claro',
+  'prefs.themeDark': 'Oscuro',
+  'prefs.themeSystem': 'Sistema',
+  'prefs.themeHint': 'Elige cómo se ve Withyouly. «Sistema» sigue la preferencia de tu dispositivo.',
 };
 
 export const authEn: Record<string, string> = {
@@ -1998,4 +2004,10 @@ export const authEn: Record<string, string> = {
   'adminStepUp.serverError': 'We could not reach the server.',
   'adminStepUp.checking': 'Checking…',
   'adminStepUp.confirm': 'Confirm',
+  'theme.toggle': 'Toggle theme',
+  'prefs.theme': 'Theme',
+  'prefs.themeLight': 'Light',
+  'prefs.themeDark': 'Dark',
+  'prefs.themeSystem': 'System',
+  'prefs.themeHint': 'Choose how Withyouly looks. “System” follows your device preference.',
 };

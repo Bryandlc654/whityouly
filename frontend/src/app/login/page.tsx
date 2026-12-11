@@ -11,6 +11,7 @@ import Icon from '@/components/wy/Icon';
 import VerifyCodeForm from '@/components/wy/VerifyCodeForm';
 import { consumeReturnTo } from '@/lib/returnTo';
 import { useI18n } from '@/components/providers/I18nProvider';
+import { normalizeTheme, useTheme } from '@/components/providers/ThemeProvider';
 import { useHydrated } from '@/lib/useHydrated';
 import { fetchAccount } from '@/lib/account';
 
@@ -37,6 +38,7 @@ export default function LoginPage() {
 
   const router = useRouter();
   const { t, setLanguage } = useI18n();
+  const { setTheme } = useTheme();
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -97,16 +99,22 @@ export default function LoginPage() {
     tokenStorage.setAccess(accessToken);
     window.dispatchEvent(new Event('withyouly:session-changed'));
 
-    // El idioma guardado en la cuenta manda al entrar, pero un fallo al leerlo
-    // nunca debe bloquear el acceso.
+    // El idioma y el tema guardados en la cuenta mandan al entrar, pero un fallo
+    // al leerlos nunca debe bloquear el acceso.
     try {
       const account = await fetchAccount();
-      const accountLanguage = account.status === 'ok' ? account.data.preferences.language : null;
-      if (accountLanguage === 'es' || accountLanguage === 'en') {
-        setLanguage(accountLanguage);
+      if (account.status === 'ok') {
+        const accountLanguage = account.data.preferences.language;
+        if (accountLanguage === 'es' || accountLanguage === 'en') {
+          setLanguage(accountLanguage);
+        }
+        const accountTheme = account.data.preferences.theme;
+        if (accountTheme === 'light' || accountTheme === 'dark' || accountTheme === 'system') {
+          setTheme(normalizeTheme(accountTheme));
+        }
       }
     } catch {
-      /* se mantiene el idioma actual */
+      /* se mantienen el idioma y el tema actuales */
     }
 
     setSuccess(true);

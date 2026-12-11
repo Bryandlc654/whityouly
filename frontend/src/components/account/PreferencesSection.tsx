@@ -5,6 +5,7 @@ import { savePreferences, type Account, type AccountPreferences } from '@/lib/ac
 import Icon from '@/components/wy/Icon';
 import { COUNTRIES, LANGUAGES } from '@/lib/locales';
 import { useI18n } from '@/components/providers/I18nProvider';
+import { normalizeTheme, useTheme, type Theme } from '@/components/providers/ThemeProvider';
 import { SUPPORTED_LANGUAGES, type Language } from '@/lib/i18n/messages';
 import { regionName } from '@/lib/i18n/format';
 
@@ -19,8 +20,15 @@ const READING_SIZES: { value: AccountPreferences['readingSize']; labelKey: strin
   { value: 'LARGER', labelKey: 'reading.larger' },
 ];
 
+const THEMES: { value: Theme; labelKey: string }[] = [
+  { value: 'light', labelKey: 'prefs.themeLight' },
+  { value: 'dark', labelKey: 'prefs.themeDark' },
+  { value: 'system', labelKey: 'prefs.themeSystem' },
+];
+
 export default function PreferencesSection({ account, onSaved }: Props) {
   const { t, language, setLanguage } = useI18n();
+  const { setTheme } = useTheme();
   const [preferences, setPreferences] = useState<AccountPreferences>(account.preferences);
   const [status, setStatus] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -55,6 +63,9 @@ export default function PreferencesSection({ account, onSaved }: Props) {
 
     if (result.status === 'ok') {
       onSaved({ ...account, preferences: { ...preferences, ...result.data } });
+      // El tema guardado se aplica al confirmar el servidor; si el usuario ya lo
+      // había previsualizado, esto lo deja consistente.
+      setTheme(normalizeTheme(result.data.theme ?? preferences.theme));
       if (preferences.language === 'es' || preferences.language === 'en') {
         setLanguage(preferences.language as Language);
       }
@@ -70,6 +81,7 @@ export default function PreferencesSection({ account, onSaved }: Props) {
     // Se restauran los valores del servidor: si el guardado falló, la pantalla
     // no debe seguir mostrando unos cambios que no existen.
     setPreferences(account.preferences);
+    setTheme(normalizeTheme(account.preferences.theme));
     setStatus({ kind: 'error', text: result.message });
   }
 
@@ -84,6 +96,34 @@ export default function PreferencesSection({ account, onSaved }: Props) {
         <p className="hint" style={{ margin: '0 0 8px' }}>
           {t('prefs.appearanceHint')}
         </p>
+      </div>
+
+      <div>
+        <label className="field-label">{t('prefs.theme')}</label>
+        <p className="hint" style={{ margin: '0 0 8px' }}>
+          {t('prefs.themeHint')}
+        </p>
+        <div className="segmented" role="group" aria-label={t('prefs.theme')}>
+          {THEMES.map((option) => {
+            const active = normalizeTheme(preferences.theme) === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                className={active ? 'active' : undefined}
+                aria-pressed={active}
+                onClick={() => {
+                  // Se aplica al instante para previsualizar; el guardado de la
+                  // cuenta confirma o revierte.
+                  setPreferences((prev) => ({ ...prev, theme: option.value }));
+                  setTheme(option.value);
+                }}
+              >
+                {t(option.labelKey)}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div>

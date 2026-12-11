@@ -12,6 +12,7 @@ import ReadingSizeSync from "@/components/ReadingSizeSync";
 import SessionExpiredGuard from "@/components/providers/SessionExpiredGuard";
 import ChunkReloadGuard from "@/components/providers/ChunkReloadGuard";
 import { I18nProvider } from "@/components/providers/I18nProvider";
+import { ThemeProvider, type Theme } from "@/components/providers/ThemeProvider";
 import { DEFAULT_LANGUAGE, type Language } from "@/lib/i18n/messages";
 
 // Base para las URLs absolutas de las vistas previas (Open Graph). En Vercel se
@@ -95,18 +96,28 @@ export default async function RootLayout({
       ? value
       : preferredLanguage((await headers()).get("accept-language"));
 
+  // El tema también se decide en el servidor para evitar un destello: solo se
+  // fija `data-theme` cuando es claro u oscuro; «sistema» deja actuar al CSS.
+  const themeCookie = store.get("withyouly-theme")?.value?.toLowerCase().trim();
+  const theme: Theme =
+    themeCookie === "light" || themeCookie === "dark" || themeCookie === "system"
+      ? themeCookie
+      : "system";
+
   return (
-    <html lang={language}>
+    <html lang={language} data-theme={theme === "system" ? undefined : theme}>
       <head>
         {/* v58 declara Inter en la pila tipográfica pero no la descarga: se ve con la
             fuente del sistema. No se carga ninguna webfont para conservar ese aspecto. */}
       </head>
       <body className={`antialiased font-body-md`}>
         <I18nProvider initialLanguage={language}>
-          <ReadingSizeSync />
-          <SessionExpiredGuard />
-          <ChunkReloadGuard />
-          {children}
+          <ThemeProvider initialTheme={theme}>
+            <ReadingSizeSync />
+            <SessionExpiredGuard />
+            <ChunkReloadGuard />
+            {children}
+          </ThemeProvider>
         </I18nProvider>
       </body>
     </html>

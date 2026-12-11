@@ -9,6 +9,7 @@ import HeaderSearch from './HeaderSearch';
 import NotificationsMenu from './NotificationsMenu';
 import StoryViewer from './StoryViewer';
 import LanguageSwitcher from './LanguageSwitcher';
+import ThemeToggle from './ThemeToggle';
 import AdminEntry from './AdminEntry';
 import { useI18n } from '@/components/providers/I18nProvider';
 
@@ -81,6 +82,7 @@ function TopBar({
         </button>
         <HeaderSearch onOpenStory={onOpenStory} />
         <div className="top-actions">
+          {publicView ? null : <ThemeToggle />}
           <LanguageSwitcher />
           {publicView ? (
             showAccess ? (
