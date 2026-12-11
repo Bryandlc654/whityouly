@@ -1178,3 +1178,55 @@ html[data-theme="dark"] .wy .quick-mood .mood-choice span{
     color:#fff!important
   }
 }
+
+/* Ajustes finales de contraste en componentes concretos. */
+html[data-theme="dark"] body .wy .micro-label,
+html[data-theme="dark"] body .wy .summary-heading-copy57 p,
+html[data-theme="dark"] body .wy .chart-head p,
+html[data-theme="dark"] body .wy .legend span,
+html[data-theme="dark"] body .wy .calendar-legend span,
+html[data-theme="dark"] body .wy .tree-counter49,
+html[data-theme="dark"] body .wy .tree-progress p,
+html[data-theme="dark"] body .wy .tree-progress b,
+html[data-theme="dark"] body .wy .progress-ends span,
+html[data-theme="dark"] body .wy .profile-stat small,
+html[data-theme="dark"] body .wy .profile-stat span,
+html[data-theme="dark"] body .wy .recommended-copy p,
+html[data-theme="dark"] body .wy .section-heading p,
+html[data-theme="dark"] body .wy .compose-details summary span{
+  color:var(--text-soft-2)!important
+}
+html[data-theme="dark"] body .wy .text-link,
+html[data-theme="dark"] body .wy .summary-diary-link57{
+  color:var(--purple-2)!important
+}
+html[data-theme="dark"] body .wy .capsule-hero b,
+html[data-theme="dark"] body .wy .urgent h2{
+  color:var(--ink)!important
+}
+@media (prefers-color-scheme:dark){
+  html:not([data-theme="light"]) body .wy .micro-label,
+  html:not([data-theme="light"]) body .wy .summary-heading-copy57 p,
+  html:not([data-theme="light"]) body .wy .chart-head p,
+  html:not([data-theme="light"]) body .wy .legend span,
+  html:not([data-theme="light"]) body .wy .calendar-legend span,
+  html:not([data-theme="light"]) body .wy .tree-counter49,
+  html:not([data-theme="light"]) body .wy .tree-progress p,
+  html:not([data-theme="light"]) body .wy .tree-progress b,
+  html:not([data-theme="light"]) body .wy .progress-ends span,
+  html:not([data-theme="light"]) body .wy .profile-stat small,
+  html:not([data-theme="light"]) body .wy .profile-stat span,
+  html:not([data-theme="light"]) body .wy .recommended-copy p,
+  html:not([data-theme="light"]) body .wy .section-heading p,
+  html:not([data-theme="light"]) body .wy .compose-details summary span{
+    color:var(--text-soft-2)!important
+  }
+  html:not([data-theme="light"]) body .wy .text-link,
+  html:not([data-theme="light"]) body .wy .summary-diary-link57{
+    color:var(--purple-2)!important
+  }
+  html:not([data-theme="light"]) body .wy .capsule-hero b,
+  html:not([data-theme="light"]) body .wy .urgent h2{
+    color:var(--ink)!important
+  }
+}
