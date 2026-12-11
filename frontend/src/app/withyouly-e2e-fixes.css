@@ -1040,3 +1040,141 @@ html[data-theme="dark"] .wy .help-card p{color:var(--text-soft-2)!important}
   html:not([data-theme="light"]) .wy .help-hero p,
   html:not([data-theme="light"]) .wy .help-card p{color:var(--text-soft-2)!important}
 }
+/* Contraste final del modo oscuro: textos, etiquetas y pestañas que aún
+   heredaban colores fijos del tema claro. */
+html[data-theme="dark"] .wy main p,
+html[data-theme="dark"] .wy .modal p,
+html[data-theme="dark"] .wy .sheet p,
+html[data-theme="dark"] .wy .notif-dropdown p,
+html[data-theme="dark"] .wy label,
+html[data-theme="dark"] .wy summary,
+html[data-theme="dark"] .wy small,
+html[data-theme="dark"] .wy .micro-label,
+html[data-theme="dark"] .wy .private-line,
+html[data-theme="dark"] .wy .following-explainer,
+html[data-theme="dark"] .wy .diary-storage-note,
+html[data-theme="dark"] .wy .draft-status,
+html[data-theme="dark"] .wy .char-count,
+html[data-theme="dark"] .wy .settings-row,
+html[data-theme="dark"] .wy .settings-row small,
+html[data-theme="dark"] .wy .profile-stat small,
+html[data-theme="dark"] .wy .control-card p,
+html[data-theme="dark"] .wy .control-toggle small,
+html[data-theme="dark"] .wy .device-card small,
+html[data-theme="dark"] .wy .empty-state p,
+html[data-theme="dark"] .wy .category-tile small{
+  color:var(--text-soft-2)!important
+}
+html[data-theme="dark"] .wy .post-text,
+html[data-theme="dark"] .wy .story-stage-text,
+html[data-theme="dark"] .wy .reading-example p,
+html[data-theme="dark"] .wy .reading-comment-example,
+html[data-theme="dark"] .wy .comment-body{
+  color:var(--ink)!important
+}
+html[data-theme="dark"] .wy .left-rail .side-nav button,
+html[data-theme="dark"] .wy .left-rail .side-nav button b{
+  color:var(--text-soft)!important
+}
+html[data-theme="dark"] .wy .left-rail .side-nav button.active,
+html[data-theme="dark"] .wy .left-rail .side-nav button.active b{
+  color:var(--purple)!important
+}
+html[data-theme="dark"] .wy .post-actions button,
+html[data-theme="dark"] .wy .post-actions button span,
+html[data-theme="dark"] .wy .action-label{
+  color:var(--text-soft)!important
+}
+html[data-theme="dark"] .wy .post-actions button.on,
+html[data-theme="dark"] .wy .post-actions button[aria-pressed="true"],
+html[data-theme="dark"] .wy .support-action.on,
+html[data-theme="dark"] .wy .support-action.active{
+  color:var(--purple)!important
+}
+html[data-theme="dark"] .wy .emotion-nav button span,
+html[data-theme="dark"] .wy .tree-tabs49 button,
+html[data-theme="dark"] .wy .filter-pill{
+  color:var(--text-soft)!important
+}
+html[data-theme="dark"] .wy .emotion-nav button.active span,
+html[data-theme="dark"] .wy .tree-tabs49 button.active,
+html[data-theme="dark"] .wy .filter-pill.active{
+  color:var(--purple)!important
+}
+html[data-theme="dark"] .wy .tag{
+  color:var(--purple)!important;background:var(--purple-3)!important
+}
+html[data-theme="dark"] .wy .quick-mood .mood-choice small,
+html[data-theme="dark"] .wy .quick-mood .mood-choice b,
+html[data-theme="dark"] .wy .quick-mood .mood-choice span{
+  color:#fff!important
+}
+@media (prefers-color-scheme:dark){
+  html:not([data-theme="light"]) .wy main p,
+  html:not([data-theme="light"]) .wy .modal p,
+  html:not([data-theme="light"]) .wy .sheet p,
+  html:not([data-theme="light"]) .wy .notif-dropdown p,
+  html:not([data-theme="light"]) .wy label,
+  html:not([data-theme="light"]) .wy summary,
+  html:not([data-theme="light"]) .wy small,
+  html:not([data-theme="light"]) .wy .micro-label,
+  html:not([data-theme="light"]) .wy .private-line,
+  html:not([data-theme="light"]) .wy .following-explainer,
+  html:not([data-theme="light"]) .wy .diary-storage-note,
+  html:not([data-theme="light"]) .wy .draft-status,
+  html:not([data-theme="light"]) .wy .char-count,
+  html:not([data-theme="light"]) .wy .settings-row,
+  html:not([data-theme="light"]) .wy .settings-row small,
+  html:not([data-theme="light"]) .wy .profile-stat small,
+  html:not([data-theme="light"]) .wy .control-card p,
+  html:not([data-theme="light"]) .wy .control-toggle small,
+  html:not([data-theme="light"]) .wy .device-card small,
+  html:not([data-theme="light"]) .wy .empty-state p,
+  html:not([data-theme="light"]) .wy .category-tile small{
+    color:var(--text-soft-2)!important
+  }
+  html:not([data-theme="light"]) .wy .post-text,
+  html:not([data-theme="light"]) .wy .story-stage-text,
+  html:not([data-theme="light"]) .wy .reading-example p,
+  html:not([data-theme="light"]) .wy .reading-comment-example,
+  html:not([data-theme="light"]) .wy .comment-body{
+    color:var(--ink)!important
+  }
+  html:not([data-theme="light"]) .wy .left-rail .side-nav button,
+  html:not([data-theme="light"]) .wy .left-rail .side-nav button b{
+    color:var(--text-soft)!important
+  }
+  html:not([data-theme="light"]) .wy .left-rail .side-nav button.active,
+  html:not([data-theme="light"]) .wy .left-rail .side-nav button.active b{
+    color:var(--purple)!important
+  }
+  html:not([data-theme="light"]) .wy .post-actions button,
+  html:not([data-theme="light"]) .wy .post-actions button span,
+  html:not([data-theme="light"]) .wy .action-label{
+    color:var(--text-soft)!important
+  }
+  html:not([data-theme="light"]) .wy .post-actions button.on,
+  html:not([data-theme="light"]) .wy .post-actions button[aria-pressed="true"],
+  html:not([data-theme="light"]) .wy .support-action.on,
+  html:not([data-theme="light"]) .wy .support-action.active{
+    color:var(--purple)!important
+  }
+  html:not([data-theme="light"]) .wy .emotion-nav button span,
+  html:not([data-theme="light"]) .wy .tree-tabs49 button,
+  html:not([data-theme="light"]) .wy .filter-pill{
+    color:var(--text-soft)!important
+  }
+  html:not([data-theme="light"]) .wy .emotion-nav button.active span,
+  html:not([data-theme="light"]) .wy .tree-tabs49 button.active,
+  html:not([data-theme="light"]) .wy .filter-pill.active{
+    color:var(--purple)!important
+  }
+  html:not([data-theme="light"]) .wy .tag{
+    color:var(--purple)!important;background:var(--purple-3)!important
+  }
+  html:not([data-theme="light"]) .wy .quick-mood .mood-choice small,
+  html:not([data-theme="light"]) .wy .quick-mood .mood-choice b,
+  html:not([data-theme="light"]) .wy .quick-mood .mood-choice span{
+    color:#fff!important
+  }
+}
