@@ -1230,3 +1230,37 @@ html[data-theme="dark"] body .wy .urgent h2{
     color:var(--ink)!important
   }
 }
+
+/* Selectores con la misma especificidad que las reglas de paridad. */
+html[data-theme="dark"] .wy .tree-dashboard > .tree-progress .micro-label,
+html[data-theme="dark"] .wy .tree-dashboard > .tree-progress .progress-ends span,
+html[data-theme="dark"] .wy .profile-stats small,
+html[data-theme="dark"] .wy .diary-summary .summary-heading-copy57 p,
+html[data-theme="dark"] .wy .diary-summary .chart-head p,
+html[data-theme="dark"] .wy .diary-summary .legend span,
+html[data-theme="dark"] .wy .diary-summary .calendar-legend span,
+html[data-theme="dark"] .wy .recommended-copy p,
+html[data-theme="dark"] .wy .section-heading p,
+html[data-theme="dark"] .wy .compose-details summary span{
+  color:var(--text-soft-2)!important
+}
+html[data-theme="dark"] .wy .summary-actions57 > .summary-diary-link57{
+  color:var(--purple-2)!important
+}
+@media (prefers-color-scheme:dark){
+  html:not([data-theme="light"]) .wy .tree-dashboard > .tree-progress .micro-label,
+  html:not([data-theme="light"]) .wy .tree-dashboard > .tree-progress .progress-ends span,
+  html:not([data-theme="light"]) .wy .profile-stats small,
+  html:not([data-theme="light"]) .wy .diary-summary .summary-heading-copy57 p,
+  html:not([data-theme="light"]) .wy .diary-summary .chart-head p,
+  html:not([data-theme="light"]) .wy .diary-summary .legend span,
+  html:not([data-theme="light"]) .wy .diary-summary .calendar-legend span,
+  html:not([data-theme="light"]) .wy .recommended-copy p,
+  html:not([data-theme="light"]) .wy .section-heading p,
+  html:not([data-theme="light"]) .wy .compose-details summary span{
+    color:var(--text-soft-2)!important
+  }
+  html:not([data-theme="light"]) .wy .summary-actions57 > .summary-diary-link57{
+    color:var(--purple-2)!important
+  }
+}
