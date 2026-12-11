@@ -1487,3 +1487,19 @@ html[data-theme="dark"] .wy .status-pill.safe{
     background:var(--success-bg)!important;color:var(--success-ink)!important
   }
 }
+
+/* Titulos de Mi espacio y notas del arbol. */
+html[data-theme="dark"] .wy .diary-heading h1,
+html[data-theme="dark"] .wy .summary-heading57 h1,
+html[data-theme="dark"] .wy .space-description h1{color:var(--ink)!important}
+html[data-theme="dark"] .wy .diary-private{color:var(--text-soft-2)!important}
+html[data-theme="dark"] .wy .drop-card em,
+html[data-theme="dark"] .wy .section-title p{color:var(--text-soft-2)!important}
+@media (prefers-color-scheme:dark){
+  html:not([data-theme="light"]) .wy .diary-heading h1,
+  html:not([data-theme="light"]) .wy .summary-heading57 h1,
+  html:not([data-theme="light"]) .wy .space-description h1{color:var(--ink)!important}
+  html:not([data-theme="light"]) .wy .diary-private{color:var(--text-soft-2)!important}
+  html:not([data-theme="light"]) .wy .drop-card em,
+  html:not([data-theme="light"]) .wy .section-title p{color:var(--text-soft-2)!important}
+}
