@@ -913,3 +913,17 @@ body .wy .settings-row small{color:var(--muted)!important}
 .wy .compose-publish-bar>.primary:disabled{background:linear-gradient(135deg,var(--primary-a),var(--primary-b))!important;color:#fff!important;opacity:1!important}
 .wy .compose-publish-bar>.secondary:disabled{background:var(--surface)!important;color:var(--purple)!important;opacity:1!important}
 
+
+/* El feed fija blanco con !important; en oscuro debe ganar la superficie. */
+html[data-theme="dark"] .wy .screen .post,
+html[data-theme="dark"] .wy #feedList > .post,
+html[data-theme="dark"] .wy .screen .post.featured-post{background:var(--surface)!important;border-color:var(--line)!important}
+html[data-theme="dark"] .wy .post-stats button{background:transparent!important;color:var(--muted)}
+html[data-theme="dark"] .wy .post-tags .tag{background:var(--purple-3);color:var(--purple)}
+@media (prefers-color-scheme:dark){
+  html:not([data-theme="light"]) .wy .screen .post,
+  html:not([data-theme="light"]) .wy #feedList > .post,
+  html:not([data-theme="light"]) .wy .screen .post.featured-post{background:var(--surface)!important;border-color:var(--line)!important}
+  html:not([data-theme="light"]) .wy .post-stats button{background:transparent!important;color:var(--muted)}
+  html:not([data-theme="light"]) .wy .post-tags .tag{background:var(--purple-3);color:var(--purple)}
+}
