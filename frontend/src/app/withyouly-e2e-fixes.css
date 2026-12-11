@@ -1264,3 +1264,45 @@ html[data-theme="dark"] .wy .summary-actions57 > .summary-diary-link57{
     color:var(--purple-2)!important
   }
 }
+
+/* Ultimos contenedores con fondo blanco y etiquetas del arbol. */
+html[data-theme="dark"] .wy .profile-stats > div,
+html[data-theme="dark"] .wy .profile-stat{
+  background:var(--surface)!important;color:var(--ink)!important
+}
+html[data-theme="dark"] .wy .profile-stats > div > small,
+html[data-theme="dark"] .wy .profile-stat small{color:var(--text-soft-2)!important}
+html[data-theme="dark"] .wy .growth-screen .tree-art,
+html[data-theme="dark"] .wy .garden-art49,
+html[data-theme="dark"] .wy .tree-visual-wrap{
+  background:linear-gradient(#1b1f2e,#171a26)!important
+}
+html[data-theme="dark"] .wy .tree-dashboard > .tree-progress .micro-label{
+  color:var(--purple)!important;background:var(--purple-3)!important
+}
+html[data-theme="dark"] .wy .drop-card,
+html[data-theme="dark"] .wy .drop-card b,
+html[data-theme="dark"] .wy .drop-card small,
+html[data-theme="dark"] .wy .stage-node b,
+html[data-theme="dark"] .wy .stage-node small{color:var(--text-soft-2)!important}
+@media (prefers-color-scheme:dark){
+  html:not([data-theme="light"]) .wy .profile-stats > div,
+  html:not([data-theme="light"]) .wy .profile-stat{
+    background:var(--surface)!important;color:var(--ink)!important
+  }
+  html:not([data-theme="light"]) .wy .profile-stats > div > small,
+  html:not([data-theme="light"]) .wy .profile-stat small{color:var(--text-soft-2)!important}
+  html:not([data-theme="light"]) .wy .growth-screen .tree-art,
+  html:not([data-theme="light"]) .wy .garden-art49,
+  html:not([data-theme="light"]) .wy .tree-visual-wrap{
+    background:linear-gradient(#1b1f2e,#171a26)!important
+  }
+  html:not([data-theme="light"]) .wy .tree-dashboard > .tree-progress .micro-label{
+    color:var(--purple)!important;background:var(--purple-3)!important
+  }
+  html:not([data-theme="light"]) .wy .drop-card,
+  html:not([data-theme="light"]) .wy .drop-card b,
+  html:not([data-theme="light"]) .wy .drop-card small,
+  html:not([data-theme="light"]) .wy .stage-node b,
+  html:not([data-theme="light"]) .wy .stage-node small{color:var(--text-soft-2)!important}
+}
