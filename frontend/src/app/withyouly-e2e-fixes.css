@@ -927,3 +927,70 @@ html[data-theme="dark"] .wy .post-tags .tag{background:var(--purple-3);color:var
   html:not([data-theme="light"]) .wy .post-stats button{background:transparent!important;color:var(--muted)}
   html:not([data-theme="light"]) .wy .post-tags .tag{background:var(--purple-3);color:var(--purple)}
 }
+
+/* ==========================================================================
+   CONTRASTE DEL MODO OSCURO
+   Reglas basadas en variables: en claro reproducen los valores actuales y en
+   oscuro corrigen textos, botones y superficies que quedaban del tema claro.
+   ========================================================================== */
+
+/* Navegación lateral y etiquetas secundarias */
+.wy .left-rail .side-nav button,
+.wy .left-rail .side-nav button b{color:var(--text-soft)}
+.wy .left-rail .side-nav button:hover{background:var(--purple-3);color:var(--purple)}
+.wy .left-rail .side-nav button.active,
+.wy .left-rail .side-nav button.active b{color:var(--purple)}
+.wy .screen-heading p,.wy .screen-back p,.wy .private-line,.wy .muted,
+.wy .draft-status,.wy .char-count,.wy .hint,.wy .profile-stat small,
+.wy .settings-row small,.wy .control-card-head p,.wy .control-toggle small,
+.wy .device-card small,.wy .empty-state p,.wy .post-time,.wy .story-page-meta{
+  color:var(--text-soft-2)
+}
+.wy .reading-example,.wy .reading-example h2,.wy .reading-example p,
+.wy .story-stage-text,.wy .post-text,.wy .author-name,.wy .post-author .author-name{
+  color:var(--ink)
+}
+.wy .tip,.wy .tip b{color:var(--text-soft)}
+.wy .tag{color:var(--purple);background:var(--purple-3)}
+.wy .accompaniment-choice b,.wy .accompaniment-choice span{color:var(--text-soft)}
+
+/* Superficies interactivas que seguían blancas */
+.wy .filter-pill,.wy .settings-row,.wy .profile-stat,.wy .category-tile,
+.wy .segmented button,.wy .reading-choices button.secondary,
+.wy .emotion-nav.diary-nav button,.wy .tree-tabs49 button,.wy .calendar .day,
+.wy .drop-card,.wy .experience-grid>button,.wy .support-rows>button,
+.wy .option-card,.wy .file-tile,.wy .control-card{
+  background:var(--surface);color:var(--text-soft);border-color:var(--line)
+}
+.wy .filter-pill.active,.wy .segmented button.active,
+.wy .reading-choices button.secondary.selected,
+.wy .emotion-nav.diary-nav button.active,.wy .tree-tabs49 button.active,
+.wy .calendar .day.today,.wy .calendar .day.selected{
+  background:var(--purple-3);color:var(--purple)
+}
+.wy .filter-pill:hover,.wy .settings-row:hover,.wy .category-tile:hover,
+.wy .emotion-nav.diary-nav button:hover,.wy .tree-tabs49 button:hover,
+.wy .experience-grid>button:hover,.wy .support-rows>button:hover{
+  background:var(--field-hover)
+}
+.wy .quick-mood .mood-choice small,.wy .quick-mood .mood-choice b,
+.wy .quick-mood .mood-choice span{color:#fff!important}
+
+/* Comentarios y listas dentro de tarjetas */
+.wy .comment-list,.wy .comment-item,.wy .comment,.wy .comment-box,
+.wy .inline-comment,.wy .conversation-comment{
+  background:var(--surface);color:var(--ink);border-color:var(--line)
+}
+.wy .comment-item .hint,.wy .comment-item .action-link,.wy .comment-head .hint{
+  color:var(--text-soft-2)
+}
+.wy .comment-item .action-link:hover{color:var(--purple)}
+
+/* Controles de formulario */
+.wy input[type="checkbox"],.wy input[type="radio"]{accent-color:var(--purple);background-color:var(--field)}
+html[data-theme="dark"] .wy input[type="checkbox"],
+html[data-theme="dark"] .wy input[type="radio"]{color-scheme:dark}
+@media (prefers-color-scheme:dark){
+  html:not([data-theme="light"]) .wy input[type="checkbox"],
+  html:not([data-theme="light"]) .wy input[type="radio"]{color-scheme:dark}
+}
