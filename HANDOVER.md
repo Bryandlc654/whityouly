@@ -84,7 +84,7 @@ El runbook completo está en [`docs/OPERATIONS.md`](docs/OPERATIONS.md). Resumen
 Es idempotente, pero para producción se recomienda migrar/sembrar en el release
 y arrancar solo `node dist/main.js`.
 
-**Despliegue realizado:** 10 de diciembre de 2026, commit `82e6d4c`, con
+**Despliegue realizado:** 11 de diciembre de 2026, commit `91baa68`, con
 migración `20261201120000_session_revoked_reason` aplicada y health 200.
 
 ## 4. Respaldos
@@ -209,6 +209,7 @@ Recomendado antes de abrir al público:
 | E2E ronda 3 | Onboarding completo, tarjeta visual, audio, etapas, compartir/descargar, seguridad de cuenta, baja reversible y MFA de staff: PASS. Ver `docs/E2E_ROUND3_2026-12-05.md` |
 | Correcciones ronda 3 | Seguir desde perfil, iconos gigantes, baja sin expulsar sesión, export con fecha, guías accesibles, tabs móviles y avatares con carga diferida |
 | Acceso de invitado | Feed y explorar públicos sin cuenta; publicar, comentar, apoyar, guardar, seguir o reportar piden registro. Ver `docs/GUEST_ACCESS.md` |
+| Modo oscuro | Preferencia Claro/Oscuro/Sistema, botón en cabecera y control en Preferencias; aplica en servidor y persiste. Ver `docs/DARK_MODE.md` |
 | Restauración | Dump real restaurado en base temporal: users 27, stories 25, sessions 120; base eliminada |
 | Relato compartido | Selector de idioma visible también sin sesión; sin desbordamiento a 360 px |
 | Modales | `Escape` cierra el registro de emoción y el modal de compartir |
