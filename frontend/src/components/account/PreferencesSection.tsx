@@ -28,8 +28,11 @@ const THEMES: { value: Theme; labelKey: string }[] = [
 
 export default function PreferencesSection({ account, onSaved }: Props) {
   const { t, language, setLanguage } = useI18n();
-  const { setTheme } = useTheme();
-  const [preferences, setPreferences] = useState<AccountPreferences>(account.preferences);
+  const { theme: activeTheme, setTheme } = useTheme();
+  const [preferences, setPreferences] = useState<AccountPreferences>({
+    ...account.preferences,
+    theme: activeTheme,
+  });
   const [status, setStatus] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const languageOptions = LANGUAGES.filter((item) =>

@@ -63,6 +63,7 @@ export default function SessionsSection() {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [busyAll, setBusyAll] = useState(false);
+  const [confirmingCloseOthers, setConfirmingCloseOthers] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -106,6 +107,7 @@ export default function SessionsSection() {
   const closeOthers = async () => {
     if (busyAll || busyId) return;
 
+    setConfirmingCloseOthers(false);
     setBusyAll(true);
     setError('');
     setNotice('');
@@ -140,12 +142,28 @@ export default function SessionsSection() {
         <button
           className="text-link"
           type="button"
-          onClick={() => void closeOthers()}
+          onClick={() => setConfirmingCloseOthers(true)}
           disabled={!hasOthers || busyAll || loading}
         >
           {busyAll ? t('sessions.closing') : t('sessions.closeOthers')}
         </button>
       </div>
+
+      {confirmingCloseOthers ? (
+        <div className="moderation-context" role="alertdialog" aria-labelledby="sessions-confirm-title">
+          <p id="sessions-confirm-title" style={{ margin: '0 0 10px' }}>
+            {t('sessions.confirmCloseOthers')}
+          </p>
+          <div className="modal-actions">
+            <button className="ghost" type="button" onClick={() => setConfirmingCloseOthers(false)}>
+              {t('common.cancel')}
+            </button>
+            <button className="btn-danger" type="button" onClick={() => void closeOthers()}>
+              {t('sessions.confirmYes')}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {error ? (
         <div className="auth-error" role="alert">

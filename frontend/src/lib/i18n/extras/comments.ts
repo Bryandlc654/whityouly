@@ -229,6 +229,8 @@ export const commentsEs: Record<string, string> = {
   'sessions.subtitle': 'Cierra cualquier sesión que no reconozcas.',
   'sessions.closing': 'Cerrando…',
   'sessions.closeOthers': 'Cerrar las demás',
+  'sessions.confirmCloseOthers': '¿Cerrar la sesión en todos los demás dispositivos? Tendrás que volver a iniciar sesión en ellos.',
+  'sessions.confirmYes': 'Cerrar las demás',
   'sessions.loading': 'Cargando dispositivos…',
   'sessions.empty': 'No hay sesiones activas registradas.',
   'sessions.unknownDevice': 'Dispositivo desconocido',
@@ -243,7 +245,7 @@ export const commentsEs: Record<string, string> = {
   // Preferencias
   'prefs.title': 'Preferencias',
   'prefs.appearance': 'Apariencia',
-  'prefs.appearanceHint': 'Whityouly usa el tema claro. El tema oscuro estará disponible próximamente.',
+  'prefs.appearanceHint': 'Elige el tema claro, oscuro o el del sistema.',
   'prefs.language': 'Idioma preferido',
   'prefs.languageHint':
     'Se usa para las traducciones disponibles y como idioma inicial de tus nuevos relatos.',
@@ -853,6 +855,8 @@ export const commentsEn: Record<string, string> = {
   'sessions.subtitle': 'Close any session you do not recognise.',
   'sessions.closing': 'Closing…',
   'sessions.closeOthers': 'Close the others',
+  'sessions.confirmCloseOthers': 'Sign out of all other devices? You will need to sign in again on them.',
+  'sessions.confirmYes': 'Close the others',
   'sessions.loading': 'Loading devices…',
   'sessions.empty': 'There are no active sessions registered.',
   'sessions.unknownDevice': 'Unknown device',
@@ -867,7 +871,7 @@ export const commentsEn: Record<string, string> = {
   // Preferences
   'prefs.title': 'Preferences',
   'prefs.appearance': 'Appearance',
-  'prefs.appearanceHint': 'Withyouly uses the light theme. The dark theme will be available soon.',
+  'prefs.appearanceHint': 'Choose light, dark or your system theme.',
   'prefs.language': 'Preferred language',
   'prefs.languageHint':
     'Used for the available translations and as the starting language for your new stories.',

@@ -1306,3 +1306,184 @@ html[data-theme="dark"] .wy .stage-node small{color:var(--text-soft-2)!important
   html:not([data-theme="light"]) .wy .stage-node b,
   html:not([data-theme="light"]) .wy .stage-node small{color:var(--text-soft-2)!important}
 }
+
+/* Correcciones de la auditoria visual del modo oscuro. */
+html[data-theme="dark"] .wy .onboarding53.modal{
+  background:var(--surface)!important;color:var(--ink)!important
+}
+html[data-theme="dark"] .wy .onboarding53 .modal-head h2,
+html[data-theme="dark"] .wy .welcome-choices>button b,
+html[data-theme="dark"] .wy .welcome-choices>button strong{
+  color:var(--ink)!important
+}
+html[data-theme="dark"] .wy .welcome-choices>button,
+html[data-theme="dark"] .wy .share-story-context,
+html[data-theme="dark"] .wy .share-choice-list .image-choice{
+  background:var(--field)!important;border-color:var(--line)!important;color:var(--ink)!important
+}
+html[data-theme="dark"] .wy .share-choice-list .card-choice{
+  background:linear-gradient(105deg,var(--purple-3),var(--surface))!important;color:var(--ink)!important
+}
+html[data-theme="dark"] .wy .share-story-meta b,
+html[data-theme="dark"] .wy .share-choice-list b{color:var(--ink)!important}
+html[data-theme="dark"] .wy .share-story-meta small,
+html[data-theme="dark"] .wy .share-choice-list small{color:var(--text-soft-2)!important}
+
+html[data-theme="dark"] .wy .space-description,
+html[data-theme="dark"] .wy .summary-heading57,
+html[data-theme="dark"] .wy .diary-heading{
+  background:var(--surface)!important;color:var(--ink)!important;border-color:var(--line)!important
+}
+html[data-theme="dark"] .wy .space-description p,
+html[data-theme="dark"] .wy .summary-heading57 p,
+html[data-theme="dark"] .wy .diary-heading p{color:var(--text-soft-2)!important}
+html[data-theme="dark"] .wy .emotion-nav.diary-nav,
+html[data-theme="dark"] .wy .emotion-nav.diary-nav.mi-space-nav{
+  background:transparent!important;border-color:var(--line)!important
+}
+html[data-theme="dark"] .wy .diary-search{
+  background:var(--field)!important;border-color:var(--line)!important
+}
+html[data-theme="dark"] .wy .diary-search input{
+  background:transparent!important;color:var(--ink)!important
+}
+html[data-theme="dark"] .wy .diary-summary .chart-foot,
+html[data-theme="dark"] .wy .diary-summary .insight{
+  background:var(--field)!important;color:var(--text-soft-2)!important;border-color:var(--line)!important
+}
+html[data-theme="dark"] .wy .calendar .day.empty-day{
+  background:var(--surface)!important;border-color:var(--line)!important
+}
+html[data-theme="dark"] .wy .calendar .day small{color:var(--muted)!important}
+html[data-theme="dark"] .wy .tree-meaning h2{color:var(--ink)!important}
+html[data-theme="dark"] .wy .tree-meaning p{color:var(--text-soft-2)!important}
+html[data-theme="dark"] .wy .capsule-description49 b{color:var(--ink)!important}
+html[data-theme="dark"] .wy .capsule-description49 span,
+html[data-theme="dark"] .wy .capsule-description49{color:var(--text-soft-2)!important}
+
+html[data-theme="dark"] .wy .mood-hero{
+  background:linear-gradient(135deg,#4b2fc0,#7b52e8)!important;color:#fff!important
+}
+html[data-theme="dark"] .wy .mood-hero h1,
+html[data-theme="dark"] .wy .mood-hero p{color:#fff!important}
+
+html[data-theme="dark"] .wy .comment-composer{
+  background:var(--surface)!important;border-color:var(--line)!important
+}
+html[data-theme="dark"] .wy .moderation-context{
+  background:var(--warn-bg)!important;border-color:var(--warn-border)!important;color:var(--warn-ink)!important
+}
+html[data-theme="dark"] .wy .card.urgent h2,
+html[data-theme="dark"] .wy .urgent h2{color:var(--danger-ink)!important}
+
+html[data-theme="dark"] .wy .text-link,
+html[data-theme="dark"] .wy .ghost,
+html[data-theme="dark"] .wy .post-more,
+html[data-theme="dark"] .wy .post-author button,
+html[data-theme="dark"] .wy .secondary{
+  color:var(--purple-2)!important
+}
+html[data-theme="dark"] .wy input::placeholder,
+html[data-theme="dark"] .wy textarea::placeholder,
+html[data-theme="dark"] .wy .header-search-box input::placeholder{
+  color:var(--muted)!important;opacity:1!important
+}
+html[data-theme="dark"] .wy .control-card-head>span,
+html[data-theme="dark"] .wy .device-card>span,
+html[data-theme="dark"] .wy .empty-state>span,
+html[data-theme="dark"] .wy .drop-icon,
+html[data-theme="dark"] .wy .chip-list span{
+  background:var(--field)!important;color:var(--purple)!important
+}
+html[data-theme="dark"] .wy .status-pill.safe{
+  background:var(--success-bg)!important;color:var(--success-ink)!important
+}
+
+@media (prefers-color-scheme:dark){
+  html:not([data-theme="light"]) .wy .onboarding53.modal{
+    background:var(--surface)!important;color:var(--ink)!important
+  }
+  html:not([data-theme="light"]) .wy .onboarding53 .modal-head h2,
+  html:not([data-theme="light"]) .wy .welcome-choices>button b,
+  html:not([data-theme="light"]) .wy .welcome-choices>button strong{
+    color:var(--ink)!important
+  }
+  html:not([data-theme="light"]) .wy .welcome-choices>button,
+  html:not([data-theme="light"]) .wy .share-story-context,
+  html:not([data-theme="light"]) .wy .share-choice-list .image-choice{
+    background:var(--field)!important;border-color:var(--line)!important;color:var(--ink)!important
+  }
+  html:not([data-theme="light"]) .wy .share-choice-list .card-choice{
+    background:linear-gradient(105deg,var(--purple-3),var(--surface))!important;color:var(--ink)!important
+  }
+  html:not([data-theme="light"]) .wy .share-story-meta b,
+  html:not([data-theme="light"]) .wy .share-choice-list b{color:var(--ink)!important}
+  html:not([data-theme="light"]) .wy .share-story-meta small,
+  html:not([data-theme="light"]) .wy .share-choice-list small{color:var(--text-soft-2)!important}
+  html:not([data-theme="light"]) .wy .space-description,
+  html:not([data-theme="light"]) .wy .summary-heading57,
+  html:not([data-theme="light"]) .wy .diary-heading{
+    background:var(--surface)!important;color:var(--ink)!important;border-color:var(--line)!important
+  }
+  html:not([data-theme="light"]) .wy .space-description p,
+  html:not([data-theme="light"]) .wy .summary-heading57 p,
+  html:not([data-theme="light"]) .wy .diary-heading p{color:var(--text-soft-2)!important}
+  html:not([data-theme="light"]) .wy .emotion-nav.diary-nav,
+  html:not([data-theme="light"]) .wy .emotion-nav.diary-nav.mi-space-nav{
+    background:transparent!important;border-color:var(--line)!important
+  }
+  html:not([data-theme="light"]) .wy .diary-search{
+    background:var(--field)!important;border-color:var(--line)!important
+  }
+  html:not([data-theme="light"]) .wy .diary-search input{
+    background:transparent!important;color:var(--ink)!important
+  }
+  html:not([data-theme="light"]) .wy .diary-summary .chart-foot,
+  html:not([data-theme="light"]) .wy .diary-summary .insight{
+    background:var(--field)!important;color:var(--text-soft-2)!important;border-color:var(--line)!important
+  }
+  html:not([data-theme="light"]) .wy .calendar .day.empty-day{
+    background:var(--surface)!important;border-color:var(--line)!important
+  }
+  html:not([data-theme="light"]) .wy .calendar .day small{color:var(--muted)!important}
+  html:not([data-theme="light"]) .wy .tree-meaning h2{color:var(--ink)!important}
+  html:not([data-theme="light"]) .wy .tree-meaning p{color:var(--text-soft-2)!important}
+  html:not([data-theme="light"]) .wy .capsule-description49 b{color:var(--ink)!important}
+  html:not([data-theme="light"]) .wy .capsule-description49 span,
+  html:not([data-theme="light"]) .wy .capsule-description49{color:var(--text-soft-2)!important}
+  html:not([data-theme="light"]) .wy .mood-hero{
+    background:linear-gradient(135deg,#4b2fc0,#7b52e8)!important;color:#fff!important
+  }
+  html:not([data-theme="light"]) .wy .mood-hero h1,
+  html:not([data-theme="light"]) .wy .mood-hero p{color:#fff!important}
+  html:not([data-theme="light"]) .wy .comment-composer{
+    background:var(--surface)!important;border-color:var(--line)!important
+  }
+  html:not([data-theme="light"]) .wy .moderation-context{
+    background:var(--warn-bg)!important;border-color:var(--warn-border)!important;color:var(--warn-ink)!important
+  }
+  html:not([data-theme="light"]) .wy .card.urgent h2,
+  html:not([data-theme="light"]) .wy .urgent h2{color:var(--danger-ink)!important}
+  html:not([data-theme="light"]) .wy .text-link,
+  html:not([data-theme="light"]) .wy .ghost,
+  html:not([data-theme="light"]) .wy .post-more,
+  html:not([data-theme="light"]) .wy .post-author button,
+  html:not([data-theme="light"]) .wy .secondary{
+    color:var(--purple-2)!important
+  }
+  html:not([data-theme="light"]) .wy input::placeholder,
+  html:not([data-theme="light"]) .wy textarea::placeholder,
+  html:not([data-theme="light"]) .wy .header-search-box input::placeholder{
+    color:var(--muted)!important;opacity:1!important
+  }
+  html:not([data-theme="light"]) .wy .control-card-head>span,
+  html:not([data-theme="light"]) .wy .device-card>span,
+  html:not([data-theme="light"]) .wy .empty-state>span,
+  html:not([data-theme="light"]) .wy .drop-icon,
+  html:not([data-theme="light"]) .wy .chip-list span{
+    background:var(--field)!important;color:var(--purple)!important
+  }
+  html:not([data-theme="light"]) .wy .status-pill.safe{
+    background:var(--success-bg)!important;color:var(--success-ink)!important
+  }
+}
