@@ -223,7 +223,9 @@ export default function StoryViewer({
                 {story.updates.map((stage, index) => {
                   const last = index === story.updates.length - 1;
                   const stageContent =
-                    index === 0 && translated && translation ? translation.content : stage.content;
+                    translated && translation
+                      ? translation.stages?.[index] ?? (index === 0 ? translation.content : stage.content)
+                      : stage.content;
                   return (
                     <article key={stage.id} className={`story-stage${last ? ' last' : ''}`}>
                       <span className="story-stage-dot" aria-hidden />

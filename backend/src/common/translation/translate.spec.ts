@@ -5,6 +5,7 @@ import {
   publicTranslations,
   resetTranslationBudgetForTests,
   translateStory,
+  translateTexts,
   translationSourceHash,
 } from './translate.js';
 
@@ -37,6 +38,37 @@ describe('traducción de relatos', () => {
       title: '[en] Título',
       content: '[en] Contenido público',
     });
+  });
+
+  it('traduce todas las etapas en una llamada y respeta el límite total', async () => {
+    const result = await translateStory({
+      title: 'Título',
+      content: 'Apertura',
+      stages: ['Apertura', 'Segunda etapa', ''],
+      sourceLanguage: 'es',
+    });
+    expect(result).toEqual({
+      title: '[en] Título',
+      content: '[en] Apertura',
+      stages: ['[en] Apertura', '[en] Segunda etapa', ''],
+    });
+
+    expect(
+      await translateTexts({
+        texts: ['Uno', 'Dos'],
+        sourceLanguage: 'es',
+      }),
+    ).toEqual(['[en] Uno', '[en] Dos']);
+
+    env.translation.maxChars = 5;
+    expect(
+      await translateStory({
+        title: 'Título',
+        content: 'Apertura',
+        stages: ['Apertura', 'Otra etapa larga'],
+        sourceLanguage: 'es',
+      }),
+    ).toBeNull();
   });
 
   it('no traduce si el idioma origen es el destino o el texto supera el límite', async () => {

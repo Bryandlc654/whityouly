@@ -4,6 +4,8 @@ import { env } from '../../config/env';
 export interface TranslatedStory {
   title: string;
   content: string;
+  /** Contenidos traducidos de cada etapa, en el mismo orden que el relato. */
+  stages?: string[];
 }
 
 export interface StoredTranslation extends TranslatedStory {
@@ -14,6 +16,14 @@ export interface StoredTranslation extends TranslatedStory {
 interface TranslateInput {
   title: string;
   content: string;
+  /** Contenidos de todas las etapas (la apertura en el índice 0). */
+  stages?: string[];
+  sourceLanguage: string;
+  targetLanguage?: string;
+}
+
+interface TranslateTextsInput {
+  texts: string[];
   sourceLanguage: string;
   targetLanguage?: string;
 }
@@ -56,17 +66,19 @@ export function resetTranslationBudgetForTests(): void {
 export function translationSourceHash(input: {
   title: string;
   content: string;
+  stages?: string[];
   sourceLanguage: string;
   targetLanguage: string;
 }): string {
   return createHash('sha256')
     .update(
       JSON.stringify([
-        'withyouly-translation-v1',
+        'withyouly-translation-v2',
         input.sourceLanguage,
         input.targetLanguage,
         input.title,
         input.content,
+        ...(input.stages ?? []),
       ]),
     )
     .digest('hex');
@@ -100,10 +112,18 @@ export function publicTranslations(value: unknown): Record<string, TranslatedSto
     if (!translation || typeof translation !== 'object' || Array.isArray(translation)) continue;
     const record = translation as Record<string, unknown>;
     if (typeof record.title !== 'string' || typeof record.content !== 'string') continue;
-    result[language] = {
+    const clean: TranslatedStory = {
       title: record.title.slice(0, MAX_STORED_TRANSLATION_FIELDS),
       content: record.content.slice(0, MAX_STORED_TRANSLATION_FIELDS),
     };
+    if (Array.isArray(record.stages)) {
+      const stages = record.stages
+        .filter((item): item is string => typeof item === 'string')
+        .slice(0, 200)
+        .map((item) => item.slice(0, MAX_STORED_TRANSLATION_FIELDS));
+      if (stages.length > 0) clean.stages = stages;
+    }
+    result[language] = clean;
   }
   return Object.keys(result).length > 0 ? result : null;
 }
@@ -267,39 +287,38 @@ async function translateWithOpenAI(
 }
 
 /**
- * Traduce título y apertura de un relato. Devuelve null cuando no hay proveedor
- * configurado o el idioma de origen ya es el destino.
+ * Traduce una lista de textos en una sola llamada al proveedor. Devuelve null
+ * si no hay proveedor, el idioma ya es destino o se supera algún límite.
  */
-export async function translateStory({
-  title,
-  content,
+export async function translateTexts({
+  texts,
   sourceLanguage,
   targetLanguage = env.translation.targetLanguage,
-}: TranslateInput): Promise<TranslatedStory | null> {
+}: TranslateTextsInput): Promise<string[] | null> {
   if (env.translation.provider === 'none') return null;
   if (sourceLanguage === targetLanguage) return null;
-  if (!title.trim() || !content.trim()) return null;
+  if (texts.length === 0) return null;
+  const cleaned = texts.map((item) => item.trim());
+  if (cleaned.some((item) => !item)) return null;
 
-  const chars = title.length + content.length;
+  const chars = cleaned.reduce((total, item) => total + item.length, 0);
   if (chars > env.translation.maxChars) return null;
   if (!reserveChars(chars)) return null;
 
-  const texts = [title, content];
   let translated: string[];
-
   try {
     switch (env.translation.provider) {
       case 'fake':
-        translated = await translateWithFake(texts, sourceLanguage, targetLanguage);
+        translated = await translateWithFake(cleaned, sourceLanguage, targetLanguage);
         break;
       case 'openai':
-        translated = await translateWithOpenAI(texts, sourceLanguage, targetLanguage);
+        translated = await translateWithOpenAI(cleaned, sourceLanguage, targetLanguage);
         break;
       case 'deepl':
-        translated = await translateWithDeepL(texts, sourceLanguage, targetLanguage);
+        translated = await translateWithDeepL(cleaned, sourceLanguage, targetLanguage);
         break;
       case 'mymemory':
-        translated = await translateWithMyMemory(texts, sourceLanguage, targetLanguage);
+        translated = await translateWithMyMemory(cleaned, sourceLanguage, targetLanguage);
         break;
       default:
         releaseChars(chars);
@@ -311,10 +330,42 @@ export async function translateStory({
     throw error;
   }
 
-  if (translated.length !== 2 || translated.some((item) => !item.trim())) {
+  if (translated.length !== cleaned.length || translated.some((item) => !item.trim())) {
     releaseChars(chars);
     throw new Error('La traducción llegó incompleta');
   }
 
-  return { title: translated[0].trim(), content: translated[1].trim() };
+  return translated.map((item) => item.trim());
+}
+
+/**
+ * Traduce título, apertura y, si se proporcionan, todas las etapas del relato.
+ * Devuelve null cuando no hay proveedor configurado o el idioma ya es destino.
+ */
+export async function translateStory({
+  title,
+  content,
+  stages,
+  sourceLanguage,
+  targetLanguage = env.translation.targetLanguage,
+}: TranslateInput): Promise<TranslatedStory | null> {
+  const cleanStages = stages?.map((item) => item.trim());
+  const extra = cleanStages?.slice(1).filter(Boolean) ?? [];
+  const texts = [title, content, ...extra];
+  const translated = await translateTexts({ texts, sourceLanguage, targetLanguage });
+  if (!translated) return null;
+
+  const result: TranslatedStory = {
+    title: translated[0],
+    content: translated[1],
+  };
+  if (cleanStages) {
+    let extraIndex = 2;
+    result.stages = cleanStages.map((stage, index) => {
+      if (index === 0) return translated[1];
+      if (!stage) return '';
+      return translated[extraIndex++] ?? stage;
+    });
+  }
+  return result;
 }

@@ -37,6 +37,8 @@ export type StoryStatus =
 export interface StoryTranslation {
   title: string;
   content: string;
+  /** Contenidos traducidos de cada etapa (misma longitud y orden que updates). */
+  stages?: string[];
 }
 
 export type StoryTranslations = Record<string, StoryTranslation>;
@@ -648,7 +650,14 @@ function parseTranslations(value: unknown): StoryTranslations | null {
     if (!translation || typeof translation !== 'object' || Array.isArray(translation)) continue;
     const record = translation as Record<string, unknown>;
     if (typeof record.title !== 'string' || typeof record.content !== 'string') continue;
-    result[language] = { title: record.title, content: record.content };
+    const stages = Array.isArray(record.stages)
+      ? record.stages.filter((item): item is string => typeof item === 'string')
+      : undefined;
+    result[language] = {
+      title: record.title,
+      content: record.content,
+      ...(stages && stages.length > 0 ? { stages } : {}),
+    };
   }
   return Object.keys(result).length > 0 ? result : null;
 }

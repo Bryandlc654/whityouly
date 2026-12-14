@@ -442,6 +442,10 @@ async function mockTranslatedPublicStory(page) {
         en: {
           title: 'Translated English title',
           content: 'Translated English body for the reader.',
+          stages: [
+            'Translated English body for the reader.',
+            'Translated English second stage.',
+          ],
         },
       },
       status: 'PUBLISHED',
@@ -456,6 +460,12 @@ async function mockTranslatedPublicStory(page) {
           id: 'u1',
           stageOrder: 1,
           content: 'Cuerpo original en español.',
+          createdAt: now,
+        },
+        {
+          id: 'u2',
+          stageOrder: 2,
+          content: 'Segunda etapa original en español.',
           createdAt: now,
         },
       ],
@@ -523,6 +533,12 @@ async function mockCommentStory(page, options = {}) {
           id: 'u1',
           stageOrder: 1,
           content: 'Contenido de prueba para el lector.',
+          createdAt: now,
+        },
+        {
+          id: 'u2',
+          stageOrder: 2,
+          content: 'Segunda etapa de prueba.',
           createdAt: now,
         },
       ],
@@ -1091,6 +1107,7 @@ const publicTests = [
           en: {
             title: 'Translated modal title',
             content: 'Translated modal body.',
+            stages: ['Translated modal body.', 'Translated second stage.'],
           },
         },
       });
@@ -1101,9 +1118,15 @@ const publicTests = [
         { timeout: 8000 },
       );
       const heading = page.locator('.story-viewer .modal-head h2');
-      const body = page.locator('.story-viewer .story-stage-text').first();
+      const body = page.locator('.story-viewer .story-stage-text').nth(0);
+      const secondBody = page.locator('.story-viewer .story-stage-text').nth(1);
       assertEqual((await heading.innerText()).trim(), 'Translated modal title', 'Título traducido modal');
       assertEqual((await body.innerText()).trim(), 'Translated modal body.', 'Cuerpo traducido modal');
+      assertEqual(
+        (await secondBody.innerText()).trim(),
+        'Translated second stage.',
+        'Segunda etapa traducida modal',
+      );
 
       const toggle = page.locator('.story-viewer .story-viewer-translation .translation-toggle');
       await toggle.click();
@@ -1117,9 +1140,14 @@ const publicTests = [
         'Contenido de prueba para el lector.',
         'Cuerpo original en modal',
       );
+      assertEqual(
+        (await secondBody.innerText()).trim(),
+        'Segunda etapa de prueba.',
+        'Segunda etapa original modal',
+      );
       await toggle.click();
       assertEqual((await heading.innerText()).trim(), 'Translated modal title', 'Vuelta a traducción modal');
-      return 'toggle modal traducido/original correcto';
+      return 'toggle modal traducido/original correcto en todas las etapas';
     },
   },
   {
@@ -1147,6 +1175,12 @@ const publicTests = [
         'Translated English body for the reader.',
         'Cuerpo traducido en EN',
       );
+      const translatedSecond = (await page.locator('.story-stage-text').nth(1).innerText()).trim();
+      assertEqual(
+        translatedSecond,
+        'Translated English second stage.',
+        'Segunda etapa traducida en EN',
+      );
 
       const toggle = card.locator('.translation-toggle');
       await toggle.waitFor({ state: 'visible' });
@@ -1161,6 +1195,12 @@ const publicTests = [
       );
       const originalBody = (await page.locator('.story-stage-text').first().innerText()).trim();
       assertEqual(originalBody, 'Cuerpo original en español.', 'Cuerpo original');
+      const originalSecond = (await page.locator('.story-stage-text').nth(1).innerText()).trim();
+      assertEqual(
+        originalSecond,
+        'Segunda etapa original en español.',
+        'Segunda etapa original',
+      );
       assertIncludes(
         (await card.locator('.translation-toggle').innerText()).trim(),
         'View translation',

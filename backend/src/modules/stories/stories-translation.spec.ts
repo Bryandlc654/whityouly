@@ -207,6 +207,31 @@ describe('StoriesService · traducción', () => {
     expect(prisma.story.update).toHaveBeenCalledTimes(2);
   });
 
+  it('traduce y guarda todas las etapas del relato', async () => {
+    const story = {
+      id: 'story-1',
+      title: 'Título público',
+      language: 'es',
+      translations: null as Record<string, unknown> | null,
+      status: 'PUBLISHED',
+      visibility: 'PUBLIC',
+    };
+
+    await (
+      service as unknown as {
+        storeTranslation: (s: unknown, c: string, stages?: string[]) => Promise<void>;
+      }
+    ).storeTranslation(story, 'Apertura', ['Apertura', 'Segunda etapa', 'Tercera etapa']);
+
+    const savedMap = prisma.story.update.mock.calls[0][0].data.translations;
+    expect(savedMap.en.stages).toEqual([
+      '[en] Apertura',
+      '[en] Segunda etapa',
+      '[en] Tercera etapa',
+    ]);
+    expect(savedMap.en.content).toBe('[en] Apertura');
+  });
+
   it('si el proveedor falla conserva el original y limpia una traducción obsoleta', async () => {
     env.translation.provider = 'deepl';
     env.translation.apiKey = '';

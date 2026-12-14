@@ -274,9 +274,13 @@ export default function StoryPage() {
       ? {
           ...story,
           title: translation.title,
-          updates: story.updates.map((stage, index) =>
-            index === 0 ? { ...stage, content: translation.content } : stage,
-          ),
+          updates: story.updates.map((stage, index) => {
+            const translatedStage = translation.stages?.[index];
+            if (translatedStage !== undefined) {
+              return { ...stage, content: translatedStage };
+            }
+            return index === 0 ? { ...stage, content: translation.content } : stage;
+          }),
         }
       : story;
 

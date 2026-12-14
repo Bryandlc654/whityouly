@@ -112,7 +112,7 @@ const STORY_TRANSLATION_SELECT = {
   translations: true,
   status: true,
   visibility: true,
-  updates: { orderBy: { stageOrder: 'asc' }, take: 1, select: { content: true } },
+  updates: { orderBy: { stageOrder: 'asc' }, select: { content: true } },
 } satisfies Prisma.StorySelect;
 
 const STORY_DETAIL_SELECT = {
@@ -222,7 +222,8 @@ export class StoriesService {
         select: STORY_TRANSLATION_SELECT,
       });
       if (!story) return;
-      await this.storeTranslation(story, story.updates[0]?.content ?? '');
+      const stages = story.updates.map((update) => update.content ?? '');
+      await this.storeTranslation(story, stages[0] ?? '', stages);
     } catch (error) {
       this.logger.warn(
         `No se pudo traducir el relato ${storyId}: ${error instanceof Error ? error.message : String(error)}`,
@@ -230,8 +231,12 @@ export class StoriesService {
     }
   }
 
-  /** Traduce la apertura de un relato público y reutiliza la caché si sigue vigente. */
-  private async storeTranslation(story: TranslationSource, content: string): Promise<void> {
+  /** Traduce título y todas las etapas públicas y reutiliza la caché si sigue vigente. */
+  private async storeTranslation(
+    story: TranslationSource,
+    content: string,
+    stageContents?: string[],
+  ): Promise<void> {
     // Allowlist de privacidad: solo relatos publicados y públicos salen al proveedor.
     // Nunca borradores, privados, retirados ni contenido de diario/cápsulas.
     if (env.translation.provider === 'none') return;
@@ -241,9 +246,14 @@ export class StoriesService {
     if (story.language === targetLanguage) return;
 
     const title = story.title.trim();
-    const body = content.trim();
+    const normalizedStages = (stageContents?.length ? stageContents : [content]).map((item) =>
+      item.trim(),
+    );
+    const body = normalizedStages[0] ?? '';
     if (!title || !body) return;
-    if (title.length + body.length > env.translation.maxChars) {
+    const totalChars =
+      title.length + normalizedStages.reduce((total, item) => total + item.length, 0);
+    if (totalChars > env.translation.maxChars) {
       this.logger.warn(`Traducción omitida por longitud del relato ${story.id}`);
       return;
     }
@@ -251,6 +261,7 @@ export class StoriesService {
     const sourceHash = translationSourceHash({
       title,
       content: body,
+      stages: normalizedStages,
       sourceLanguage: story.language,
       targetLanguage,
     });
@@ -262,11 +273,12 @@ export class StoriesService {
     const hasStale = existing !== undefined;
     if (hasStale && isTranslationEntryFresh(existing, sourceHash)) return;
 
-    let translated: { title: string; content: string } | null = null;
+    let translated: { title: string; content: string; stages?: string[] } | null = null;
     try {
       translated = await translateStory({
         title,
         content: body,
+        ...(normalizedStages.length > 1 ? { stages: normalizedStages } : {}),
         sourceLanguage: story.language,
         targetLanguage,
       });
@@ -286,6 +298,7 @@ export class StoriesService {
     const entry: StoredTranslation = {
       title: translated.title,
       content: translated.content,
+      ...(translated.stages ? { stages: translated.stages } : {}),
       sourceHash,
       translatedAt: new Date().toISOString(),
     };
@@ -588,6 +601,10 @@ export class StoriesService {
     // Continuar un relato (reflexión/etapa nueva) también es cuidado o expresión.
     await this.tree.award(userId, TreePath.CARE_EXPRESSION, 'story_update');
 
+    if (story.status === StoryStatus.PUBLISHED && story.visibility === 'PUBLIC') {
+      this.scheduleTranslation(storyId);
+    }
+
     return this.toStageView(stage);
   }
 
@@ -721,7 +738,6 @@ export class StoriesService {
     });
 
     if (
-      stage.stageOrder === 1 &&
       content !== undefined &&
       story.status === StoryStatus.PUBLISHED &&
       story.visibility === 'PUBLIC'
@@ -785,11 +801,7 @@ export class StoriesService {
       await tx.story.update({ where: { id: storyId }, data: { updatedAt: new Date() } });
     });
 
-    if (
-      stage.stageOrder === 1 &&
-      story.status === StoryStatus.PUBLISHED &&
-      story.visibility === 'PUBLIC'
-    ) {
+    if (story.status === StoryStatus.PUBLISHED && story.visibility === 'PUBLIC') {
       this.scheduleTranslation(storyId);
     }
 
