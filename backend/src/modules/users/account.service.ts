@@ -93,6 +93,7 @@ export class AccountService {
             notificationsEnabled: preferences.notificationsEnabled,
             readingSize: preferences.readingSize,
             theme: preferences.theme,
+            palette: preferences.palette ?? 'violet',
             language: preferences.language,
             countryCode: preferences.countryCode,
           }
@@ -102,6 +103,7 @@ export class AccountService {
             notificationsEnabled: true,
             readingSize: 'NORMAL',
             theme: 'light',
+            palette: 'violet',
             language: 'es',
             countryCode: null,
           },
@@ -128,6 +130,7 @@ export class AccountService {
         notificationsEnabled: true,
         readingSize: true,
         theme: true,
+        palette: true,
         language: true,
         countryCode: true,
       },
@@ -495,6 +498,7 @@ export class AccountService {
         : { notificationsEnabled: dto.notificationsEnabled }),
       ...(dto.readingSize === undefined ? {} : { readingSize: dto.readingSize }),
       ...(dto.theme === undefined ? {} : { theme: dto.theme }),
+      ...(dto.palette === undefined ? {} : { palette: dto.palette }),
       ...(dto.language === undefined ? {} : { language: dto.language }),
       ...(dto.countryCode === undefined ? {} : { countryCode: dto.countryCode }),
     };

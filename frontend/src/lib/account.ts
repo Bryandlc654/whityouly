@@ -9,6 +9,7 @@ export interface AccountPreferences {
   notificationsEnabled: boolean;
   readingSize: ReadingSize;
   theme: string;
+  palette: string;
   language: string;
   countryCode: string | null;
 }
@@ -60,6 +61,7 @@ const DEFAULT_PREFERENCES: AccountPreferences = {
   notificationsEnabled: true,
   readingSize: 'NORMAL',
   theme: 'light',
+  palette: 'violet',
   language: 'es',
   countryCode: null,
 };

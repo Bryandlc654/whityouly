@@ -43,9 +43,10 @@ estabilizados en la entrega anterior.
 
 ## Deuda registrada
 
-- **Sincronización con la cuenta:** la paleta se guarda por navegador
-  (cookie/localStorage). Sincronizarla con la cuenta requiere columna `palette`
-  en `UserPreference`, DTO/migración y API.
+- **Sincronización con la cuenta:** resuelta con la columna `palette` en
+  `UserPreference` (migración `20261214180000_user_preference_palette`), DTO y
+  sincronización al guardar preferencias y al iniciar sesión. La cookie sigue
+  siendo la fuente SSR para evitar destellos.
 - **Hexes de marca restantes:** quedan ~200 usos de hex de marca en hojas
   históricas fuera de los selectores cubiertos; se migrarán a tokens de forma
   incremental sin reescribir los 590 KB de CSS.

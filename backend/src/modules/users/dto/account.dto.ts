@@ -20,6 +20,7 @@ import {
 import { COUNTRY_CODES, LANGUAGES } from '../../../common/i18n/locales';
 
 const THEMES = ['light', 'dark', 'system'] as const;
+const PALETTES = ['violet', 'ocean', 'forest', 'rose'] as const;
 const READING_SIZES = ['NORMAL', 'LARGE', 'LARGER'] as const;
 
 export class UpdatePreferencesDto {
@@ -50,6 +51,11 @@ export class UpdatePreferencesDto {
   @IsOptional()
   @IsIn(THEMES, { message: `El tema debe ser uno de: ${THEMES.join(', ')}` })
   theme?: (typeof THEMES)[number];
+
+  @ApiPropertyOptional({ enum: PALETTES, example: 'ocean' })
+  @IsOptional()
+  @IsIn(PALETTES, { message: `La paleta debe ser una de: ${PALETTES.join(', ')}` })
+  palette?: (typeof PALETTES)[number];
 
   @ApiPropertyOptional({ enum: LANGUAGES, example: 'es' })
   @IsOptional()

@@ -105,6 +105,7 @@ describe('AccountService', () => {
         notificationsEnabled: true,
         readingSize: 'NORMAL',
         theme: 'light',
+        palette: 'violet',
         language: 'es',
         countryCode: null,
       });
@@ -141,6 +142,7 @@ describe('AccountService', () => {
           notificationsEnabled: true,
           readingSize: true,
           theme: true,
+          palette: true,
           language: true,
           countryCode: true,
         },

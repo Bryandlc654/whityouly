@@ -237,6 +237,7 @@ model UserPreference {
   notificationsEnabled Boolean   @default(true)
   readingSize        ReadingSize @default(NORMAL)
   theme              String      @default("light")
+  palette            String      @default("violet")
   language           String      @default("es")
   countryCode        String?
   updatedAt          DateTime    @updatedAt

@@ -11,7 +11,11 @@ import Icon from '@/components/wy/Icon';
 import VerifyCodeForm from '@/components/wy/VerifyCodeForm';
 import { consumeReturnTo } from '@/lib/returnTo';
 import { useI18n } from '@/components/providers/I18nProvider';
-import { normalizeTheme, useTheme } from '@/components/providers/ThemeProvider';
+import {
+  normalizePalette,
+  normalizeTheme,
+  useTheme,
+} from '@/components/providers/ThemeProvider';
 import { useHydrated } from '@/lib/useHydrated';
 import { fetchAccount } from '@/lib/account';
 
@@ -38,7 +42,7 @@ export default function LoginPage() {
 
   const router = useRouter();
   const { t, setLanguage } = useI18n();
-  const { setTheme } = useTheme();
+  const { setTheme, setPalette } = useTheme();
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -111,6 +115,10 @@ export default function LoginPage() {
         const accountTheme = account.data.preferences.theme;
         if (accountTheme === 'light' || accountTheme === 'dark' || accountTheme === 'system') {
           setTheme(normalizeTheme(accountTheme));
+        }
+        const accountPalette = account.data.preferences.palette;
+        if (accountPalette) {
+          setPalette(normalizePalette(accountPalette));
         }
       }
     } catch {
