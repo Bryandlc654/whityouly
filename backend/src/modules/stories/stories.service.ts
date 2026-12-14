@@ -38,7 +38,13 @@ import { STORY_FOLLOW_LEVEL } from '../follows/follow-levels';
 import { ContentPreferencesService } from '../content-preferences/content-preferences.service';
 import { visibleAvatar } from '../../common/privacy/character-privacy';
 import { signedMediaUrl } from '../../common/storage/media-signature';
-import { translateStory } from '../../common/translation/translate';
+import {
+  isTranslationEntryFresh,
+  publicTranslations,
+  translateStory,
+  translationSourceHash,
+  type StoredTranslation,
+} from '../../common/translation/translate';
 
 const MAX_PAGE_SIZE = 50;
 const DEFAULT_PAGE_SIZE = 20;
@@ -98,6 +104,16 @@ type StageRow = {
   mediaAsset?: { fileUrl: string } | null;
   audioAsset?: { fileUrl: string } | null;
 };
+
+const STORY_TRANSLATION_SELECT = {
+  id: true,
+  title: true,
+  language: true,
+  translations: true,
+  status: true,
+  visibility: true,
+  updates: { orderBy: { stageOrder: 'asc' }, take: 1, select: { content: true } },
+} satisfies Prisma.StorySelect;
 
 const STORY_DETAIL_SELECT = {
   id: true,
@@ -166,43 +182,145 @@ const STORY_LIST_SELECT = {
   },
 } satisfies Prisma.StorySelect;
 
+interface TranslationSource {
+  id: string;
+  title: string;
+  language: string;
+  translations: Prisma.JsonValue | null;
+  status: StoryStatus;
+  visibility: string;
+}
+
 @Injectable()
 export class StoriesService {
   private readonly logger = new Logger(StoriesService.name);
+  private readonly translationJobs = new Map<string, Promise<void>>();
+  private readonly translationPending = new Set<string>();
 
-  /** Traduce la apertura del relato y guarda el resultado en `translations`. */
-  private async storeTranslation(
-    story: { id: string; title: string; language: string; translations: Prisma.JsonValue | null },
-    content: string,
-  ): Promise<void> {
+  /**
+   * Programa la traducción en segundo plano: publicar o editar nunca espera al
+   * proveedor. Si llega otro cambio mientras hay un trabajo en curso, se
+   * encola una nueva pasada con el contenido más reciente.
+   */
+  private scheduleTranslation(storyId: string): void {
     if (env.translation.provider === 'none') return;
-    if (story.language === env.translation.targetLanguage) return;
+    if (this.translationJobs.has(storyId)) {
+      this.translationPending.add(storyId);
+      return;
+    }
+    const job = this.runTranslationJob(storyId).finally(() => {
+      if (this.translationJobs.get(storyId) === job) this.translationJobs.delete(storyId);
+      if (this.translationPending.delete(storyId)) this.scheduleTranslation(storyId);
+    });
+    this.translationJobs.set(storyId, job);
+  }
 
+  private async runTranslationJob(storyId: string): Promise<void> {
     try {
-      const translated = await translateStory({
-        title: story.title,
-        content,
-        sourceLanguage: story.language,
+      const story = await this.prisma.story.findUnique({
+        where: { id: storyId },
+        select: STORY_TRANSLATION_SELECT,
       });
-      if (!translated) return;
+      if (!story) return;
+      await this.storeTranslation(story, story.updates[0]?.content ?? '');
+    } catch (error) {
+      this.logger.warn(
+        `No se pudo traducir el relato ${storyId}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
 
-      const current =
-        story.translations && typeof story.translations === 'object' && !Array.isArray(story.translations)
-          ? (story.translations as Prisma.JsonObject)
-          : {};
+  /** Traduce la apertura de un relato público y reutiliza la caché si sigue vigente. */
+  private async storeTranslation(story: TranslationSource, content: string): Promise<void> {
+    // Allowlist de privacidad: solo relatos publicados y públicos salen al proveedor.
+    // Nunca borradores, privados, retirados ni contenido de diario/cápsulas.
+    if (env.translation.provider === 'none') return;
+    if (story.status !== StoryStatus.PUBLISHED || story.visibility !== 'PUBLIC') return;
 
-      await this.prisma.story.update({
-        where: { id: story.id },
-        data: {
-          translations: {
-            ...current,
-            [env.translation.targetLanguage]: translated,
-          } as Prisma.InputJsonValue,
-        },
+    const targetLanguage = env.translation.targetLanguage;
+    if (story.language === targetLanguage) return;
+
+    const title = story.title.trim();
+    const body = content.trim();
+    if (!title || !body) return;
+    if (title.length + body.length > env.translation.maxChars) {
+      this.logger.warn(`Traducción omitida por longitud del relato ${story.id}`);
+      return;
+    }
+
+    const sourceHash = translationSourceHash({
+      title,
+      content: body,
+      sourceLanguage: story.language,
+      targetLanguage,
+    });
+    const current: Prisma.JsonObject =
+      story.translations && typeof story.translations === 'object' && !Array.isArray(story.translations)
+        ? (story.translations as Prisma.JsonObject)
+        : {};
+    const existing = current[targetLanguage];
+    const hasStale = existing !== undefined;
+    if (hasStale && isTranslationEntryFresh(existing, sourceHash)) return;
+
+    let translated: { title: string; content: string } | null = null;
+    try {
+      translated = await translateStory({
+        title,
+        content: body,
+        sourceLanguage: story.language,
+        targetLanguage,
       });
     } catch (error) {
       this.logger.warn(
         `No se pudo traducir el relato ${story.id}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      if (hasStale) await this.removeStaleTranslation(story.id, current, targetLanguage);
+      return;
+    }
+
+    if (!translated) {
+      if (hasStale) await this.removeStaleTranslation(story.id, current, targetLanguage);
+      return;
+    }
+
+    const entry: StoredTranslation = {
+      title: translated.title,
+      content: translated.content,
+      sourceHash,
+      translatedAt: new Date().toISOString(),
+    };
+
+    try {
+      await this.prisma.story.update({
+        where: { id: story.id },
+        data: {
+          translations: { ...current, [targetLanguage]: entry } as Prisma.InputJsonValue,
+        },
+      });
+    } catch (error) {
+      this.logger.warn(
+        `No se pudo guardar la traducción del relato ${story.id}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  private async removeStaleTranslation(
+    storyId: string,
+    current: Prisma.JsonObject,
+    targetLanguage: string,
+  ): Promise<void> {
+    const next: Prisma.JsonObject = { ...current };
+    delete next[targetLanguage];
+    try {
+      await this.prisma.story.update({
+        where: { id: storyId },
+        data: { translations: next as Prisma.InputJsonValue },
+      });
+    } catch (error) {
+      this.logger.warn(
+        `No se pudo limpiar la traducción obsoleta del relato ${storyId}: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
       );
     }
   }
@@ -300,7 +418,9 @@ export class StoriesService {
     // Camino de cuidado o expresión: escribir un relato da una gota al día.
     await this.tree.award(userId, TreePath.CARE_EXPRESSION, 'story');
 
-    await this.storeTranslation(story, content);
+    if (story.status === StoryStatus.PUBLISHED && story.visibility === 'PUBLIC') {
+      this.scheduleTranslation(story.id);
+    }
 
     return this.toOwnerView(story);
   }
@@ -395,7 +515,9 @@ export class StoriesService {
       });
     });
 
-    await this.storeTranslation(updated, updated.updates[0]?.content ?? '');
+    if (updated.status === StoryStatus.PUBLISHED && updated.visibility === 'PUBLIC') {
+      this.scheduleTranslation(updated.id);
+    }
 
     return this.toOwnerView(updated);
   }
@@ -537,7 +659,7 @@ export class StoriesService {
 
     const stage = await this.prisma.storyUpdate.findFirst({
       where: { id: updateId, storyId },
-      select: { id: true, mediaAssetId: true, audioAssetId: true },
+      select: { id: true, mediaAssetId: true, audioAssetId: true, stageOrder: true },
     });
     if (!stage) {
       throw new NotFoundException('Esa etapa no existe en el relato.');
@@ -598,6 +720,15 @@ export class StoriesService {
       return result;
     });
 
+    if (
+      stage.stageOrder === 1 &&
+      content !== undefined &&
+      story.status === StoryStatus.PUBLISHED &&
+      story.visibility === 'PUBLIC'
+    ) {
+      this.scheduleTranslation(storyId);
+    }
+
     return this.toStageView(updated);
   }
 
@@ -632,7 +763,7 @@ export class StoriesService {
 
     const stage = await this.prisma.storyUpdate.findFirst({
       where: { id: updateId, storyId },
-      select: { id: true, mediaAssetId: true },
+      select: { id: true, mediaAssetId: true, stageOrder: true },
     });
     if (!stage) {
       throw new NotFoundException('Esa etapa no existe en el relato.');
@@ -653,6 +784,14 @@ export class StoriesService {
       }
       await tx.story.update({ where: { id: storyId }, data: { updatedAt: new Date() } });
     });
+
+    if (
+      stage.stageOrder === 1 &&
+      story.status === StoryStatus.PUBLISHED &&
+      story.visibility === 'PUBLIC'
+    ) {
+      this.scheduleTranslation(storyId);
+    }
 
     return { id: updateId };
   }
@@ -678,7 +817,11 @@ export class StoriesService {
       storyId,
     });
 
-    return this.getOwnedDetail(userId, storyId);
+    const detail = await this.getOwnedDetail(userId, storyId);
+    if (detail.status === StoryStatus.PUBLISHED && detail.visibility === 'PUBLIC') {
+      this.scheduleTranslation(storyId);
+    }
+    return detail;
   }
 
   async unpublish(userId: string, storyId: string) {
@@ -771,7 +914,11 @@ export class StoriesService {
       },
     });
 
-    return this.getOwnedDetail(userId, storyId);
+    const detail = await this.getOwnedDetail(userId, storyId);
+    if (detail.status === StoryStatus.PUBLISHED && detail.visibility === 'PUBLIC') {
+      this.scheduleTranslation(storyId);
+    }
+    return detail;
   }
 
   /** Bandeja de relatos retirados, paginada por cursor. */
@@ -1830,7 +1977,7 @@ export class StoriesService {
       title: story.title,
       language: story.language ?? 'es',
       countryCode: story.countryCode ?? null,
-      translations: story.translations ?? null,
+      translations: publicTranslations(story.translations),
       visualCardTheme: story.visualCardTheme ?? null,
       contentWarning: story.contentWarning ?? null,
       musicLabel: story.musicLabel ?? null,
@@ -1896,7 +2043,7 @@ export class StoriesService {
       title: story.title,
       language: story.language ?? 'es',
       countryCode: story.countryCode ?? null,
-      translations: story.translations ?? null,
+      translations: publicTranslations(story.translations),
       visualCardTheme: story.visualCardTheme ?? null,
       contentWarning: story.contentWarning ?? null,
       musicLabel: story.musicLabel ?? null,
@@ -1981,7 +2128,7 @@ export class StoriesService {
       title: story.title,
       language: story.language ?? 'es',
       countryCode: story.countryCode ?? null,
-      translations: story.translations ?? null,
+      translations: publicTranslations(story.translations),
       visualCardTheme: story.visualCardTheme ?? null,
       contentWarning: story.contentWarning ?? null,
       musicLabel: story.musicLabel ?? null,

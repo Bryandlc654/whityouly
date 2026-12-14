@@ -55,7 +55,18 @@ export default function StoryViewer({
   const [error, setError] = useState('');
   const [warningRevealed, setWarningRevealed] = useState(!initial?.contentWarning);
   const [commentUpdateId, setCommentUpdateId] = useState('all');
+  const [translationView, setTranslationView] = useState<{ key: string; translated: boolean }>({
+    key: '',
+    translated: true,
+  });
   const onCloseRef = useRef(onClose);
+
+  // En la página pública el conmutador vive fuera del lector; aquí solo se
+  // aplica la traducción en tarjetas/lector modal y en el buscador.
+  const translation = variant === 'page' ? null : story?.translations?.[language] ?? null;
+  const viewKey = `${story?.id ?? ''}:${language}`;
+  const translated = Boolean(translation) && (translationView.key === viewKey ? translationView.translated : true);
+  const visibleTitle = translated && translation ? translation.title : story?.title ?? title ?? t('story.label');
 
   useEffect(() => {
     setWarningRevealed(!story?.contentWarning);
@@ -197,9 +208,22 @@ export default function StoryViewer({
                   </div>
                 </div>
               ) : null}
+              {translation ? (
+                <div className="post-tags story-viewer-translation">
+                  <button
+                    className="tag translation-toggle"
+                    type="button"
+                    onClick={() => setTranslationView({ key: viewKey, translated: !translated })}
+                  >
+                    {translated ? t('post.viewOriginal') : t('post.viewTranslation')}
+                  </button>
+                </div>
+              ) : null}
               <div className="story-timeline">
                 {story.updates.map((stage, index) => {
                   const last = index === story.updates.length - 1;
+                  const stageContent =
+                    index === 0 && translated && translation ? translation.content : stage.content;
                   return (
                     <article key={stage.id} className={`story-stage${last ? ' last' : ''}`}>
                       <span className="story-stage-dot" aria-hidden />
@@ -218,15 +242,15 @@ export default function StoryViewer({
                       {index === 0 && story.visualCardTheme ? (
                         <VisualStoryCard
                           theme={story.visualCardTheme}
-                          title={story.title}
-                          text={stage.content}
+                          title={visibleTitle}
+                          text={stageContent}
                           mediaUrl={stage.mediaUrl}
                           category={story.categories[0]}
                           author={story.author?.name}
                         />
                       ) : (
                         <>
-                          {stage.content ? <p className="story-stage-text">{stage.content}</p> : null}
+                          {stageContent ? <p className="story-stage-text">{stageContent}</p> : null}
                           {stage.mediaUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={stage.mediaUrl} alt="" className="post-media" />
@@ -291,7 +315,7 @@ export default function StoryViewer({
       <div className="modal story-viewer" role="dialog" aria-modal="true" aria-label={t('story.label')}>
         <div className="modal-head">
           <div>
-            <h2>{story?.title ?? title ?? t('story.label')}</h2>
+            <h2>{visibleTitle}</h2>
             <p>
               {story
                 ? story.status === 'WITHDRAWN'
@@ -332,7 +356,7 @@ export default function StoryViewer({
             : ''}
         </span>
       </div>
-      <h2 className="story-viewer-inline-title">{story?.title ?? title ?? t('story.label')}</h2>
+      <h2 className="story-viewer-inline-title">{visibleTitle}</h2>
       {body}
     </div>
   );

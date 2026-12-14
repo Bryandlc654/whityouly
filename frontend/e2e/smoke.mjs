@@ -425,6 +425,194 @@ async function runTestInContext(context, test) {
     if (page) await page.close().catch(() => {});
   }
 }
+async function mockTranslatedPublicStory(page) {
+  const now = '2026-12-14T12:00:00.000Z';
+  const json = (route, body, status = 200) =>
+    route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+
+  await page.route(/\/auth\/refresh(\?|$)/, (route) =>
+    json(route, { message: 'Sin sesión' }, 401),
+  );
+  await page.route(/\/stories\/story-i18n(\?|$)/, (route) =>
+    json(route, {
+      id: 'story-i18n',
+      title: 'Título original en español',
+      language: 'es',
+      translations: {
+        en: {
+          title: 'Translated English title',
+          content: 'Translated English body for the reader.',
+        },
+      },
+      status: 'PUBLISHED',
+      visibility: 'PUBLIC',
+      guestReadable: true,
+      author: { name: 'AutoraPrueba', avatarUrl: null },
+      categories: ['Ansiedad'],
+      emotions: [],
+      tags: [],
+      updates: [
+        {
+          id: 'u1',
+          stageOrder: 1,
+          content: 'Cuerpo original en español.',
+          createdAt: now,
+        },
+      ],
+      supportCount: 0,
+      commentCount: 0,
+      commentsPaused: false,
+      createdAt: now,
+      updatedAt: now,
+    }),
+  );
+}
+
+async function mockPreferencesAccount(page) {
+  const json = (route, body, status = 200) =>
+    route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  await page.route(/\/auth\/refresh(\?|$)/, (route) =>
+    json(route, { accessToken: 'e2e-palette-token' }),
+  );
+  await page.route(/\/users\/me(\?|$)/, (route) => json(route, {}));
+  await page.route(/\/characters\/me(\?|$)/, (route) =>
+    json(route, { name: 'Tester', avatarUrl: null }),
+  );
+}
+
+async function mockCommentStory(page, options = {}) {
+  const now = '2026-12-14T12:00:00.000Z';
+  const translations = options.translations ?? null;
+  let created = null;
+  const json = (route, body, status = 200) =>
+    route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+
+  await page.route(/\/auth\/refresh(\?|$)/, (route) =>
+    json(route, { accessToken: 'e2e-comments-token' }),
+  );
+  await page.route(/\/characters\/me(\?|$)/, (route) =>
+    json(route, {
+      id: 'char-comments',
+      name: 'Tester',
+      avatarUrl: null,
+      tagline: null,
+      interests: [],
+      stories: 0,
+      followers: 0,
+    }),
+  );
+  await page.route(/\/users\/me(\?|$)/, (route) => json(route, {}));
+  await page.route(/\/characters\/me\/following(\?|$)/, (route) => json(route, { items: [] }));
+  await page.route(/\/follows(\?|$)/, (route) => json(route, { characters: [], stories: [] }));
+  await page.route(/\/supporting-stories(\?|$)/, (route) => json(route, { storyIds: [] }));
+  await page.route(/\/bookmarks(\?|$)/, (route) => json(route, { items: [] }));
+  await page.route(/\/discover\/featured(\?|$)/, (route) => json(route, { items: [] }));
+  await page.route(/\/stories\/view\/story-1(\?|$)/, (route) =>
+    json(route, {
+      id: 'story-1',
+      title: 'Relato de prueba',
+      status: 'PUBLISHED',
+      language: 'es',
+      translations,
+      author: { name: 'AutoraPrueba', avatarUrl: null },
+      categories: ['Ansiedad'],
+      emotions: [],
+      tags: [],
+      updates: [
+        {
+          id: 'u1',
+          stageOrder: 1,
+          content: 'Contenido de prueba para el lector.',
+          createdAt: now,
+        },
+      ],
+      supportCount: 0,
+      commentCount: 0,
+      commentsPaused: false,
+      guestReadable: true,
+      createdAt: now,
+      updatedAt: now,
+    }),
+  );
+  await page.route(/\/comments\/story\/story-1\/draft(\?|$)/, (route) =>
+    json(route, { content: '', updatedAt: null }),
+  );
+  await page.route(/\/comments\/story\/story-1(\?|$)/, (route) => {
+    if (route.request().method() === 'POST') {
+      const payload = route.request().postDataJSON();
+      created = payload;
+      return json(route, {
+        id: 'comment-1',
+        content: payload.content,
+        parentId: null,
+        author: { name: 'Tester', avatarUrl: null },
+        isOwn: true,
+        helpfulCount: 0,
+        helpfulByMe: false,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+    return json(route, { items: [], commentCount: 0, nextCursor: null });
+  });
+  await page.route(/\/stories(\?|$)/, (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.has('q')) {
+      return json(route, {
+        items: [
+          {
+            id: 'story-1',
+            title: 'Relato de prueba',
+            language: 'es',
+            translations,
+            author: { name: 'AutoraPrueba', avatarUrl: null },
+            categories: ['Ansiedad'],
+            emotions: [],
+            tags: [],
+            opening: {
+              id: 'u1',
+              stageOrder: 1,
+              content: 'Contenido de prueba para el lector.',
+              createdAt: now,
+            },
+            stageCount: 1,
+            supportCount: 0,
+            commentCount: 1,
+            createdAt: now,
+            updatedAt: now,
+          },
+        ],
+        nextCursor: null,
+      });
+    }
+    return json(route, { items: [], nextCursor: null });
+  });
+
+  return { getCreated: () => created };
+}
+
+async function openMockedStoryComments(page) {
+  await goto(page, '/explorar');
+  const search = page.locator('.search-input input[type="search"]');
+  await search.waitFor({ state: 'visible' });
+  await search.fill('prueba');
+  await search.press('Enter');
+  const post = page.locator('.post').first();
+  await post.waitFor({ state: 'visible', timeout: 15000 });
+  await post.locator('.post-actions button').nth(1).click();
+  const textarea = page.locator('.story-viewer .comment-composer textarea');
+  await textarea.waitFor({ state: 'visible', timeout: 15000 });
+  await page.waitForFunction(
+    () => {
+      const element = document.querySelector('.story-viewer .comment-composer textarea');
+      return Boolean(element) && !element.disabled;
+    },
+    undefined,
+    { timeout: 10000 },
+  );
+  return textarea;
+}
+
 const publicTests = [
   {
     name: 'login: carga y selector con exactamente Español e English',
@@ -539,6 +727,558 @@ const publicTests = [
       for (const needle of SPANISH_HELP) assertNotIncludes(text, needle, 'Ayuda EN');
 
       return 'titulo, subtitulo y tarjetas en ingles';
+    },
+  },
+  {
+    name: 'avatares: SVG del catalogo con cache inmutable',
+    viewport: VIEWPORTS.desktop,
+    async run(page) {
+      const response = await page.request.get(BASE_URL + '/avatars/25.svg');
+      assertEqual(response.status(), 200, 'HTTP del avatar del catalogo');
+      const cacheControl = (await response.headers())['cache-control'] ?? '';
+      assertIncludes(cacheControl, 'immutable', 'Cache-Control del avatar del catalogo');
+      assertIncludes(cacheControl, 'max-age=31536000', 'Duracion de cache del avatar');
+      return 'cache-control=' + cacheControl;
+    },
+  },
+  {
+    name: 'explorar: avatar con 404/429 muestra iniciales de respaldo',
+    viewport: VIEWPORTS.desktop,
+    async run(page) {
+      await page.route(/\/characters\/search(\?|$)/, (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            items: [
+              {
+                name: 'AuroraRespaldo',
+                tagline: null,
+                avatarUrl: '/avatars/25.svg',
+                interests: [],
+                stories: 0,
+                followers: 0,
+              },
+              {
+                name: 'BrisaRespaldo',
+                tagline: null,
+                avatarUrl: '/avatars/26.svg',
+                interests: [],
+                stories: 0,
+                followers: 0,
+              },
+            ],
+          }),
+        }),
+      );
+      await page.route(/\/stories(?:\/featured)?(\?|$)/, (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ items: [], nextCursor: null }),
+        }),
+      );
+      await page.route(/\/avatars\/25\.svg(\?|$)/, (route) =>
+        route.fulfill({ status: 404, contentType: 'image/svg+xml', body: '' }),
+      );
+      await page.route(/\/avatars\/26\.svg(\?|$)/, (route) =>
+        route.fulfill({
+          status: 429,
+          contentType: 'text/plain',
+          headers: { 'Retry-After': '1' },
+          body: 'limite',
+        }),
+      );
+
+      await goto(page, '/explorar');
+      const search = page.locator('.search-input input[type="search"]');
+      await search.waitFor({ state: 'visible' });
+      await search.fill('Respaldo');
+      await search.press('Enter');
+
+      await page.locator('.explore-person').first().waitFor({ state: 'visible', timeout: 15000 });
+      await page.waitForFunction(
+        () => {
+          const avatars = Array.from(document.querySelectorAll('.explore-person-avatar .avatar'));
+          return (
+            avatars.length >= 2 &&
+            avatars.every(
+              (avatar) =>
+                avatar.getAttribute('data-avatar-state') === 'fallback' &&
+                (avatar.textContent ?? '').trim().length > 0 &&
+                !avatar.querySelector('img'),
+            )
+          );
+        },
+        undefined,
+        { timeout: 10000 },
+      );
+
+      const fallbacks = await page.locator('.explore-person-avatar .avatar').evaluateAll((nodes) =>
+        nodes.map((node) => ({
+          state: node.getAttribute('data-avatar-state'),
+          initials: (node.textContent ?? '').trim(),
+          images: node.querySelectorAll('img').length,
+        })),
+      );
+      assert(
+        fallbacks.some((item) => item.initials.startsWith('A')),
+        'Falta el respaldo de iniciales para el 404',
+      );
+      assert(
+        fallbacks.some((item) => item.initials.startsWith('B')),
+        'Falta el respaldo de iniciales para el 429',
+      );
+      return JSON.stringify(fallbacks);
+    },
+  },
+  {
+    name: 'onboarding: avatares traducidos, con 429 reintentado y respaldo',
+    viewport: VIEWPORTS.desktop,
+    async run(page) {
+      const stats = {
+        requests: 0,
+        active: 0,
+        maxActive: 0,
+        retried: 0,
+        fallback404: 0,
+      };
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#6246F5"/></svg>';
+
+      await page.route(/\/auth\/refresh(\?|$)/, (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ accessToken: 'e2e-avatar-token' }),
+        }),
+      );
+      await page.route(/\/characters\/me(\?|$)/, (route) =>
+        route.fulfill({
+          status: 404,
+          contentType: 'application/json',
+          body: JSON.stringify({ message: 'not found' }),
+        }),
+      );
+      await page.route(/\/interests(\?|$)/, (route) =>
+        route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+      );
+      await page.route(/\/avatars\/[^/]+\.svg(\?|$)/, async (route) => {
+        const file = new URL(route.request().url()).pathname.split('/').pop();
+        stats.requests += 1;
+        stats.active += 1;
+        stats.maxActive = Math.max(stats.maxActive, stats.active);
+        await new Promise((resolve) => setTimeout(resolve, 25));
+        try {
+          if (file === '25.svg' && stats.retried === 0) {
+            stats.retried += 1;
+            await route.fulfill({
+              status: 429,
+              contentType: 'image/svg+xml',
+              headers: { 'Retry-After': '1' },
+              body: '',
+            });
+            return;
+          }
+          if (file === '26.svg') {
+            stats.fallback404 += 1;
+            await route.fulfill({ status: 404, contentType: 'image/svg+xml', body: '' });
+            return;
+          }
+          await route.fulfill({
+            status: 200,
+            contentType: 'image/svg+xml',
+            body: svg,
+          });
+        } finally {
+          stats.active -= 1;
+        }
+      });
+
+      await goto(page, '/onboarding');
+      const gallery = page.locator('.avatar-gallery').first();
+      await gallery.waitFor({ state: 'visible', timeout: 15000 });
+
+      const buttons = gallery.locator('.alias-avatar');
+      const totalPeople = await buttons.count();
+      assertEqual(totalPeople, 12, 'Cantidad de avatares de personas');
+      const animalsGallery = page.locator('.avatar-gallery').nth(1);
+      const totalAnimals = await animalsGallery.locator('.alias-avatar').count();
+      assertEqual(totalAnimals, 12, 'Cantidad de avatares de animales');
+
+      const auroraButton = gallery.locator('.alias-avatar', { hasText: 'Aurora' });
+      await auroraButton.scrollIntoViewIfNeeded();
+      await auroraButton.locator('[data-catalog-avatar="loaded"]').waitFor({
+        state: 'visible',
+        timeout: 12000,
+      });
+      const oceanButton = gallery.locator('.alias-avatar', { hasText: 'Océano' });
+      await oceanButton.scrollIntoViewIfNeeded();
+      await oceanButton.locator('[data-catalog-avatar="failed"]').waitFor({
+        state: 'visible',
+        timeout: 12000,
+      });
+      const oceanFallback = (await oceanButton.locator('.avatar-fallback-letter').innerText()).trim();
+      assertEqual(oceanFallback, 'O', 'Inicial de respaldo de Océano');
+      assert(stats.retried >= 1, 'No se simulo el 429 inicial del avatar');
+      assert(stats.maxActive <= 3, 'Concurrencia de miniaturas excesiva: ' + stats.maxActive);
+
+      const labelsEs = await page.locator('.avatar-gallery .alias-avatar small').allTextContents();
+      assertIncludes(labelsEs.join(' | '), 'Búho', 'Etiqueta ES de animales');
+      assertIncludes(labelsEs.join(' | '), 'Semilla', 'Etiqueta ES de personas');
+
+      const select = await visibleLanguageSelect(page);
+      await select.selectOption('en');
+      await page.waitForFunction(
+        () => document.documentElement.lang === 'en',
+        undefined,
+        { timeout: 8000 },
+      );
+      const labelsEn = await page.locator('.avatar-gallery .alias-avatar small').allTextContents();
+      assertIncludes(labelsEn.join(' | '), 'Ocean', 'Etiqueta EN de personas');
+      assertIncludes(labelsEn.join(' | '), 'Owl', 'Etiqueta EN de animales');
+      assertNotIncludes(labelsEn.join(' | '), 'Océano', 'Etiqueta EN sin restos en espanol');
+
+      return (
+        '24 avatares, peticiones=' +
+        stats.requests +
+        ', maxConcurrent=' +
+        stats.maxActive +
+        ', retry429=' +
+        stats.retried +
+        ', fallback404=' +
+        stats.fallback404
+      );
+    },
+  },
+  {
+    name: 'comentarios: el campo crece hasta 6 lineas, hace scroll y se reinicia al publicar',
+    viewport: VIEWPORTS.desktop,
+    async run(page) {
+      const mock = await mockCommentStory(page);
+      const textarea = await openMockedStoryComments(page);
+      const measure = () =>
+        textarea.evaluate((element) => ({
+          height: element.getBoundingClientRect().height,
+          overflowY: window.getComputedStyle(element).overflowY,
+          scrollHeight: element.scrollHeight,
+          clientHeight: element.clientHeight,
+        }));
+
+      const base = await measure();
+      await textarea.fill('Una sola línea');
+      await page.waitForTimeout(80);
+      const one = await measure();
+      assert(
+        Math.abs(one.height - base.height) <= 2,
+        `La altura de una línea cambió: base=${base.height}, una=${one.height}`,
+      );
+
+      await textarea.fill('Línea uno\nLínea dos\nLínea tres');
+      await page.waitForTimeout(80);
+      const three = await measure();
+      assert(
+        three.height > one.height + 12,
+        `No creció a tres líneas: una=${one.height}, tres=${three.height}`,
+      );
+
+      const sixLines = Array.from({ length: 6 }, (_, index) => `Línea ${index + 1}`).join('\n');
+      await textarea.fill(sixLines);
+      await page.waitForTimeout(80);
+      const six = await measure();
+      assert(six.height > three.height + 12, `No creció a seis líneas: tres=${three.height}, seis=${six.height}`);
+      assert(
+        six.scrollHeight <= six.clientHeight + 2,
+        `A seis líneas no debería haber scroll interno: scroll=${six.scrollHeight}, client=${six.clientHeight}`,
+      );
+
+      const tenLines = Array.from({ length: 10 }, (_, index) => `Línea ${index + 1}`).join('\n');
+      await textarea.fill(tenLines);
+      await page.waitForTimeout(80);
+      const ten = await measure();
+      assert(Math.abs(ten.height - six.height) <= 2, `La altura no se limitó a seis líneas: ${ten.height} vs ${six.height}`);
+      assert(
+        ten.overflowY === 'auto' && ten.scrollHeight > ten.clientHeight + 2,
+        `A diez líneas falta scroll interno: overflow=${ten.overflowY}, scroll=${ten.scrollHeight}, client=${ten.clientHeight}`,
+      );
+
+      await textarea.fill(sixLines);
+      await page.locator('.story-viewer .comment-composer button.primary').click();
+      await page.waitForFunction(
+        () => {
+          const element = document.querySelector('.story-viewer .comment-composer textarea');
+          return Boolean(element) && element.value === '';
+        },
+        undefined,
+        { timeout: 10000 },
+      );
+      await page.waitForTimeout(120);
+      const reset = await measure();
+      assert(
+        Math.abs(reset.height - base.height) <= 2,
+        `La altura no se reinició tras publicar: base=${base.height}, tras envío=${reset.height}`,
+      );
+      const created = mock.getCreated();
+      assert(created && String(created.content).includes('Línea 6'), 'No se envió el texto completo');
+
+      return `alturas: base=${Math.round(base.height)}, 1=${Math.round(one.height)}, 3=${Math.round(three.height)}, 6=${Math.round(six.height)}, 10=${Math.round(ten.height)}, reset=${Math.round(reset.height)}`;
+    },
+  },
+  {
+    name: 'comentarios movil: el campo y Publicar quedan visibles al reducirse el area visible',
+    viewport: VIEWPORTS.mobile,
+    async run(page) {
+      await mockCommentStory(page);
+      const textarea = await openMockedStoryComments(page);
+      await textarea.scrollIntoViewIfNeeded();
+      await textarea.focus();
+
+      // Simula el teclado virtual reduciendo el área visible de 844 a 520 px.
+      await page.setViewportSize({ width: 390, height: 520 });
+      await page.waitForTimeout(450);
+
+      const sixLines = Array.from({ length: 6 }, (_, index) => `Línea ${index + 1}`).join('\n');
+      await textarea.fill(sixLines);
+      await page.waitForTimeout(450);
+
+      const metrics = await page.evaluate(() => {
+        const composer = document.querySelector('.story-viewer .comment-composer');
+        const button = composer?.querySelector('button.primary');
+        const layer = document.querySelector('.modal-layer');
+        const rect = (element) => {
+          if (!element) return null;
+          const box = element.getBoundingClientRect();
+          return { top: box.top, bottom: box.bottom, height: box.height };
+        };
+        return {
+          innerHeight: window.innerHeight,
+          visualHeight: Number.parseFloat(
+            getComputedStyle(document.documentElement).getPropertyValue('--visual-height'),
+          ),
+          layer: rect(layer),
+          composer: rect(composer),
+          button: rect(button),
+        };
+      });
+
+      assert(metrics.composer && metrics.button, 'No se encontró el compositor o el botón Publicar');
+      assert(
+        Math.abs(metrics.visualHeight - metrics.innerHeight) <= 2,
+        `--visual-height no siguió al área visible: ${metrics.visualHeight} vs ${metrics.innerHeight}`,
+      );
+      assert(
+        metrics.button.bottom <= metrics.innerHeight + 1,
+        `El botón Publicar queda tapado: bottom=${metrics.button.bottom}, visible=${metrics.innerHeight}`,
+      );
+      assert(
+        metrics.button.top >= 0 && metrics.composer.top >= 0,
+        `El compositor sale por arriba: top=${metrics.composer.top}`,
+      );
+      assert(
+        metrics.layer && metrics.layer.height <= metrics.innerHeight + 1,
+        `La capa modal supera el área visible: ${metrics.layer?.height} vs ${metrics.innerHeight}`,
+      );
+
+      return `visible=${Math.round(metrics.innerHeight)}, composerBottom=${Math.round(metrics.composer.bottom)}, buttonBottom=${Math.round(metrics.button.bottom)}`;
+    },
+  },
+  {
+    name: 'traduccion: el lector modal alterna original y traduccion sin recargar',
+    viewport: VIEWPORTS.desktop,
+    english: true,
+    async run(page) {
+      await mockCommentStory(page, {
+        translations: {
+          en: {
+            title: 'Translated modal title',
+            content: 'Translated modal body.',
+          },
+        },
+      });
+      await openMockedStoryComments(page);
+      await page.waitForFunction(
+        () => document.documentElement.lang === 'en',
+        undefined,
+        { timeout: 8000 },
+      );
+      const heading = page.locator('.story-viewer .modal-head h2');
+      const body = page.locator('.story-viewer .story-stage-text').first();
+      assertEqual((await heading.innerText()).trim(), 'Translated modal title', 'Título traducido modal');
+      assertEqual((await body.innerText()).trim(), 'Translated modal body.', 'Cuerpo traducido modal');
+
+      const toggle = page.locator('.story-viewer .story-viewer-translation .translation-toggle');
+      await toggle.click();
+      assertEqual(
+        (await heading.innerText()).trim(),
+        'Relato de prueba',
+        'Título original en modal',
+      );
+      assertEqual(
+        (await body.innerText()).trim(),
+        'Contenido de prueba para el lector.',
+        'Cuerpo original en modal',
+      );
+      await toggle.click();
+      assertEqual((await heading.innerText()).trim(), 'Translated modal title', 'Vuelta a traducción modal');
+      return 'toggle modal traducido/original correcto';
+    },
+  },
+  {
+    name: 'traduccion: relato ES en EN muestra traduccion y vuelve al original; en ES no hay boton',
+    viewport: VIEWPORTS.desktop,
+    english: true,
+    async run(page) {
+      await mockTranslatedPublicStory(page);
+      await goto(page, '/relato/story-i18n');
+      await page.waitForFunction(
+        () => document.documentElement.lang === 'en',
+        undefined,
+        { timeout: 8000 },
+      );
+
+      const card = page.locator('.story-page-card');
+      await card.waitFor({ state: 'visible', timeout: 15000 });
+      await card.locator('h1').waitFor({ state: 'visible' });
+      const translatedHeading = (await card.locator('h1').innerText()).trim();
+      assertEqual(translatedHeading, 'Translated English title', 'Título traducido en EN');
+      await page.locator('.story-stage-text').first().waitFor({ state: 'visible' });
+      const translatedBody = (await page.locator('.story-stage-text').first().innerText()).trim();
+      assertEqual(
+        translatedBody,
+        'Translated English body for the reader.',
+        'Cuerpo traducido en EN',
+      );
+
+      const toggle = card.locator('.translation-toggle');
+      await toggle.waitFor({ state: 'visible' });
+      assertEqual((await toggle.innerText()).trim(), 'View original', 'Botón para ver original');
+      await toggle.click();
+      await page.waitForFunction(
+        () =>
+          document.querySelector('.story-page-card h1')?.textContent?.trim() ===
+          'Título original en español',
+        undefined,
+        { timeout: 8000 },
+      );
+      const originalBody = (await page.locator('.story-stage-text').first().innerText()).trim();
+      assertEqual(originalBody, 'Cuerpo original en español.', 'Cuerpo original');
+      assertIncludes(
+        (await card.locator('.translation-toggle').innerText()).trim(),
+        'View translation',
+        'Botón para volver a la traducción',
+      );
+
+      await card.locator('.translation-toggle').click();
+      await page.waitForFunction(
+        () =>
+          document.querySelector('.story-page-card h1')?.textContent?.trim() ===
+          'Translated English title',
+        undefined,
+        { timeout: 8000 },
+      );
+
+      const select = await visibleLanguageSelect(page);
+      await select.selectOption('es');
+      await page.waitForFunction(
+        () => document.documentElement.lang === 'es',
+        undefined,
+        { timeout: 8000 },
+      );
+      await page.waitForFunction(
+        () =>
+          document.querySelector('.story-page-card h1')?.textContent?.trim() ===
+          'Título original en español',
+        undefined,
+        { timeout: 8000 },
+      );
+      assertEqual(
+        await card.locator('.translation-toggle').count(),
+        0,
+        'Sin botón de traducción en español',
+      );
+      return 'traducción EN, original, vuelta a traducción y sin botón en ES';
+    },
+  },
+  {
+    name: 'paletas: selección, tokens claro/oscuro y persistencia SSR sin recarga',
+    viewport: VIEWPORTS.desktop,
+    async run(page) {
+      await mockPreferencesAccount(page);
+      await goto(page, '/cuenta/preferencias');
+      const group = page.locator('.palette-grid');
+      await group.waitFor({ state: 'visible', timeout: 15000 });
+
+      const paletteState = () =>
+        page.evaluate(() => {
+          const root = document.documentElement;
+          const wy = document.querySelector('.wy') ?? root;
+          const styles = getComputedStyle(wy);
+          return {
+            attr: root.dataset.palette,
+            theme: root.dataset.theme ?? null,
+            purple: styles.getPropertyValue('--purple').trim().toLowerCase(),
+            primaryA: styles.getPropertyValue('--primary-a').trim().toLowerCase(),
+            brandRgb: styles.getPropertyValue('--brand-rgb').trim().replace(/\s+/g, ''),
+            storage: window.localStorage.getItem('withyouly-palette'),
+            cookie: document.cookie,
+          };
+        });
+
+      const initial = await paletteState();
+      assertEqual(initial.attr, 'violet', 'Paleta inicial por defecto');
+      assertEqual(await group.locator('.palette-option').count(), 4, 'Cantidad de paletas');
+
+      const cases = [
+        { label: 'Océano', value: 'ocean', light: '#006d8f', dark: '#5fc3de', rgb: '95,195,222' },
+        { label: 'Bosque', value: 'forest', light: '#246c52', dark: '#6ed8ae', rgb: '110,216,174' },
+        { label: 'Rosa', value: 'rose', light: '#a42c65', dark: '#f18cbc', rgb: '241,140,188' },
+      ];
+
+      for (const item of cases) {
+        await group.locator('.palette-option', { hasText: item.label }).click();
+        const light = await paletteState();
+        assertEqual(light.attr, item.value, `data-palette tras pulsar ${item.label}`);
+        assertEqual(light.storage, item.value, `localStorage de ${item.label}`);
+        assertIncludes(light.cookie, `withyouly-palette=${item.value}`, `cookie de ${item.label}`);
+        assertEqual(light.purple, item.light, `--purple claro de ${item.label}`);
+        assertEqual(light.primaryA, item.light, `--primary-a claro de ${item.label}`);
+      }
+
+      // Modo oscuro + paleta Rosa: la especificidad del tema oscuro no pisa la paleta.
+      await page.locator('.segmented button', { hasText: 'Oscuro' }).click();
+      const dark = await paletteState();
+      assertEqual(dark.attr, 'rose', 'Paleta se mantiene al cambiar de tema');
+      assertEqual(dark.theme, 'dark', 'Tema oscuro activo');
+      assertEqual(dark.purple, '#f18cbc', '--purple oscuro de Rosa');
+      assertEqual(dark.primaryA, '#b43673', '--primary-a oscuro de Rosa');
+      assertEqual(dark.brandRgb, '241,140,188', '--brand-rgb oscuro de Rosa');
+      const activePressed = await group
+        .locator('.palette-option.active')
+        .getAttribute('aria-pressed');
+      assertEqual(activePressed, 'true', 'Paleta activa accesible');
+
+      // Recarga: el SSR ya fija data-palette y data-theme antes de hidratar.
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await group.waitFor({ state: 'visible', timeout: 15000 });
+      const reloaded = await paletteState();
+      assertEqual(reloaded.attr, 'rose', 'Paleta persiste tras recargar');
+      assertEqual(reloaded.theme, 'dark', 'Tema persiste tras recargar');
+      assertEqual(reloaded.purple, '#f18cbc', '--purple oscuro persiste');
+
+      const serverHtml = await page.context().request.get(BASE_URL + '/login');
+      const html = await serverHtml.text();
+      assertIncludes(html, 'data-palette="rose"', 'HTML SSR con data-palette');
+      assertIncludes(html, 'data-theme="dark"', 'HTML SSR con data-theme');
+
+      await group.locator('.palette-option', { hasText: 'Violeta' }).scrollIntoViewIfNeeded();
+      await group.locator('.palette-option', { hasText: 'Violeta' }).click();
+      const violet = await paletteState();
+      assertEqual(violet.attr, 'violet', 'Vuelta a Violeta');
+      assertEqual(violet.storage, 'violet', 'Violeta guardada');
+      const violetLight = await page.locator('.segmented button', { hasText: 'Claro' }).click();
+      void violetLight;
+      const lightViolet = await paletteState();
+      assertEqual(lightViolet.purple, '#6246f5', '--purple base de Violeta');
+      return '3 paletas + Violeta, claro/oscuro y SSR persistente verificados';
     },
   },
 ];

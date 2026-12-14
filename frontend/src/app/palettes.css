@@ -1,0 +1,539 @@
+/* ==========================================================================
+   PALETAS DE ACENTO (v61)
+   Capa aditiva cargada al final. Violeta no se redefine: conserva exactamente
+   los tokens y colores actuales. Océano, Bosque y Rosa solo cambian los tokens
+   de acento y los selectores que aún fijaban el violeta antiguo.
+   ========================================================================== */
+
+html {
+  /* Valores equivalentes a los rgba de marca previos (violeta). */
+  --brand-rgb: 104, 71, 245;
+  --brand-rgb-2: 98, 70, 245;
+}
+
+/* ---------- Selector de paleta en Ajustes ---------- */
+.wy .palette-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.wy .palette-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.wy .palette-option:hover {
+  border-color: var(--purple);
+  background: var(--purple-3);
+}
+.wy .palette-option.active {
+  border-color: var(--purple);
+  background: var(--purple-3);
+  color: var(--purple);
+  box-shadow: inset 0 0 0 1px var(--purple);
+}
+.wy .palette-option:focus-visible {
+  outline: 3px solid rgba(var(--brand-rgb), .35);
+  outline-offset: 2px;
+}
+.wy .palette-swatch {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--swatch-a), var(--swatch-b));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35), 0 0 0 1px var(--line);
+}
+
+/* ---------- Océano · claro ---------- */
+html[data-palette="ocean"],
+html[data-palette="ocean"] .wy {
+  --purple: #006D8F;
+  --purple-2: #00546E;
+  --purple-3: #E6F4F8;
+  --primary-a: #006D8F;
+  --primary-b: #007A9A;
+  --brand-rgb: 0, 109, 143;
+  --brand-rgb-2: 0, 109, 143;
+  --secondary-border: #1F8AA6;
+  --tag-update-bg: #E6F4F8;
+  --tag-update-ink: #00546E;
+  --login-aside-bg: linear-gradient(155deg, #eef8fb 0%, #dff1f7 46%, #e8f7f1 100%);
+  --login-aside-ink: #10242b;
+  --login-aside-copy: #355661;
+  --login-aside-point: #21434f;
+  --login-aside-accent: #006D8F;
+  --compact-link: #006D8F;
+  --quick-bg: linear-gradient(135deg, #006D8F, #007A9A);
+  --palette-link: var(--purple);
+  --palette-solid-bg: var(--primary-a);
+  --palette-solid-ink: #fff;
+  --palette-soft-bg: var(--purple-3);
+  --palette-soft-ink: var(--purple);
+  --palette-pill-bg: var(--primary-a);
+  --palette-pill-ink: #fff;
+  --palette-pill-border: var(--primary-a);
+}
+
+/* ---------- Bosque · claro ---------- */
+html[data-palette="forest"],
+html[data-palette="forest"] .wy {
+  --purple: #246C52;
+  --purple-2: #1A5540;
+  --purple-3: #E9F5EF;
+  --primary-a: #246C52;
+  --primary-b: #2C7E60;
+  --brand-rgb: 36, 108, 82;
+  --brand-rgb-2: 36, 108, 82;
+  --secondary-border: #2E7D5F;
+  --tag-update-bg: #E9F5EF;
+  --tag-update-ink: #1A5540;
+  --login-aside-bg: linear-gradient(155deg, #eff8f3 0%, #e0f2e9 46%, #e8f7f1 100%);
+  --login-aside-ink: #102a20;
+  --login-aside-copy: #355d4d;
+  --login-aside-point: #214a3a;
+  --login-aside-accent: #246C52;
+  --compact-link: #246C52;
+  --quick-bg: linear-gradient(135deg, #246C52, #2C7E60);
+  --palette-link: var(--purple);
+  --palette-solid-bg: var(--primary-a);
+  --palette-solid-ink: #fff;
+  --palette-soft-bg: var(--purple-3);
+  --palette-soft-ink: var(--purple);
+  --palette-pill-bg: var(--primary-a);
+  --palette-pill-ink: #fff;
+  --palette-pill-border: var(--primary-a);
+}
+
+/* ---------- Rosa · claro ---------- */
+html[data-palette="rose"],
+html[data-palette="rose"] .wy {
+  --purple: #A42C65;
+  --purple-2: #862350;
+  --purple-3: #FBEAF3;
+  --primary-a: #A42C65;
+  --primary-b: #B43673;
+  --brand-rgb: 164, 44, 101;
+  --brand-rgb-2: 164, 44, 101;
+  --secondary-border: #B23A74;
+  --tag-update-bg: #FBEAF3;
+  --tag-update-ink: #862350;
+  --login-aside-bg: linear-gradient(155deg, #fdf1f7 0%, #fae4ef 46%, #e8f7f1 100%);
+  --login-aside-ink: #2e1320;
+  --login-aside-copy: #6b3b53;
+  --login-aside-point: #512a3e;
+  --login-aside-accent: #A42C65;
+  --compact-link: #A42C65;
+  --quick-bg: linear-gradient(135deg, #A42C65, #B43673);
+  --palette-link: var(--purple);
+  --palette-solid-bg: var(--primary-a);
+  --palette-solid-ink: #fff;
+  --palette-soft-bg: var(--purple-3);
+  --palette-soft-ink: var(--purple);
+  --palette-pill-bg: var(--primary-a);
+  --palette-pill-ink: #fff;
+  --palette-pill-border: var(--primary-a);
+}
+
+/* ---------- Océano · oscuro ---------- */
+html[data-theme="dark"][data-palette="ocean"],
+html[data-theme="dark"][data-palette="ocean"] .wy {
+  --purple: #5FC3DE;
+  --purple-2: #8FDDF0;
+  --purple-3: #13303B;
+  --primary-a: #007A9A;
+  --primary-b: #007E9F;
+  --brand-rgb: 95, 195, 222;
+  --brand-rgb-2: 95, 195, 222;
+  --secondary-border: #3C7385;
+  --tag-update-bg: #13303B;
+  --tag-update-ink: #5FC3DE;
+  --login-aside-bg: linear-gradient(155deg, #0f2027 0%, #12313c 46%, #0e2622 100%);
+  --login-aside-ink: #ffffff;
+  --login-aside-copy: #c4d9e2;
+  --login-aside-point: #d5e6ec;
+  --login-aside-accent: #8FDDF0;
+  --compact-bg: linear-gradient(135deg, #0B4F63, #0E6A80);
+  --compact-ink: #fff;
+  --compact-copy: rgba(255, 255, 255, .84);
+  --compact-link: #fff;
+  --compact-choice-bg: rgba(255, 255, 255, .1);
+  --compact-choice-ink: #fff;
+  --compact-choice-border: rgba(255, 255, 255, .26);
+  --quick-bg: linear-gradient(135deg, #0B4F63, #007A9A);
+  --palette-link: var(--purple-2);
+  --palette-solid-bg: var(--primary-a);
+  --palette-solid-ink: #fff;
+  --palette-soft-bg: var(--purple-3);
+  --palette-soft-ink: var(--purple);
+  --palette-pill-bg: var(--purple-3);
+  --palette-pill-ink: var(--purple);
+  --palette-pill-border: var(--secondary-border);
+}
+
+/* ---------- Bosque · oscuro ---------- */
+html[data-theme="dark"][data-palette="forest"],
+html[data-theme="dark"][data-palette="forest"] .wy {
+  --purple: #6ED8AE;
+  --purple-2: #9AE8C8;
+  --purple-3: #14382B;
+  --primary-a: #2C7E60;
+  --primary-b: #2E8263;
+  --brand-rgb: 110, 216, 174;
+  --brand-rgb-2: 110, 216, 174;
+  --secondary-border: #4A8C73;
+  --tag-update-bg: #14382B;
+  --tag-update-ink: #6ED8AE;
+  --login-aside-bg: linear-gradient(155deg, #10241e 0%, #14352c 46%, #112a20 100%);
+  --login-aside-ink: #ffffff;
+  --login-aside-copy: #c2ddd2;
+  --login-aside-point: #d2e9df;
+  --login-aside-accent: #9AE8C8;
+  --compact-bg: linear-gradient(135deg, #1A5540, #246C52);
+  --compact-ink: #fff;
+  --compact-copy: rgba(255, 255, 255, .84);
+  --compact-link: #fff;
+  --compact-choice-bg: rgba(255, 255, 255, .1);
+  --compact-choice-ink: #fff;
+  --compact-choice-border: rgba(255, 255, 255, .26);
+  --quick-bg: linear-gradient(135deg, #1A5540, #2C7E60);
+  --palette-link: var(--purple-2);
+  --palette-solid-bg: var(--primary-a);
+  --palette-solid-ink: #fff;
+  --palette-soft-bg: var(--purple-3);
+  --palette-soft-ink: var(--purple);
+  --palette-pill-bg: var(--purple-3);
+  --palette-pill-ink: var(--purple);
+  --palette-pill-border: var(--secondary-border);
+}
+
+/* ---------- Rosa · oscuro ---------- */
+html[data-theme="dark"][data-palette="rose"],
+html[data-theme="dark"][data-palette="rose"] .wy {
+  --purple: #F18CBC;
+  --purple-2: #F7B3D3;
+  --purple-3: #3D1B2D;
+  --primary-a: #B43673;
+  --primary-b: #B03A73;
+  --brand-rgb: 241, 140, 188;
+  --brand-rgb-2: 241, 140, 188;
+  --secondary-border: #9B5A78;
+  --tag-update-bg: #3D1B2D;
+  --tag-update-ink: #F18CBC;
+  --login-aside-bg: linear-gradient(155deg, #25131d 0%, #331a29 46%, #24131c 100%);
+  --login-aside-ink: #ffffff;
+  --login-aside-copy: #e0c4d2;
+  --login-aside-point: #eed3e0;
+  --login-aside-accent: #F7B3D3;
+  --compact-bg: linear-gradient(135deg, #862350, #A42C65);
+  --compact-ink: #fff;
+  --compact-copy: rgba(255, 255, 255, .84);
+  --compact-link: #fff;
+  --compact-choice-bg: rgba(255, 255, 255, .1);
+  --compact-choice-ink: #fff;
+  --compact-choice-border: rgba(255, 255, 255, .26);
+  --quick-bg: linear-gradient(135deg, #862350, #B43673);
+  --palette-link: var(--purple-2);
+  --palette-solid-bg: var(--primary-a);
+  --palette-solid-ink: #fff;
+  --palette-soft-bg: var(--purple-3);
+  --palette-soft-ink: var(--purple);
+  --palette-pill-bg: var(--purple-3);
+  --palette-pill-ink: var(--purple);
+  --palette-pill-border: var(--secondary-border);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"])[data-palette="ocean"],
+  html:not([data-theme="light"])[data-palette="ocean"] .wy {
+    --purple: #5FC3DE;
+    --purple-2: #8FDDF0;
+    --purple-3: #13303B;
+    --primary-a: #007A9A;
+    --primary-b: #007E9F;
+    --brand-rgb: 95, 195, 222;
+    --brand-rgb-2: 95, 195, 222;
+    --secondary-border: #3C7385;
+    --tag-update-bg: #13303B;
+    --tag-update-ink: #5FC3DE;
+    --login-aside-bg: linear-gradient(155deg, #10242b 0%, #12313c 46%, #0e2622 100%);
+    --login-aside-ink: #ffffff;
+    --login-aside-copy: #c4d9e2;
+    --login-aside-point: #d5e6ec;
+    --login-aside-accent: #8FDDF0;
+    --compact-bg: linear-gradient(135deg, #0B4F63, #0E6A80);
+    --compact-ink: #fff;
+    --compact-copy: rgba(255, 255, 255, .84);
+    --compact-link: #fff;
+    --compact-choice-bg: rgba(255, 255, 255, .1);
+    --compact-choice-ink: #fff;
+    --compact-choice-border: rgba(255, 255, 255, .26);
+    --quick-bg: linear-gradient(135deg, #0B4F63, #007A9A);
+    --palette-link: var(--purple-2);
+    --palette-solid-bg: var(--primary-a);
+    --palette-solid-ink: #fff;
+    --palette-soft-bg: var(--purple-3);
+    --palette-soft-ink: var(--purple);
+    --palette-pill-bg: var(--purple-3);
+    --palette-pill-ink: var(--purple);
+    --palette-pill-border: var(--secondary-border);
+  }
+  html:not([data-theme="light"])[data-palette="forest"],
+  html:not([data-theme="light"])[data-palette="forest"] .wy {
+    --purple: #6ED8AE;
+    --purple-2: #9AE8C8;
+    --purple-3: #14382B;
+    --primary-a: #2C7E60;
+    --primary-b: #2E8263;
+    --brand-rgb: 110, 216, 174;
+    --brand-rgb-2: 110, 216, 174;
+    --secondary-border: #4A8C73;
+    --tag-update-bg: #14382B;
+    --tag-update-ink: #6ED8AE;
+    --login-aside-bg: linear-gradient(155deg, #10241e 0%, #14352c 46%, #112a20 100%);
+    --login-aside-ink: #ffffff;
+    --login-aside-copy: #c2ddd2;
+    --login-aside-point: #d2e9df;
+    --login-aside-accent: #9AE8C8;
+    --compact-bg: linear-gradient(135deg, #1A5540, #246C52);
+    --compact-ink: #fff;
+    --compact-copy: rgba(255, 255, 255, .84);
+    --compact-link: #fff;
+    --compact-choice-bg: rgba(255, 255, 255, .1);
+    --compact-choice-ink: #fff;
+    --compact-choice-border: rgba(255, 255, 255, .26);
+    --quick-bg: linear-gradient(135deg, #1A5540, #2C7E60);
+    --palette-link: var(--purple-2);
+    --palette-solid-bg: var(--primary-a);
+    --palette-solid-ink: #fff;
+    --palette-soft-bg: var(--purple-3);
+    --palette-soft-ink: var(--purple);
+    --palette-pill-bg: var(--purple-3);
+    --palette-pill-ink: var(--purple);
+    --palette-pill-border: var(--secondary-border);
+  }
+  html:not([data-theme="light"])[data-palette="rose"],
+  html:not([data-theme="light"])[data-palette="rose"] .wy {
+    --purple: #F18CBC;
+    --purple-2: #F7B3D3;
+    --purple-3: #3D1B2D;
+    --primary-a: #B43673;
+    --primary-b: #B03A73;
+    --brand-rgb: 241, 140, 188;
+    --brand-rgb-2: 241, 140, 188;
+    --secondary-border: #9B5A78;
+    --tag-update-bg: #3D1B2D;
+    --tag-update-ink: #F18CBC;
+    --login-aside-bg: linear-gradient(155deg, #25131d 0%, #331a29 46%, #24131c 100%);
+    --login-aside-ink: #ffffff;
+    --login-aside-copy: #e0c4d2;
+    --login-aside-point: #eed3e0;
+    --login-aside-accent: #F7B3D3;
+    --compact-bg: linear-gradient(135deg, #862350, #A42C65);
+    --compact-ink: #fff;
+    --compact-copy: rgba(255, 255, 255, .84);
+    --compact-link: #fff;
+    --compact-choice-bg: rgba(255, 255, 255, .1);
+    --compact-choice-ink: #fff;
+    --compact-choice-border: rgba(255, 255, 255, .26);
+    --quick-bg: linear-gradient(135deg, #862350, #B43673);
+    --palette-link: var(--purple-2);
+    --palette-solid-bg: var(--primary-a);
+    --palette-solid-ink: #fff;
+    --palette-soft-bg: var(--purple-3);
+    --palette-soft-ink: var(--purple);
+    --palette-pill-bg: var(--purple-3);
+    --palette-pill-ink: var(--purple);
+    --palette-pill-border: var(--secondary-border);
+  }
+}
+
+/* ---------- Overrides puntuales para selectores que aún fijaban violeta ---------- */
+html[data-palette]:not([data-palette="violet"]) .wy .primary,
+html[data-palette]:not([data-palette="violet"]) .wy button.primary,
+html[data-palette]:not([data-palette="violet"]) .wy a.primary,
+html[data-palette]:not([data-palette="violet"]) .wy .saved-actions button.primary,
+html[data-palette]:not([data-palette="violet"]) .wy .reference-submit,
+html[data-palette]:not([data-palette="violet"]) .wy .compose-publish-bar>.primary,
+html[data-palette]:not([data-palette="violet"]) .wy .admin-avatar,
+html[data-palette]:not([data-palette="violet"]) .wy .new-pill,
+html[data-palette]:not([data-palette="violet"]) .wy .step-line span.active,
+html[data-palette]:not([data-palette="violet"]) .wy .v38-audio .play,
+html[data-palette]:not([data-palette="violet"]) .wy .bottom-nav .create-fab,
+html[data-palette]:not([data-palette="violet"]) body .wy .bottom-nav button.create-fab {
+  background: linear-gradient(135deg, var(--primary-a), var(--primary-b)) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+}
+html[data-palette]:not([data-palette="violet"]) .wy .primary:hover,
+html[data-palette]:not([data-palette="violet"]) .wy .saved-actions button.primary:hover,
+html[data-palette]:not([data-palette="violet"]) .wy .reference-submit:hover {
+  background: linear-gradient(135deg, var(--primary-a), var(--primary-b)) !important;
+  filter: brightness(.94) !important;
+}
+html[data-palette]:not([data-palette="violet"]) .wy .bottom-nav .create-fab svg,
+html[data-palette]:not([data-palette="violet"]) body .wy .bottom-nav button.create-fab svg {
+  color: #fff !important;
+  stroke: #fff;
+}
+
+html[data-palette]:not([data-palette="violet"]) .wy .filter-pill.active {
+  background: var(--palette-pill-bg) !important;
+  border-color: var(--palette-pill-border) !important;
+  color: var(--palette-pill-ink) !important;
+}
+
+html[data-palette]:not([data-palette="violet"]) .wy .text-link,
+html[data-palette]:not([data-palette="violet"]) .wy .ghost,
+html[data-palette]:not([data-palette="violet"]) .wy .post-more,
+html[data-palette]:not([data-palette="violet"]) .wy .post-author button,
+html[data-palette]:not([data-palette="violet"]) .wy .featured-ribbon,
+html[data-palette]:not([data-palette="violet"]) .wy .post-actions button.on,
+html[data-palette]:not([data-palette="violet"]) .wy .inline-comment-publish,
+html[data-palette]:not([data-palette="violet"]) .wy .inline-comment-like:hover,
+html[data-palette]:not([data-palette="violet"]) .wy .inline-comment-meta button:hover,
+html[data-palette]:not([data-palette="violet"]) .wy .inline-comment-copy p b em,
+html[data-palette]:not([data-palette="violet"]) .wy .publish-options summary,
+html[data-palette]:not([data-palette="violet"]) .wy .compact-checkin .text-link,
+html[data-palette]:not([data-palette="violet"]) .wy .history-link,
+html[data-palette]:not([data-palette="violet"]) .wy .music-chip>span,
+html[data-palette]:not([data-palette="violet"]) .wy .inline-disclosure>svg,
+html[data-palette]:not([data-palette="violet"]) .wy .welcome-choices svg,
+html[data-palette]:not([data-palette="violet"]) .wy .conversation-author>span,
+html[data-palette]:not([data-palette="violet"]) .wy .conversation-like.active,
+html[data-palette]:not([data-palette="violet"]) .wy .conversation-like.active svg,
+html[data-palette]:not([data-palette="violet"]) .wy .conversation-like.on,
+html[data-palette]:not([data-palette="violet"]) .wy .conversation-empty svg,
+html[data-palette]:not([data-palette="violet"]) .wy .accompaniment-note>svg,
+html[data-palette]:not([data-palette="violet"]) .wy .diary-empty>span,
+html[data-palette]:not([data-palette="violet"]) .wy .support-heart,
+html[data-palette]:not([data-palette="violet"]) .wy .profile-stat:hover small,
+html[data-palette]:not([data-palette="violet"]) .wy .story-page-actions button.active,
+html[data-palette]:not([data-palette="violet"]) .wy .story-page-actions .support-action.active svg,
+html[data-palette]:not([data-palette="violet"]) .wy .feed-tabs button.active,
+html[data-palette]:not([data-palette="violet"]) .wy .bottom-nav button.active small,
+html[data-palette]:not([data-palette="violet"]) .wy .left-rail .side-nav button.active,
+html[data-palette]:not([data-palette="violet"]) .wy .left-rail .side-nav button.active b,
+html[data-palette]:not([data-palette="violet"]) .wy .admin-tabs button.active,
+html[data-palette]:not([data-palette="violet"]) .wy .admin-nav button.active,
+html[data-palette]:not([data-palette="violet"]) .wy .join-prompt-icon,
+html[data-palette]:not([data-palette="violet"]) .wy .session-expired-icon,
+html[data-palette]:not([data-palette="violet"]) .wy .admin-brand-pill,
+html[data-palette]:not([data-palette="violet"]) .wy .admin-role-badge,
+html[data-palette]:not([data-palette="violet"]) .wy .admin-gate-icon,
+html[data-palette]:not([data-palette="violet"]) .wy .moderation-symbol {
+  color: var(--palette-link) !important;
+}
+
+html[data-palette]:not([data-palette="violet"]) .wy .join-prompt-icon,
+html[data-palette]:not([data-palette="violet"]) .wy .session-expired-icon,
+html[data-palette]:not([data-palette="violet"]) .wy .admin-brand-pill,
+html[data-palette]:not([data-palette="violet"]) .wy .admin-nav button.active,
+html[data-palette]:not([data-palette="violet"]) .wy .admin-role-badge,
+html[data-palette]:not([data-palette="violet"]) .wy .admin-gate-icon,
+html[data-palette]:not([data-palette="violet"]) .wy .admin-tabs button.active,
+html[data-palette]:not([data-palette="violet"]) .wy .drop-icon.violet,
+html[data-palette]:not([data-palette="violet"]) .wy .moderation-symbol,
+html[data-palette]:not([data-palette="violet"]) .wy .diary-nav.emotion-nav>button.active,
+html[data-palette]:not([data-palette="violet"]) .wy .compose-tabs-three button.active,
+html[data-palette]:not([data-palette="violet"]) .wy .segmented button.active,
+html[data-palette]:not([data-palette="violet"]) .wy .calendar .day.today,
+html[data-palette]:not([data-palette="violet"]) .wy .calendar .day.selected,
+html[data-palette]:not([data-palette="violet"]) .wy .reading-choices .selected,
+html[data-palette]:not([data-palette="violet"]) .wy .reading-choices button.secondary.selected,
+html[data-palette]:not([data-palette="violet"]) .wy .option-card.selected,
+html[data-palette]:not([data-palette="violet"]) .wy .alias-avatar.selected {
+  background: var(--palette-soft-bg) !important;
+  border-color: var(--purple) !important;
+  color: var(--palette-soft-ink) !important;
+}
+html[data-palette]:not([data-palette="violet"]) .wy .alias-avatar.selected>small {
+  color: var(--palette-soft-ink) !important;
+}
+
+html[data-palette]:not([data-palette="violet"]) .wy .quick-mood,
+html[data-palette]:not([data-palette="violet"]) .wy .mood-hero {
+  background: var(--quick-bg) !important;
+  color: #fff !important;
+}
+html[data-palette]:not([data-palette="violet"]) .wy .mood-hero h1,
+html[data-palette]:not([data-palette="violet"]) .wy .mood-hero p {
+  color: #fff !important;
+}
+html[data-palette]:not([data-palette="violet"]) .wy .mood-hero .purpose-copy {
+  border-left-color: var(--purple) !important;
+}
+html[data-palette]:not([data-palette="violet"]) .wy .mood-hero .hero-actions button {
+  background: var(--surface) !important;
+  border-color: var(--secondary-border) !important;
+  color: var(--purple) !important;
+}
+
+html[data-palette]:not([data-palette="violet"]) .wy .login-shell .reference-form .label-row button,
+html[data-palette]:not([data-palette="violet"]) .wy .login-shell .create-account-line button,
+html[data-palette]:not([data-palette="violet"]) .wy .login-shell .reference-legal button:hover,
+html[data-palette]:not([data-palette="violet"]) .wy .login-shell .password-eye:hover,
+html[data-palette]:not([data-palette="violet"]) .wy .lang-switch svg {
+  color: var(--palette-link) !important;
+}
+html[data-palette]:not([data-palette="violet"]) .wy .login-aside-kicker,
+html[data-palette]:not([data-palette="violet"]) .wy .login-aside h2 em,
+html[data-palette]:not([data-palette="violet"]) .wy .login-aside-points svg {
+  color: var(--login-aside-accent) !important;
+}
+html[data-palette]:not([data-palette="violet"]) .wy .auth-boot-spinner {
+  border-top-color: var(--purple) !important;
+}
+
+/* Formularios, foco, calendario y ayudas */
+html[data-palette]:not([data-palette="violet"]) .wy input[type="checkbox"],
+html[data-palette]:not([data-palette="violet"]) .wy input[type="radio"],
+html[data-palette]:not([data-palette="violet"]) .wy input[type="range"],
+html[data-palette]:not([data-palette="violet"]) .wy .settings-row input[type="checkbox"],
+html[data-palette]:not([data-palette="violet"]) .wy .demo-audio-controls input,
+html[data-palette]:not([data-palette="violet"]) .wy .diary-editor input[type="range"],
+html[data-palette]:not([data-palette="violet"]) .wy .audio-editor .accompaniment-choice input,
+html[data-palette]:not([data-palette="violet"]) .wy .language-options input,
+html[data-palette]:not([data-palette="violet"]) .wy .award49 progress {
+  accent-color: var(--purple) !important;
+}
+html[data-palette]:not([data-palette="violet"]) .wy :is(button, input, select, textarea):focus-visible,
+html[data-palette]:not([data-palette="violet"]) .wy textarea:focus-visible {
+  outline-color: var(--purple) !important;
+}
+html[data-palette]:not([data-palette="violet"]) .wy .field:focus,
+html[data-palette]:not([data-palette="violet"]) .wy input.field:focus,
+html[data-palette]:not([data-palette="violet"]) .wy .auth-card input:focus,
+html[data-palette]:not([data-palette="violet"]) .wy .input-with-icon:focus-within,
+html[data-palette]:not([data-palette="violet"]) .wy .alias-field:focus-within,
+html[data-palette]:not([data-palette="violet"]) .wy .header-search-box:focus-within,
+html[data-palette]:not([data-palette="violet"]) .wy .editor select:focus,
+html[data-palette]:not([data-palette="violet"]) .wy .login-shell .input-with-icon:focus-within {
+  border-color: var(--purple) !important;
+  box-shadow: 0 0 0 3px rgba(var(--brand-rgb), .14) !important;
+}
+html[data-palette]:not([data-palette="violet"]) .wy .header-search-box:has(input:focus-visible),
+html[data-palette]:not([data-palette="violet"]) .wy .lang-switch:focus-within,
+html[data-palette]:not([data-palette="violet"]) .wy .lang-switch:has(select:focus-visible) {
+  outline-color: var(--purple) !important;
+}
+html[data-palette]:not([data-palette="violet"]) .wy .help-card span,
+html[data-palette]:not([data-palette="violet"]) .wy .privacy-guide-card .tag {
+  color: var(--purple) !important;
+}
+html[data-palette]:not([data-palette="violet"]) .wy .conversation-like.active,
+html[data-palette]:not([data-palette="violet"]) .wy .comment-item .action-link:hover {
+  color: var(--palette-link) !important;
+}

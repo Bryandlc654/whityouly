@@ -48,6 +48,14 @@ const securityHeaders = [
   { key: 'X-DNS-Prefetch-Control', value: 'off' },
 ];
 
+// Los 24 SVG del catálogo son inmutables: sin caché larga la galería vuelve a
+// pedirlos todos en cada visita y puede chocar con el rate limit de nginx.
+// Se excluye `/avatars/custom`, que fija su propia cabecera en su route handler.
+const avatarCatalogSource = `/avatars/:file(${[
+  ...Array.from({ length: 12 }, (_, index) => String(index + 25)),
+  ...Array.from({ length: 12 }, (_, index) => `animal-${String(index + 1).padStart(2, '0')}`),
+].join('|')}).svg`;
+
 const nextConfig = {
   // Deja de anunciar la versión del framework.
   poweredByHeader: false,
@@ -63,6 +71,12 @@ const nextConfig = {
       {
         source: '/(.*)',
         headers: securityHeaders,
+      },
+      {
+        source: avatarCatalogSource,
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
       },
     ];
   },

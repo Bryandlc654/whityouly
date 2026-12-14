@@ -203,6 +203,7 @@ export const env = {
     // `mymemory` no necesita clave, pero envía el texto a un servicio externo.
     provider: (process.env.TRANSLATION_PROVIDER ?? 'none') as
       | 'none'
+      | 'fake'
       | 'mymemory'
       | 'openai'
       | 'deepl',
@@ -211,6 +212,11 @@ export const env = {
     model: process.env.TRANSLATION_MODEL ?? 'gpt-4o-mini',
     targetLanguage: process.env.TRANSLATION_TARGET_LANGUAGE ?? 'en',
     timeoutMs: parseNumber(process.env.TRANSLATION_TIMEOUT_MS, 10_000),
+    // Límites de coste/abuso: tamaño por relato y cupo diario de caracteres.
+    maxChars: parseNumber(process.env.TRANSLATION_MAX_CHARS, 6_000),
+    dailyCharLimit: parseNumber(process.env.TRANSLATION_DAILY_CHAR_LIMIT, 100_000),
+    // Antigüedad máxima de una traducción antes de volver a consultar al proveedor.
+    cacheTtlMs: parseNumber(process.env.TRANSLATION_CACHE_TTL_MS, 30 * 24 * 60 * 60_000),
   },
   discovery: {
     // Ventana de tiempo que define "tendencia": solo cuenta la interacción

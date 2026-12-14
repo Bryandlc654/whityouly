@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Avatar from '@/components/wy/Avatar';
 import AvatarCreator from '@/components/profile/AvatarCreator';
+import CatalogAvatarImage from '@/components/wy/CatalogAvatarImage';
 import Icon from '@/components/wy/Icon';
-import { ANIMAL_AVATARS, AVATAR_PRESETS, isAvatarCatalogUrl } from '@/lib/avatar';
+import { ANIMAL_AVATARS, AVATAR_PEOPLE, isAvatarCatalogUrl } from '@/lib/avatar';
 import {
   avatarConfigToUrl,
   DEFAULT_AVATAR_CONFIG,
@@ -393,41 +394,44 @@ export default function ProfileEditor({
 
       <label>{t('profile.avatar.people')}</label>
       <div className="avatar-presets" role="group" aria-label={t('profile.avatar.people')}>
-        {AVATAR_PRESETS.map((url) => (
-          <button
-            key={url}
-            type="button"
-            className={`avatar-preset${selectedAvatarUrl === url ? ' active' : ''}`}
-            aria-pressed={selectedAvatarUrl === url}
-            aria-label={t('profile.avatar.choosePreset', {
-              name: url.slice('/avatars/'.length, -4),
-            })}
-            onClick={() => choosePreset(url)}
-            disabled={busy}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={url} alt="" width={48} height={48} />
-          </button>
-        ))}
+        {AVATAR_PEOPLE.map((item) => {
+          const label = t(item.labelKey);
+          return (
+            <button
+              key={item.url}
+              type="button"
+              className={`avatar-preset${selectedAvatarUrl === item.url ? ' active' : ''}`}
+              aria-pressed={selectedAvatarUrl === item.url}
+              aria-label={t('profile.avatar.choosePreset', { name: label })}
+              title={label}
+              onClick={() => choosePreset(item.url)}
+              disabled={busy}
+            >
+              <CatalogAvatarImage src={item.url} label={label} width={48} height={48} />
+            </button>
+          );
+        })}
       </div>
 
       <label>{t('profile.avatar.animals')}</label>
       <div className="avatar-presets" role="group" aria-label={t('profile.avatar.animals')}>
-        {ANIMAL_AVATARS.map((item) => (
-          <button
-            key={item.url}
-            type="button"
-            className={`avatar-preset${selectedAvatarUrl === item.url ? ' active' : ''}`}
-            aria-pressed={selectedAvatarUrl === item.url}
-            aria-label={t('profile.avatar.chooseAnimal', { name: item.label })}
-            title={item.label}
-            onClick={() => choosePreset(item.url)}
-            disabled={busy}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={item.url} alt="" width={48} height={48} />
-          </button>
-        ))}
+        {ANIMAL_AVATARS.map((item) => {
+          const label = t(item.labelKey);
+          return (
+            <button
+              key={item.url}
+              type="button"
+              className={`avatar-preset${selectedAvatarUrl === item.url ? ' active' : ''}`}
+              aria-pressed={selectedAvatarUrl === item.url}
+              aria-label={t('profile.avatar.chooseAnimal', { name: label })}
+              title={label}
+              onClick={() => choosePreset(item.url)}
+              disabled={busy}
+            >
+              <CatalogAvatarImage src={item.url} label={label} width={48} height={48} />
+            </button>
+          );
+        })}
       </div>
       </div>
       ) : null}

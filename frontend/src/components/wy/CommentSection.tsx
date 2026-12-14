@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 import Avatar from './Avatar';
+import AutoGrowTextarea from './AutoGrowTextarea';
+import { useKeyboardInsets } from '@/lib/useKeyboardInsets';
 import {
   createComment,
   deleteComment,
@@ -53,6 +55,9 @@ export default function CommentSection({
   const [reportFor, setReportFor] = useState<string | null>(null);
 
   const notify = onNotify ?? ((message: string) => setLocalNote(message));
+
+  // Mantiene el campo de comentario por encima del teclado virtual en móvil.
+  useKeyboardInsets();
 
   const load = useCallback(
     async (reset = true, cursor?: string | null) => {
@@ -248,10 +253,12 @@ export default function CommentSection({
 
         {editing ? (
           <div className="comment-edit">
-            <textarea
+            <AutoGrowTextarea
               className="field"
+              rows={1}
               value={editDraft}
               maxLength={2000}
+              aria-label={t('comments.edit')}
               onChange={(event) => setEditDraft(event.target.value)}
             />
             <div className="modal-actions" style={{ marginTop: 6 }}>
@@ -326,10 +333,12 @@ export default function CommentSection({
 
         {replying && !commentsPaused ? (
           <div className="reply-composer">
-            <textarea
+            <AutoGrowTextarea
               className="field"
+              rows={1}
               value={replyDraft}
               maxLength={2000}
+              aria-label={t('comments.reply')}
               placeholder={t('comments.replyPlaceholder')}
               onChange={(event) => setReplyDraft(event.target.value)}
             />
@@ -395,10 +404,12 @@ export default function CommentSection({
         </div>
       ) : (
         <div className="comment-composer">
-          <textarea
+          <AutoGrowTextarea
             className="field"
+            rows={1}
             value={draft}
             maxLength={2000}
+            aria-label={t('comments.writeAria')}
             placeholder={
               draftReady
                 ? t('comments.composePlaceholder')

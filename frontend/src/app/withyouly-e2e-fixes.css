@@ -331,14 +331,14 @@
 .wy .login-shell .reference-form .label-row label{margin:0}
 .wy .login-shell .reference-form .label-row button{font-size:12.5px;font-weight:650;color:#6246F5;margin:0;padding:0;border:0;background:transparent;cursor:pointer;max-width:none;white-space:nowrap}
 .wy .login-shell .input-with-icon{height:49px;border:1px solid #E2E1EA;border-radius:12px;background:#FFF;padding:0 13px;gap:9px;box-shadow:0 1px 2px rgba(23,19,31,.02);transition:border-color .16s ease,box-shadow .16s ease}
-.wy .login-shell .input-with-icon:focus-within{border-color:#8D77FF;box-shadow:0 0 0 4px rgba(98,70,245,.10);background:#FFF}
+.wy .login-shell .input-with-icon:focus-within{border-color:#8D77FF;box-shadow:0 0 0 4px rgba(var(--brand-rgb-2), .10);background:#FFF}
 .wy .login-shell .input-with-icon input{font-size:14.5px;color:#1F1B2E;background:transparent;border:0;outline:0;width:100%}
 .wy .login-shell .input-with-icon input::placeholder{color:#A19DAF}
 .wy .login-shell .input-with-icon>svg{width:17px;height:17px;color:#8B879B;flex:0 0 17px}
 .wy .login-shell .password-eye{width:32px;height:32px;color:#8B879B;border-radius:50%}
 .wy .login-shell .password-eye:hover{background:#F6F5FA;color:#6246F5}
-.wy .login-shell .reference-submit{width:100%;height:49px;border-radius:12px;margin-top:22px;text-transform:none;letter-spacing:0;font-size:14.5px;font-weight:750;box-shadow:0 8px 18px rgba(98,70,245,.18);transition:box-shadow .16s ease,transform .16s ease}
-.wy .login-shell .reference-submit:hover{box-shadow:0 10px 22px rgba(98,70,245,.24)}
+.wy .login-shell .reference-submit{width:100%;height:49px;border-radius:12px;margin-top:22px;text-transform:none;letter-spacing:0;font-size:14.5px;font-weight:750;box-shadow:0 8px 18px rgba(var(--brand-rgb-2), .18);transition:box-shadow .16s ease,transform .16s ease}
+.wy .login-shell .reference-submit:hover{box-shadow:0 10px 22px rgba(var(--brand-rgb-2), .24)}
 .wy .login-shell .reference-submit:disabled{box-shadow:none}
 .wy .login-shell .create-account-line{margin:22px 0 18px;font-size:13px;color:#6B6780;justify-content:center;gap:5px}
 .wy .login-shell .create-account-line button{font-weight:750;color:#6246F5;padding:2px;border:0;background:transparent;cursor:pointer}
@@ -349,8 +349,8 @@
 .wy .login-shell .tip{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:#F4F1FF;border:1px solid #E5DEFF;color:#4D3DA8;font-size:12.5px;line-height:1.45;margin:0 0 16px}
 .wy .login-shell .tip svg{width:15px;height:15px;flex:0 0 15px}
 .wy .login-aside{position:relative;display:grid;place-items:center;overflow:hidden;padding:64px clamp(36px,5vw,80px);background:linear-gradient(155deg,#F5F2FF 0%,#EDE7FF 46%,#E8F7F1 100%)}
-.wy .login-aside:before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;border:1px solid rgba(98,70,245,.14);right:-190px;top:-170px}
-.wy .login-aside:after{content:"";position:absolute;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(98,70,245,.14),rgba(98,70,245,0) 68%);left:-140px;bottom:-120px}
+.wy .login-aside:before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;border:1px solid rgba(var(--brand-rgb-2), .14);right:-190px;top:-170px}
+.wy .login-aside:after{content:"";position:absolute;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(var(--brand-rgb-2), .14),rgba(var(--brand-rgb-2), 0) 68%);left:-140px;bottom:-120px}
 .wy .login-aside-inner{position:relative;z-index:1;max-width:430px}
 .wy .login-aside-kicker{display:block;color:#6246F5;font-size:11px;font-weight:850;letter-spacing:.12em;margin-bottom:14px}
 .wy .login-aside h2{font-size:clamp(30px,3.2vw,44px);line-height:1.08;letter-spacing:-.045em;margin:0 0 16px;color:#1A1628}
@@ -1502,4 +1502,30 @@ html[data-theme="dark"] .wy .section-title p{color:var(--text-soft-2)!important}
   html:not([data-theme="light"]) .wy .diary-private{color:var(--text-soft-2)!important}
   html:not([data-theme="light"]) .wy .drop-card em,
   html:not([data-theme="light"]) .wy .section-title p{color:var(--text-soft-2)!important}
+}
+
+/* Miniaturas del catalogo de avatares: alternativa mientras carga o si falla. */
+.wy .avatar-fallback-letter{
+  display:grid;place-items:center;
+  width:100%;height:100%;aspect-ratio:1;
+  border-radius:inherit;
+  background:var(--surface-2,#EEF0F7);
+  color:var(--purple,#6246F5);
+  font-weight:800;line-height:1;
+}
+.wy .avatar-illustrated>.avatar-fallback-letter{font-size:20px}
+.wy .avatar-preset>.avatar-fallback-letter{border-radius:10px;font-size:18px}
+
+/* Teclado movil: el modal con comentarios se ajusta al area visible real para
+   que el campo y el boton de publicar no queden tapados. */
+@media (max-width:700px){
+  .wy .modal-layer:has(.comment-composer){
+    top:var(--visual-top,0px);
+    bottom:auto;
+    height:var(--visual-height,100dvh);
+    padding:8px;
+  }
+  .wy .modal-layer:has(.comment-composer)>.modal{
+    max-height:calc(var(--visual-height,100dvh) - 16px);
+  }
 }

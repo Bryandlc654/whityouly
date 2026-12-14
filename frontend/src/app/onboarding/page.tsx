@@ -9,7 +9,8 @@ import {
   createCharacter,
   listInterests,
 } from '@/lib/characters';
-import { ANIMAL_AVATARS, AVATAR_PRESETS } from '@/lib/avatar';
+import { ANIMAL_AVATARS, AVATAR_PEOPLE } from '@/lib/avatar';
+import CatalogAvatarImage from '@/components/wy/CatalogAvatarImage';
 import Icon from '@/components/wy/Icon';
 import LanguageSwitcher from '@/components/wy/LanguageSwitcher';
 import { consumeReturnTo } from '@/lib/returnTo';
@@ -20,20 +21,6 @@ const NAME_MIN = 3;
 const NAME_MAX = 30;
 const MAX_INTERESTS = 8;
 const NAME_PATTERN = new RegExp('^[\\p{L}\\p{N}][\\p{L}\\p{N} _.-]*$', 'u');
-const AVATAR_NAMES = [
-  'Aurora',
-  'Océano',
-  'Hoja',
-  'Amanecer',
-  'Órbita',
-  'Onda',
-  'Destello',
-  'Luna',
-  'Horizonte',
-  'Sol',
-  'Brisa',
-  'Semilla',
-];
 
 function normalizeName(value: string) {
   return value.normalize('NFKC').replace(/\s+/g, ' ').trim();
@@ -301,24 +288,25 @@ export default function OnboardingPage() {
                 role="group"
                 aria-label={t('onboarding.step2.peopleAria')}
               >
-                {AVATAR_PRESETS.map((url, index) => (
-                  <button
-                    key={url}
-                    type="button"
-                    className={`alias-avatar${avatarUrl === url ? ' selected' : ''}`}
-                    aria-pressed={avatarUrl === url}
-                    onClick={() => setAvatarUrl((current) => (current === url ? null : url))}
-                  >
-                    <span className="avatar avatar-illustrated">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={url} alt="" width={96} height={96} loading="lazy" decoding="async" />
-                    </span>
-                    <small>
-                      {AVATAR_NAMES[index] ??
-                        t('onboarding.step2.avatarFallback', { index: index + 1 })}
-                    </small>
-                  </button>
-                ))}
+                {AVATAR_PEOPLE.map((item) => {
+                  const label = t(item.labelKey);
+                  return (
+                    <button
+                      key={item.url}
+                      type="button"
+                      className={`alias-avatar${avatarUrl === item.url ? ' selected' : ''}`}
+                      aria-pressed={avatarUrl === item.url}
+                      onClick={() =>
+                        setAvatarUrl((current) => (current === item.url ? null : item.url))
+                      }
+                    >
+                      <span className="avatar avatar-illustrated">
+                        <CatalogAvatarImage src={item.url} label={label} />
+                      </span>
+                      <small>{label}</small>
+                    </button>
+                  );
+                })}
               </div>
 
               <label>{t('onboarding.step2.animalLabel')}</label>
@@ -327,21 +315,25 @@ export default function OnboardingPage() {
                 role="group"
                 aria-label={t('onboarding.step2.animalsAria')}
               >
-                {ANIMAL_AVATARS.map((item) => (
-                  <button
-                    key={item.url}
-                    type="button"
-                    className={`alias-avatar${avatarUrl === item.url ? ' selected' : ''}`}
-                    aria-pressed={avatarUrl === item.url}
-                    onClick={() => setAvatarUrl((current) => (current === item.url ? null : item.url))}
-                  >
-                    <span className="avatar avatar-illustrated">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={item.url} alt="" width={96} height={96} loading="lazy" decoding="async" />
-                    </span>
-                    <small>{item.label}</small>
-                  </button>
-                ))}
+                {ANIMAL_AVATARS.map((item) => {
+                  const label = t(item.labelKey);
+                  return (
+                    <button
+                      key={item.url}
+                      type="button"
+                      className={`alias-avatar${avatarUrl === item.url ? ' selected' : ''}`}
+                      aria-pressed={avatarUrl === item.url}
+                      onClick={() =>
+                        setAvatarUrl((current) => (current === item.url ? null : item.url))
+                      }
+                    >
+                      <span className="avatar avatar-illustrated">
+                        <CatalogAvatarImage src={item.url} label={label} />
+                      </span>
+                      <small>{label}</small>
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="privacy-explainer">

@@ -927,7 +927,7 @@ html {
 
 .wy .opt-select:focus-within {
   border-color: #c9bcff;
-  box-shadow: 0 0 0 3px rgba(104, 71, 245, 0.1);
+  box-shadow: 0 0 0 3px rgba(var(--brand-rgb), 0.1);
 }
 
 .wy .opt-select-emoji {
@@ -1337,7 +1337,7 @@ html {
 
 .wy .search-field:focus-within {
   background: #fff;
-  box-shadow: 0 0 0 2px rgba(104, 71, 245, 0.25);
+  box-shadow: 0 0 0 2px rgba(var(--brand-rgb), 0.25);
 }
 
 .wy .search-field svg {

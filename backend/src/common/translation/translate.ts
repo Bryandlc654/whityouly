@@ -1,8 +1,14 @@
+import { createHash } from 'node:crypto';
 import { env } from '../../config/env';
 
 export interface TranslatedStory {
   title: string;
   content: string;
+}
+
+export interface StoredTranslation extends TranslatedStory {
+  sourceHash: string;
+  translatedAt: string;
 }
 
 interface TranslateInput {
@@ -13,6 +19,94 @@ interface TranslateInput {
 }
 
 const MYMEMORY_CHUNK = 450;
+const MAX_STORED_TRANSLATION_FIELDS = 20000;
+
+// Cupo diario en memoria por proceso: evita que un abuso o un bucle agoten la
+// cuota de un proveedor de pago. Se reinicia con el día UTC.
+let budgetDay = '';
+let budgetUsed = 0;
+
+function todayUtc(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function reserveChars(chars: number): boolean {
+  const day = todayUtc();
+  if (day !== budgetDay) {
+    budgetDay = day;
+    budgetUsed = 0;
+  }
+  if (chars <= 0) return true;
+  if (budgetUsed + chars > env.translation.dailyCharLimit) return false;
+  budgetUsed += chars;
+  return true;
+}
+
+function releaseChars(chars: number): void {
+  budgetUsed = Math.max(0, budgetUsed - chars);
+}
+
+/** Solo para pruebas: reinicia el cupo diario en memoria. */
+export function resetTranslationBudgetForTests(): void {
+  budgetDay = '';
+  budgetUsed = 0;
+}
+
+/** Huella del texto origen: invalida la caché si cambia título, contenido o idioma. */
+export function translationSourceHash(input: {
+  title: string;
+  content: string;
+  sourceLanguage: string;
+  targetLanguage: string;
+}): string {
+  return createHash('sha256')
+    .update(
+      JSON.stringify([
+        'withyouly-translation-v1',
+        input.sourceLanguage,
+        input.targetLanguage,
+        input.title,
+        input.content,
+      ]),
+    )
+    .digest('hex');
+}
+
+/** Indica si una entrada guardada corresponde al origen actual y no ha caducado. */
+export function isTranslationEntryFresh(
+  value: unknown,
+  sourceHash: string,
+  now = Date.now(),
+): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  if (record.sourceHash !== sourceHash) return false;
+  if (typeof record.translatedAt !== 'string') return false;
+  const translatedAt = Date.parse(record.translatedAt);
+  if (!Number.isFinite(translatedAt)) return false;
+  if (env.translation.cacheTtlMs <= 0) return false;
+  const age = now - translatedAt;
+  return age <= env.translation.cacheTtlMs;
+}
+
+/**
+ * Devuelve solo `{ title, content }` por idioma. La caché guarda metadatos
+ * internos (hash, fecha) que no deben salir en las respuestas de la API.
+ */
+export function publicTranslations(value: unknown): Record<string, TranslatedStory> | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const result: Record<string, TranslatedStory> = {};
+  for (const [language, translation] of Object.entries(value as Record<string, unknown>)) {
+    if (!translation || typeof translation !== 'object' || Array.isArray(translation)) continue;
+    const record = translation as Record<string, unknown>;
+    if (typeof record.title !== 'string' || typeof record.content !== 'string') continue;
+    result[language] = {
+      title: record.title.slice(0, MAX_STORED_TRANSLATION_FIELDS),
+      content: record.content.slice(0, MAX_STORED_TRANSLATION_FIELDS),
+    };
+  }
+  return Object.keys(result).length > 0 ? result : null;
+}
 
 function decodeEntities(value: string): string {
   return value
@@ -122,6 +216,14 @@ async function translateWithDeepL(
   return (payload.translations ?? []).map((item) => item.text ?? '');
 }
 
+async function translateWithFake(
+  texts: string[],
+  _sourceLanguage: string,
+  targetLanguage: string,
+): Promise<string[]> {
+  return texts.map((text) => `[${targetLanguage}] ${text}`);
+}
+
 async function translateWithOpenAI(
   texts: string[],
   sourceLanguage: string,
@@ -176,25 +278,41 @@ export async function translateStory({
 }: TranslateInput): Promise<TranslatedStory | null> {
   if (env.translation.provider === 'none') return null;
   if (sourceLanguage === targetLanguage) return null;
+  if (!title.trim() || !content.trim()) return null;
+
+  const chars = title.length + content.length;
+  if (chars > env.translation.maxChars) return null;
+  if (!reserveChars(chars)) return null;
 
   const texts = [title, content];
   let translated: string[];
 
-  switch (env.translation.provider) {
-    case 'openai':
-      translated = await translateWithOpenAI(texts, sourceLanguage, targetLanguage);
-      break;
-    case 'deepl':
-      translated = await translateWithDeepL(texts, sourceLanguage, targetLanguage);
-      break;
-    case 'mymemory':
-      translated = await translateWithMyMemory(texts, sourceLanguage, targetLanguage);
-      break;
-    default:
-      return null;
+  try {
+    switch (env.translation.provider) {
+      case 'fake':
+        translated = await translateWithFake(texts, sourceLanguage, targetLanguage);
+        break;
+      case 'openai':
+        translated = await translateWithOpenAI(texts, sourceLanguage, targetLanguage);
+        break;
+      case 'deepl':
+        translated = await translateWithDeepL(texts, sourceLanguage, targetLanguage);
+        break;
+      case 'mymemory':
+        translated = await translateWithMyMemory(texts, sourceLanguage, targetLanguage);
+        break;
+      default:
+        releaseChars(chars);
+        return null;
+    }
+  } catch (error) {
+    // Un fallo del proveedor no consume cupo.
+    releaseChars(chars);
+    throw error;
   }
 
   if (translated.length !== 2 || translated.some((item) => !item.trim())) {
+    releaseChars(chars);
     throw new Error('La traducción llegó incompleta');
   }
 

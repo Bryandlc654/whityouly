@@ -10,16 +10,36 @@ export const AVATAR_ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'] a
 
 export const AVATAR_ACCEPT = AVATAR_ACCEPTED_TYPES.join(',');
 
+export interface AvatarCatalogItem {
+  url: string;
+  /** Clave i18n del nombre visible y accesible del avatar. */
+  labelKey: string;
+}
+
+const PEOPLE_NAMES = [
+  'aurora', 'ocean', 'leaf', 'dawn', 'orbit', 'wave',
+  'spark', 'moon', 'horizon', 'sun', 'breeze', 'seed',
+] as const;
+
 /** Catálogo cerrado de avatares ilustrados incluidos en `/public/avatars`. */
-export const AVATAR_PRESETS = Array.from({ length: 12 }, (_, index) =>
-  `/avatars/${String(index + 25).padStart(2, '0')}.svg`,
-);
+export const AVATAR_PEOPLE: readonly AvatarCatalogItem[] = PEOPLE_NAMES.map((name, index) => ({
+  url: `/avatars/${String(index + 25).padStart(2, '0')}.svg`,
+  labelKey: `avatar.people.${name}`,
+}));
+
+/** URLs del catálogo de personas (compatibilidad con consumidores existentes). */
+export const AVATAR_PRESETS: readonly string[] = AVATAR_PEOPLE.map((item) => item.url);
+
+const ANIMAL_NAMES = [
+  'cat', 'dog', 'fox', 'bear', 'rabbit', 'panda',
+  'owl', 'koala', 'lion', 'penguin', 'raccoon', 'frog',
+] as const;
 
 /** Avatares de animales ilustrados (`/public/avatars/animal-NN.svg`). */
-export const ANIMAL_AVATARS = [
-  'Gato', 'Perro', 'Zorro', 'Oso', 'Conejo', 'Panda',
-  'Búho', 'Koala', 'León', 'Pingüino', 'Mapache', 'Rana',
-].map((label, index) => ({ url: `/avatars/animal-${String(index + 1).padStart(2, '0')}.svg`, label }));
+export const ANIMAL_AVATARS: readonly AvatarCatalogItem[] = ANIMAL_NAMES.map((name, index) => ({
+  url: `/avatars/animal-${String(index + 1).padStart(2, '0')}.svg`,
+  labelKey: `avatar.animal.${name}`,
+}));
 
 const AVATAR_PRESET_PATTERN = /^\/avatars\/(?:2[5-9]|3[0-6]|animal-(?:0[1-9]|1[0-2]))\.svg$/;
 

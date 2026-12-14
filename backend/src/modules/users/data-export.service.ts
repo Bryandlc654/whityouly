@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { signedMediaUrl } from '../../common/storage/media-signature';
+import { publicTranslations } from '../../common/translation/translate';
 
 /**
  * Exportación de datos de la propia cuenta. Incluye metadatos y contenido
@@ -332,7 +333,7 @@ export class DataExportService {
         title: story.title,
         language: story.language,
         countryCode: story.countryCode,
-        translations: story.translations,
+        translations: publicTranslations(story.translations),
         visibility: story.visibility,
         status: story.status,
         featuredAt: story.featuredAt,
