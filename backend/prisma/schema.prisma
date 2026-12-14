@@ -623,6 +623,9 @@ model Follower {
   // El feed de seguidos resuelve "a quién sigo" por `followerId`; el índice
   // compuesto cubre esa consulta. El segundo acelera el recuento de seguidores
   // y el filtro "quién me sigue".
+  // Unicidad real (parcial, no representable aquí): los índices únicos
+  // followers_follower_character_key y followers_follower_story_key se crean en
+  // la migración 20261214170000_follower_unique_partial_indexes.
   @@index([followerId, followingCharacterId])
   @@index([followingCharacterId])
   // Listas públicas paginadas: se filtran por un lado de la relación y se

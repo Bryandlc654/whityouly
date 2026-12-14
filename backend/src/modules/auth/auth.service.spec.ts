@@ -855,5 +855,70 @@ describe('AuthService', () => {
 
       expect(mocks.usersService.replaceMfaSecret).not.toHaveBeenCalled();
     });
+
+    it('regenera códigos de recuperación con contraseña y TOTP vigente', async () => {
+      const secret = generateTotpSecret();
+      mocks.usersService.findById.mockResolvedValue(
+        mfaUser({
+          mfaEnabled: true,
+          mfaSecret: encryptMfaSecret(secret),
+          mfaRecoveryCodes: ['hash-viejo'],
+        }),
+      );
+
+      const result = await service.regenerateRecoveryCodes('user-1', {
+        currentPassword: password,
+        code: totpCode(secret),
+      });
+
+      expect(result.recoveryCodes).toHaveLength(8);
+      expect(mocks.usersService.replaceRecoveryCodes).toHaveBeenCalledWith(
+        'user-1',
+        expect.arrayContaining([expect.any(String)]),
+      );
+      expect(mocks.usersService.replaceRecoveryCodes.mock.calls[0][1]).toHaveLength(8);
+      expect(mocks.auditService.logMfaChanged).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: 'user-1', reason: 'recovery_codes_regenerated' }),
+      );
+    });
+
+    it('no regenera códigos con contraseña incorrecta o MFA inactivo', async () => {
+      const secret = generateTotpSecret();
+      mocks.usersService.findById.mockResolvedValue(
+        mfaUser({ mfaEnabled: true, mfaSecret: encryptMfaSecret(secret) }),
+      );
+      await expect(
+        service.regenerateRecoveryCodes('user-1', {
+          currentPassword: 'OtraClave123',
+          code: totpCode(secret),
+        }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+
+      mocks.usersService.findById.mockResolvedValue(mfaUser());
+      await expect(
+        service.regenerateRecoveryCodes('user-1', {
+          currentPassword: password,
+          code: '123456',
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(mocks.usersService.replaceRecoveryCodes).not.toHaveBeenCalled();
+    });
+  });
+
+  it('marca con SESSION_EXPIRED los 401 de refresh y no con los de negocio', async () => {
+    mocks.jwtService.verifyAsync.mockRejectedValue(new Error('expired'));
+    try {
+      await service.refresh('refresh-token');
+      throw new Error('Debió fallar');
+    } catch (error) {
+      expect(error).toBeInstanceOf(UnauthorizedException);
+      expect((error as UnauthorizedException).getResponse()).toMatchObject({
+        statusCode: 401,
+        code: 'SESSION_EXPIRED',
+      });
+    }
+
+    const business = new UnauthorizedException('La contraseña actual no es correcta.');
+    expect(business.getResponse()).not.toMatchObject({ code: 'SESSION_EXPIRED' });
   });
 });

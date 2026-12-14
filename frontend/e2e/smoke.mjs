@@ -1281,6 +1281,231 @@ const publicTests = [
       return '3 paletas + Violeta, claro/oscuro y SSR persistente verificados';
     },
   },
+  {
+    name: 'auth 401 negocio: contraseña incorrecta no renueva ni cierra sesión',
+    viewport: VIEWPORTS.desktop,
+    async run(page) {
+      const json = (route, body, status = 200) =>
+        route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+      let refreshCount = 0;
+      let passwordAttempts = 0;
+
+      await page.addInitScript(() => {
+        window.__sessionExpiredEvents = 0;
+        window.addEventListener('withyouly:session-expired', () => {
+          window.__sessionExpiredEvents += 1;
+        });
+      });
+      await page.route(/\/auth\/refresh(\?|$)/, (route) => {
+        refreshCount += 1;
+        return json(route, { accessToken: `business-token-${refreshCount}` });
+      });
+      await page.route(/\/users\/me(\?|$)/, (route) => json(route, {}));
+      await page.route(/\/characters\/me(\?|$)/, (route) =>
+        json(route, { name: 'Tester', avatarUrl: null }),
+      );
+      await page.route(/\/auth\/mfa(\?|$)/, (route) =>
+        json(route, { enabled: false, recoveryCodesRemaining: 0 }),
+      );
+      await page.route(/\/auth\/sessions(\?|$)/, (route) => json(route, []));
+      await page.route(/\/users\/me\/password(\?|$)/, (route) => {
+        passwordAttempts += 1;
+        return json(
+          route,
+          { statusCode: 401, message: 'La contraseña actual no es correcta.' },
+          401,
+        );
+      });
+
+      await goto(page, '/cuenta/seguridad');
+      const passwordForm = page.locator('form.card').first();
+      await passwordForm.waitFor({ state: 'visible', timeout: 15000 });
+      await passwordForm.locator('input[autocomplete="current-password"]').fill('incorrecta');
+      await passwordForm.locator('input[autocomplete="new-password"]').nth(0).fill('NuevaClave123!');
+      await passwordForm.locator('input[autocomplete="new-password"]').nth(1).fill('NuevaClave123!');
+      await passwordForm.locator('button.primary[type="submit"]').click();
+
+      const error = passwordForm.locator('.auth-error');
+      await error.waitFor({ state: 'visible', timeout: 10000 });
+      assertIncludes(
+        await error.innerText(),
+        'La contraseña actual no es correcta.',
+        'Error de contraseña actual visible',
+      );
+      await page.waitForTimeout(150);
+      assertEqual(passwordAttempts, 1, 'Un solo intento de cambio de contraseña');
+      assertEqual(refreshCount, 1, 'No se llamó a /auth/refresh por el 401 de negocio');
+      assertEqual(
+        await page.evaluate(() => window.__sessionExpiredEvents),
+        0,
+        'Sin evento de sesión expirada',
+      );
+      assertEqual(await page.locator('.session-expired-modal').count(), 0, 'Sin modal de sesión expirada');
+      return `401 negocio mostrado con sesión intacta; refresh=${refreshCount}`;
+    },
+  },
+  {
+    name: 'auth 401 sesión: renueva una vez, reintenta y conserva la sesión',
+    viewport: VIEWPORTS.desktop,
+    async run(page) {
+      const json = (route, body, status = 200) =>
+        route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+      let refreshCount = 0;
+      let usersMeAttempts = 0;
+      let oldTokenAttempts = 0;
+      let newTokenAttempts = 0;
+
+      await page.addInitScript(() => {
+        window.__sessionExpiredEvents = 0;
+        window.addEventListener('withyouly:session-expired', () => {
+          window.__sessionExpiredEvents += 1;
+        });
+      });
+      await page.route(/\/auth\/refresh(\?|$)/, (route) => {
+        refreshCount += 1;
+        return json(route, { accessToken: `renewed-token-${refreshCount}` });
+      });
+      await page.route(/\/users\/me(\?|$)/, (route) => {
+        usersMeAttempts += 1;
+        const authorization = route.request().headers()['authorization'] ?? '';
+        if (authorization === 'Bearer renewed-token-1') {
+          oldTokenAttempts += 1;
+          return json(
+            route,
+            { statusCode: 401, code: 'SESSION_EXPIRED', message: 'Sesión cerrada o expirada' },
+            401,
+          );
+        }
+        if (authorization === 'Bearer renewed-token-2') newTokenAttempts += 1;
+        return json(route, {});
+      });
+      await page.route(/\/characters\/me(\?|$)/, (route) =>
+        json(route, { name: 'Tester', avatarUrl: null }),
+      );
+      await page.route(/\/auth\/mfa(\?|$)/, (route) =>
+        json(route, { enabled: false, recoveryCodesRemaining: 0 }),
+      );
+      await page.route(/\/auth\/sessions(\?|$)/, (route) => json(route, []));
+
+      await goto(page, '/cuenta/seguridad');
+      await page.locator('form.card').first().waitFor({ state: 'visible', timeout: 15000 });
+      assertEqual(refreshCount, 2, 'Un único refresco compartido tras el 401 SESSION_EXPIRED');
+      assert(oldTokenAttempts > 0, 'Debió intentarse con el token revocado');
+      assertEqual(newTokenAttempts, oldTokenAttempts, 'Cada petición se reintentó exactamente una vez con el token nuevo');
+      assertEqual(usersMeAttempts, oldTokenAttempts + newTokenAttempts, 'Sin reintentos adicionales');
+      assertEqual(
+        await page.evaluate(() => window.__sessionExpiredEvents),
+        0,
+        'Sin evento de sesión expirada al renovar correctamente',
+      );
+      assertEqual(await page.locator('.session-expired-modal').count(), 0, 'Sin modal');
+      return `reintento correcto; refresh=${refreshCount}, peticiones=${usersMeAttempts}`;
+    },
+  },
+  {
+    name: 'auth 401 sesión fallida: limpia y muestra modal tras fallar el refresco',
+    viewport: VIEWPORTS.desktop,
+    async run(page) {
+      const json = (route, body, status = 200) =>
+        route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+      let refreshCount = 0;
+
+      await page.addInitScript(() => {
+        window.__sessionExpiredEvents = 0;
+        window.addEventListener('withyouly:session-expired', () => {
+          window.__sessionExpiredEvents += 1;
+        });
+      });
+      await page.route(/\/auth\/refresh(\?|$)/, (route) => {
+        refreshCount += 1;
+        if (refreshCount === 1) return json(route, { accessToken: 'initial-token' });
+        return json(
+          route,
+          { statusCode: 401, code: 'SESSION_EXPIRED', message: 'Refresh token inválido o expirado' },
+          401,
+        );
+      });
+      await page.route(/\/users\/me(\?|$)/, (route) =>
+        json(
+          route,
+          { statusCode: 401, code: 'SESSION_EXPIRED', message: 'Sesión cerrada o expirada' },
+          401,
+        ),
+      );
+      await page.route(/\/characters\/me(\?|$)/, (route) =>
+        json(route, { name: 'Tester', avatarUrl: null }),
+      );
+      await page.route(/\/auth\/mfa(\?|$)/, (route) =>
+        json(route, { enabled: false, recoveryCodesRemaining: 0 }),
+      );
+      await page.route(/\/auth\/sessions(\?|$)/, (route) => json(route, []));
+
+      await goto(page, '/cuenta/seguridad');
+      await page.locator('.session-expired-modal').waitFor({ state: 'visible', timeout: 15000 });
+      assert(refreshCount >= 2, 'Debe intentarse al menos un refresco tras el 401 de sesión');
+      assert(
+        (await page.evaluate(() => window.__sessionExpiredEvents)) >= 1,
+        'Debe emitirse el evento de sesión expirada',
+      );
+      return `modal mostrado tras refresco fallido; refresh=${refreshCount}`;
+    },
+  },
+  {
+    name: 'logout fallido: conserva sesión, muestra diálogo y Reintentar cierra de verdad',
+    viewport: VIEWPORTS.desktop,
+    async run(page) {
+      const json = (route, body, status = 200) =>
+        route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+      let refreshCount = 0;
+      let logoutAttempts = 0;
+      let logoutSucceeded = false;
+
+      await page.route(/\/auth\/refresh(\?|$)/, (route) => {
+        refreshCount += 1;
+        if (logoutSucceeded) {
+          return json(
+            route,
+            { statusCode: 401, code: 'SESSION_EXPIRED', message: 'No hay una sesión activa' },
+            401,
+          );
+        }
+        return json(route, { accessToken: 'logout-token' });
+      });
+      await page.route(/\/users\/me(\?|$)/, (route) => json(route, {}));
+      await page.route(/\/characters\/me(\?|$)/, (route) =>
+        json(route, { name: 'Tester', avatarUrl: null }),
+      );
+      await page.route(/\/auth\/logout(\?|$)/, (route) => {
+        logoutAttempts += 1;
+        if (logoutAttempts <= 3) return json(route, { message: 'Servidor no disponible' }, 429);
+        logoutSucceeded = true;
+        return json(route, { message: 'Sesión cerrada exitosamente.' });
+      });
+
+      await goto(page, '/cuenta/configuracion');
+      const logoutButton = page.locator('.logout-row');
+      await logoutButton.waitFor({ state: 'visible', timeout: 15000 });
+      await logoutButton.click();
+
+      const dialog = page.locator('.logout-failed-modal');
+      await dialog.waitFor({ state: 'visible', timeout: 15000 });
+      assertEqual(logoutAttempts, 3, 'Intento inicial + 2 reintentos antes de mostrar el diálogo');
+      assertEqual(refreshCount, 1, 'El fallo de logout no renueva ni limpia la sesión');
+      assertIncludes(page.url(), '/cuenta/configuracion', 'La navegación sigue autenticada');
+      assertIncludes(await dialog.innerText(), 'No se pudo cerrar la sesión', 'Título del diálogo');
+
+      await dialog.locator('button.primary').click();
+      await page.waitForURL('**/login', { timeout: 15000 });
+      assertEqual(logoutAttempts, 4, 'Reintentar hace una nueva petición de logout');
+      assertEqual(logoutSucceeded, true, 'El servidor confirmó el cierre');
+
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.locator('#identifier').waitFor({ state: 'visible', timeout: 15000 });
+      assertIncludes(page.url(), '/login', 'Tras recargar no hay re-login silencioso');
+      assert(refreshCount >= 2, 'bootstrapSession consulta el refresco y recibe 401');
+      return `diálogo tras 3 fallos, reintento OK y login estable; logout=${logoutAttempts}, refresh=${refreshCount}`;
+    },
+  },
 ];
 
 const storyTest = {

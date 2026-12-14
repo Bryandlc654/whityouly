@@ -20,6 +20,7 @@ const USER_SELECT = {
   isEmailVerified: true,
   role: true,
   status: true,
+  mfaEnabled: true,
   createdAt: true,
   updatedAt: true,
   character: {
@@ -156,10 +157,36 @@ export class AdminUsersService {
     return this.toPublicUser(updated);
   }
 
+  /**
+   * Restablece MFA de una cuenta que perdió el dispositivo y los códigos de
+   * recuperación. Solo SUPERADMIN (con step-up exigido por RolesGuard), no
+   * sobre uno mismo, revoca todas las sesiones y queda auditado en el controlador.
+   */
+  async resetMfa(actorId: string, targetId: string) {
+    if (actorId === targetId) {
+      throw new ForbiddenException('No puedes restablecer tu propia verificación en dos pasos.');
+    }
+    const actorRole = await this.actorRole(actorId);
+    if (actorRole !== 'SUPERADMIN') {
+      throw new ForbiddenException('Solo un SUPERADMIN puede restablecer MFA.');
+    }
+    const target = await this.findTarget(targetId);
+    if (!target.mfaEnabled) {
+      throw new BadRequestException('La cuenta no tiene la verificación en dos pasos activa.');
+    }
+
+    await this.prisma.user.update({
+      where: { id: target.id },
+      data: { mfaEnabled: false, mfaSecret: null, mfaRecoveryCodes: [] },
+    });
+    const sessionsRevoked = await this.sessionsService.revokeAllForUser(target.id);
+    return { id: target.id, sessionsRevoked };
+  }
+
   private async findTarget(id: string) {
     const target = await this.prisma.user.findUnique({
       where: { id },
-      select: { id: true, role: true, status: true },
+      select: { id: true, role: true, status: true, mfaEnabled: true },
     });
 
     if (!target) {
@@ -205,6 +232,7 @@ export class AdminUsersService {
     isEmailVerified: boolean;
     role: string;
     status: string;
+    mfaEnabled?: boolean;
     createdAt: Date;
     updatedAt: Date;
     character?: { name: string; _count: { stories: number } } | null;
@@ -216,6 +244,7 @@ export class AdminUsersService {
       isEmailVerified: user.isEmailVerified,
       role: user.role,
       status: user.status,
+      mfaEnabled: user.mfaEnabled === true,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
       characterName: user.character?.name ?? null,

@@ -79,8 +79,10 @@ export default function ProfileShell({
   }, []);
 
   const logout = useCallback(async () => {
-    await endSession();
-    router.push('/login');
+    if (await endSession()) {
+      router.push('/login');
+
+    }
   }, [router]);
 
   const openAccount = () => {

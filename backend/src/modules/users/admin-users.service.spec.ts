@@ -259,6 +259,34 @@ describe('AdminUsersService', () => {
     });
   });
 
+  describe('resetMfa', () => {
+    it('solo un SUPERADMIN puede restablecer MFA y revoca todas las sesiones', async () => {
+      prisma.user.findUnique
+        .mockResolvedValueOnce({ role: 'SUPERADMIN' })
+        .mockResolvedValueOnce({ id: 'u-9', role: 'USER', status: 'ACTIVE', mfaEnabled: true });
+      prisma.user.update.mockResolvedValue({});
+
+      const result = await service.resetMfa('sa-1', 'u-9');
+
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'u-9' },
+        data: { mfaEnabled: false, mfaSecret: null, mfaRecoveryCodes: [] },
+      });
+      expect(sessions.revokeAllForUser).toHaveBeenCalledWith('u-9');
+      expect(result).toEqual({ id: 'u-9', sessionsRevoked: 2 });
+    });
+
+    it('impide auto-restablecerse MFA y tocar cuentas sin MFA', async () => {
+      await expect(service.resetMfa('sa-1', 'sa-1')).rejects.toBeInstanceOf(ForbiddenException);
+
+      prisma.user.findUnique
+        .mockResolvedValueOnce({ role: 'SUPERADMIN' })
+        .mockResolvedValueOnce({ id: 'u-10', role: 'USER', status: 'ACTIVE', mfaEnabled: false });
+      await expect(service.resetMfa('sa-1', 'u-10')).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+  });
+
   describe('list', () => {
     it('devuelve una página más un cursor, y no una más de la pedida', async () => {
       prisma.user.findMany.mockResolvedValue([

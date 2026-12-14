@@ -356,6 +356,31 @@ export async function enableMfa(
   }
 }
 
+export async function regenerateRecoveryCodes(
+  code: string,
+  currentPassword: string,
+): Promise<LoadResult<{ recoveryCodes: string[] }>> {
+  try {
+    const response = await authFetch(`${API_URL}/auth/mfa/recovery-codes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, currentPassword }),
+    });
+    if (!response.ok) {
+      return {
+        status: 'error',
+        message: await readError(response, 'No se pudieron regenerar los códigos.'),
+      };
+    }
+    return {
+      status: 'ok',
+      data: (await response.json()) as { recoveryCodes: string[] },
+    };
+  } catch {
+    return { status: 'error', message: 'No se pudo contactar con el servidor.' };
+  }
+}
+
 export async function disableMfa(input: {
   password: string;
   code: string;

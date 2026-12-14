@@ -88,6 +88,9 @@ export const env = {
   frontendUrl: (process.env.FRONTEND_URL ?? 'http://localhost:3001').replace(/\/$/, ''),
   corsOrigins: parseList(process.env.CORS_ORIGINS, 'http://localhost:3001'),
   redisUrl: process.env.REDIS_URL ?? '',
+  // Límite de espera por operación y ventana de degradación a memoria si Redis falla.
+  redisThrottlerTimeoutMs: parseNumber(process.env.REDIS_THROTTLER_TIMEOUT_MS, 750),
+  redisThrottlerRetryMs: parseNumber(process.env.REDIS_THROTTLER_RETRY_MS, 30_000),
   passwordBreachCheckEnabled: process.env.PASSWORD_BREACH_CHECK_ENABLED !== 'false',
   loginMaxAttempts: parseNumber(process.env.LOGIN_MAX_ATTEMPTS, 5),
   loginIpMaxAttempts: parseNumber(process.env.LOGIN_IP_MAX_ATTEMPTS, 30),

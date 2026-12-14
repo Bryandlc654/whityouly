@@ -565,8 +565,10 @@ export default function CarePage() {
   }, [view, breath.stage, breath.calmBefore, breath.remaining, recordActivity]);
 
   const logout = useCallback(async () => {
-    await endSession();
-    router.push('/login');
+    if (await endSession()) {
+      router.push('/login');
+
+    }
   }, [router]);
 
   const openAccount = () => {

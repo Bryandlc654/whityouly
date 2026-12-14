@@ -11,7 +11,6 @@ import {
   Req,
   Res,
   UseGuards,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
@@ -32,6 +31,7 @@ import {
 } from './dto/auth.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CsrfOriginGuard } from './guards/csrf-origin.guard';
+import { sessionExpired } from './auth-error-codes';
 import { env } from '../../config/env';
 
 type AuthenticatedRequest = Request & { user: { userId: string; sessionId?: string } };
@@ -152,6 +152,22 @@ export class AuthController {
     );
   }
 
+  @Post('mfa/recovery-codes')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Regenerar códigos de recuperación MFA (contraseña + código)' })
+  @ApiResponse({ status: 400, description: 'MFA inactivo o código no válido.' })
+  @ApiResponse({ status: 401, description: 'Contraseña actual incorrecta.' })
+  regenerateRecoveryCodes(@Req() req: AuthenticatedRequest, @Body() dto: MfaEnableDto) {
+    return this.authService.regenerateRecoveryCodes(
+      req.user.userId,
+      dto,
+      this.sessionMeta(req),
+    );
+  }
+
   @Post('mfa/disable')
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
@@ -190,7 +206,7 @@ export class AuthController {
     // desde cualquier web con una petición simple, sin que CORS la detenga.
     const refreshToken = this.refreshTokenFrom(req);
     if (!refreshToken) {
-      throw new UnauthorizedException('No hay una sesión activa');
+      throw sessionExpired('No hay una sesión activa');
     }
 
     const tokens = await this.authService.refresh(refreshToken, this.sessionMeta(req));

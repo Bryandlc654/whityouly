@@ -12,6 +12,7 @@ import "./withyouly-e2e-fixes.css";
 import "./palettes.css";
 import ReadingSizeSync from "@/components/ReadingSizeSync";
 import SessionExpiredGuard from "@/components/providers/SessionExpiredGuard";
+import LogoutFailedGuard from "@/components/providers/LogoutFailedGuard";
 import ChunkReloadGuard from "@/components/providers/ChunkReloadGuard";
 import { I18nProvider } from "@/components/providers/I18nProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
@@ -120,6 +121,7 @@ export default async function RootLayout({
           <ThemeProvider initialTheme={theme} initialPalette={palette}>
             <ReadingSizeSync />
             <SessionExpiredGuard />
+            <LogoutFailedGuard />
             <ChunkReloadGuard />
             {children}
           </ThemeProvider>

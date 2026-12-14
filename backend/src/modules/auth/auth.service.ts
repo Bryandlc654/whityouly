@@ -27,6 +27,7 @@ import { SessionsService } from './sessions.service';
 import { PasswordBreachService } from './password-breach.service';
 import { LoginAttemptsService } from './login-attempts.service';
 import { AuthAuditService } from './auth-audit.service';
+import { accountInactive, sessionExpired } from './auth-error-codes';
 import { CooldownService } from '../../common/cooldown/cooldown.service';
 import {
   decryptMfaSecret,
@@ -399,6 +400,48 @@ export class AuthService {
     return { enabled: false };
   }
 
+  /**
+   * Regenera los códigos de recuperación sin desactivar MFA. Exige contraseña
+   * actual y un código TOTP vigente; los códigos anteriores dejan de servir.
+   */
+  async regenerateRecoveryCodes(
+    userId: string,
+    dto: MfaEnableDto,
+    meta: SessionMeta = {},
+  ) {
+    const user = await this.usersService.findById(userId);
+    if (!user) {
+      throw new UnauthorizedException('La cuenta ya no existe.');
+    }
+    await this.assertCurrentPassword(user, dto.currentPassword);
+    if (!user.mfaEnabled || !user.mfaSecret) {
+      throw new BadRequestException('La verificación en dos pasos no está activa.');
+    }
+
+    let secret: string;
+    try {
+      secret = decryptMfaSecret(user.mfaSecret);
+    } catch {
+      throw new BadRequestException('El secreto de verificación es inválido. Genera uno nuevo.');
+    }
+    if (!verifyTotp(secret, dto.code)) {
+      throw new BadRequestException('El código no es válido. Revisa la hora de tu dispositivo.');
+    }
+
+    const recoveryCodes = generateRecoveryCodes();
+    await this.usersService.replaceRecoveryCodes(
+      user.id,
+      recoveryCodes.map((item) => hashRecoveryCode(item)),
+    );
+    await this.auditService.logMfaChanged({
+      userId: user.id,
+      ip: meta.ipAddress,
+      deviceInfo: meta.deviceInfo,
+      reason: 'recovery_codes_regenerated',
+    });
+    return { recoveryCodes };
+  }
+
   /** Token breve que autoriza una acción administrativa destructiva. */
   async stepUp(userId: string, code: string) {
     const user = await this.usersService.findById(userId);
@@ -466,21 +509,21 @@ export class AuthService {
         algorithms: ['HS256'],
       });
     } catch {
-      throw new UnauthorizedException('Refresh token inválido o expirado');
+      throw sessionExpired('Refresh token inválido o expirado');
     }
 
     if (payload.type !== 'refresh' || !payload.sid) {
-      throw new UnauthorizedException('Refresh token inválido o expirado');
+      throw sessionExpired('Refresh token inválido o expirado');
     }
 
     const session = await this.sessionsService.findById(payload.sid);
     if (!session) {
-      throw new UnauthorizedException('Refresh token inválido o expirado');
+      throw sessionExpired('Refresh token inválido o expirado');
     }
 
     // El token debe corresponder exactamente a la sesión (comparación en tiempo constante).
     if (!safeEqual(session.refreshToken, hashToken(refreshToken))) {
-      throw new UnauthorizedException('Refresh token inválido o expirado');
+      throw sessionExpired('Refresh token inválido o expirado');
     }
 
     // Reutilización de un token ya rotado/revocado => posible robo:
@@ -499,7 +542,7 @@ export class AuthService {
         // no es un robo: solo se rechaza. Revocar todo aquí cerraba también las
         // sesiones nuevas del resto de dispositivos.
         if (session.revokedReason !== 'ROTATED') {
-          throw new UnauthorizedException('La sesión ya no está activa');
+          throw sessionExpired('La sesión ya no está activa');
         }
         await this.sessionsService.revokeAllForUser(session.userId, 'SECURITY');
         await this.auditService.logTokenReuse({
@@ -508,22 +551,22 @@ export class AuthService {
           deviceInfo: meta.deviceInfo,
           reason: 'rotated_token_reuse',
         });
-        throw new UnauthorizedException('Refresh token reutilizado: sesiones revocadas por seguridad');
+        throw sessionExpired('Refresh token reutilizado: sesiones revocadas por seguridad');
       }
     }
 
     if (session.expiresAt.getTime() <= Date.now()) {
-      throw new UnauthorizedException('La sesión ha expirado');
+      throw sessionExpired('La sesión ha expirado');
     }
 
     const absoluteExpiresAt = session.absoluteExpiresAt ?? session.expiresAt;
     if (absoluteExpiresAt.getTime() <= Date.now()) {
-      throw new UnauthorizedException('La sesión ha expirado');
+      throw sessionExpired('La sesión ha expirado');
     }
 
     const user = await this.usersService.findById(session.userId);
     if (!user || (user.status !== 'ACTIVE' && user.status !== 'DELETION_PENDING')) {
-      throw new UnauthorizedException('La cuenta no está activa');
+      throw accountInactive('La cuenta no está activa');
     }
 
     // Rotación: se revoca la sesión actual y se emite una nueva, conservando el
@@ -791,7 +834,7 @@ export class AuthService {
     const absolute = absoluteExpiresAt ?? new Date(now + env.sessionAbsoluteDays * 86_400_000);
     const remainingMs = absolute.getTime() - now;
     if (remainingMs <= 0) {
-      throw new UnauthorizedException('La sesión ha expirado. Inicia sesión de nuevo.');
+      throw sessionExpired('La sesión ha expirado. Inicia sesión de nuevo.');
     }
 
     const accessToken = await this.jwtService.signAsync(

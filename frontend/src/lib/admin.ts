@@ -1,46 +1,12 @@
 import { API_URL } from './api';
 import { authFetch } from './auth';
+import { adminFetchWithDeps } from './admin-request';
 
 const STEP_UP_KEY = 'withyouly-admin-step-up';
+const REQUEST_TIMEOUT_MS = 15_000;
 
-/**
- * Petición administrativa con step-up. Si el backend pide confirmación MFA,
- * abre el diálogo global, obtiene un token breve y reintenta una vez.
- */
-export async function adminFetch(input: string, init: RequestInit = {}): Promise<Response> {
-  const withStepUp = (token: string | null): RequestInit => ({
-    ...init,
-    headers: {
-      ...(init.headers ?? {}),
-      ...(token ? { 'x-step-up': token } : {}),
-    },
-  });
-
-  const stored =
-    typeof window !== 'undefined' ? sessionStorage.getItem(STEP_UP_KEY) : null;
-  const response = await authFetch(input, withStepUp(stored));
-
-  if (response.status !== 403) {
-    return response;
-  }
-
-  let body: { code?: string } | null = null;
-  try {
-    body = (await response.clone().json()) as { code?: string };
-  } catch {
-    /* sin cuerpo */
-  }
-
-  if (body?.code === 'MFA_ENROLL_REQUIRED') {
-    window.dispatchEvent(new Event('withyouly:mfa-enroll-required'));
-    return response;
-  }
-
-  if (body?.code !== 'STEP_UP_REQUIRED') {
-    return response;
-  }
-
-  const token = await new Promise<string | null>((resolve) => {
+function waitForStepUp(): Promise<string | null> {
+  return new Promise((resolve) => {
     let settled = false;
     const finish = (value: string | null) => {
       if (settled) return;
@@ -53,13 +19,25 @@ export async function adminFetch(input: string, init: RequestInit = {}): Promise
       new CustomEvent('withyouly:step-up-required', { detail: { resolve: finish } }),
     );
   });
+}
 
-  if (!token) {
-    return response;
-  }
-
-  sessionStorage.setItem(STEP_UP_KEY, token);
-  return authFetch(input, withStepUp(token));
+/**
+ * Petición administrativa con step-up. Si el backend pide confirmación MFA,
+ * abre el diálogo global, obtiene un token breve y reintenta una vez. Cada
+ * intento tiene su propio timeout de 15 s; la espera del código no consume el
+ * presupuesto del reintento.
+ */
+export async function adminFetch(input: string, init: RequestInit = {}): Promise<Response> {
+  return adminFetchWithDeps(input, init, {
+    fetchWithAuth: authFetch,
+    waitForStepUp,
+    readStoredStepUp: () =>
+      typeof window !== 'undefined' ? sessionStorage.getItem(STEP_UP_KEY) : null,
+    storeStepUp: (token) => sessionStorage.setItem(STEP_UP_KEY, token),
+    onMfaEnrollRequired: () =>
+      window.dispatchEvent(new Event('withyouly:mfa-enroll-required')),
+    timeoutMs: REQUEST_TIMEOUT_MS,
+  });
 }
 import type { LoadResult } from './account';
 import type { ReportStatus } from './moderation';
@@ -74,6 +52,7 @@ export interface AdminUser {
   isEmailVerified: boolean;
   role: AdminRole;
   status: AdminUserStatus;
+  mfaEnabled: boolean;
   createdAt: string;
   updatedAt: string;
   characterName: string | null;
@@ -180,8 +159,6 @@ export interface AdminSupportPage {
   nextCursor: string | null;
 }
 
-const REQUEST_TIMEOUT_MS = 15_000;
-
 function safeString(value: unknown): string | null {
   return typeof value === 'string' && value.trim() !== '' ? value : null;
 }
@@ -206,10 +183,7 @@ async function request<T>(
 ): Promise<LoadResult<T>> {
   let response: Response;
   try {
-    response = await adminFetch(`${API_URL}${path}`, {
-      ...init,
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+    response = await adminFetch(`${API_URL}${path}`, init);
   } catch {
     return { status: 'error', message: 'No se pudo contactar con el servidor.' };
   }
@@ -264,6 +238,7 @@ function parseAdminUser(value: unknown): AdminUser | null {
     isEmailVerified: record.isEmailVerified === true,
     role,
     status: record.status === 'SUSPENDED' ? 'SUSPENDED' : 'ACTIVE',
+    mfaEnabled: record.mfaEnabled === true,
     createdAt: safeString(record.createdAt) ?? new Date(0).toISOString(),
     updatedAt: safeString(record.updatedAt) ?? new Date(0).toISOString(),
     characterName: safeString(record.characterName),
@@ -327,6 +302,22 @@ export function updateAdminUserStatus(
     jsonInit('PATCH', { status }),
     'No se pudo cambiar el estado de la cuenta.',
     parseAdminUser,
+  );
+}
+
+export function resetAdminUserMfa(
+  id: string,
+): Promise<LoadResult<{ id: string; mfaReset: boolean }>> {
+  return request(
+    `/admin/users/${encodeURIComponent(id)}/mfa/reset`,
+    jsonInit('POST', {}),
+    'No se pudo restablecer la verificación en dos pasos.',
+    (body) => {
+      const record = (body ?? {}) as Record<string, unknown>;
+      const userId = safeString(record.id);
+      if (!userId) return null;
+      return { id: userId, mfaReset: record.mfaReset === true };
+    },
   );
 }
 

@@ -32,6 +32,7 @@
 # - Rechaza dumps generados con -C (CREATE DATABASE) para no conectarse a otra
 #   base durante el ensayo.
 # - No uses `set -x` ni pases secretos como argumentos (son visibles en `ps`).
+#   La contraseña de la URL se exporta solo como PGPASSWORD para libpq.
 #
 # Ejemplo en la VM:
 #   sudo bash -c 'set -a; . /etc/withyouly/backup.env; set +a; \
@@ -123,6 +124,49 @@ validate_source_url() {
   [ -n "$db" ] || die 'No se pudo leer el nombre de la base de la URL de conexión.'
 }
 
+decode_uri_component() {
+  local value="$1"
+  if command -v node >/dev/null 2>&1; then
+    printf '%s' "$value" | node -e \
+      'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{process.stdout.write(decodeURIComponent(d))}catch{process.exit(1)}})'
+  else
+    printf '%s' "$value"
+  fi
+}
+
+# Separa la contraseña de la URL para no pasarla nunca en argv (visible en ps).
+# Deja PARSE_URL (sin contraseña) y PARSE_PASSWORD (vacía si no había).
+parse_connection_url() {
+  local raw="$1" scheme rest authority userinfo hostpart tail user pass
+  PARSE_URL="$raw"
+  PARSE_PASSWORD=""
+  case "$raw" in
+    postgres://*|postgresql://*) ;;
+    *) return 0 ;;
+  esac
+  scheme="${raw%%://*}"
+  rest="${raw#*://}"
+  authority="${rest%%/*}"
+  tail="${rest#"$authority"}"
+  if [[ "$authority" != *@* ]]; then
+    return 0
+  fi
+  userinfo="${authority%%@*}"
+  hostpart="${authority#*@}${tail}"
+  case "$userinfo" in
+    *:*)
+      user="${userinfo%%:*}"
+      pass="${userinfo#*:}"
+      PARSE_PASSWORD="$(decode_uri_component "$pass")" || die 'No se pudo interpretar la contraseña de la URL de conexión.'
+      if [ -n "$user" ]; then
+        PARSE_URL="${scheme}://${user}@${hostpart}"
+      else
+        PARSE_URL="${scheme}://${hostpart}"
+      fi
+      ;;
+  esac
+}
+
 drop_database() {
   "$PSQL" "$ADMIN_URL" -X -v ON_ERROR_STOP=1 -q \
     -c "DROP DATABASE IF EXISTS \"${RESTORE_DB}\"" >/dev/null 2>&1
@@ -180,6 +224,12 @@ REAL_DB_NAME=""
 if [ -n "$SOURCE_URL" ]; then
   validate_source_url "$SOURCE_URL"
   REAL_DB_NAME="$(dbname_from_url "$SOURCE_URL")"
+  parse_connection_url "$SOURCE_URL"
+  SOURCE_URL="$PARSE_URL"
+  if [ -n "$PARSE_PASSWORD" ]; then
+    # Variable de entorno para libpq: nunca se pasa la contraseña en argv.
+    export PGPASSWORD="$PARSE_PASSWORD"
+  fi
   ADMIN_URL="$(url_with_db "$SOURCE_URL" "$ADMIN_DB")"
   case "$SOURCE_URL" in
     *-pooler*)

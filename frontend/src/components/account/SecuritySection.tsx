@@ -6,6 +6,7 @@ import {
   changePassword,
   disableMfa,
   fetchMfaStatus,
+  regenerateRecoveryCodes,
   requestEmailChange,
   type Account,
   type LoadResult,
@@ -83,6 +84,10 @@ export default function SecuritySection({ account }: { account: Account }) {
   const [disablePassword, setDisablePassword] = useState('');
   const [disableCode, setDisableCode] = useState('');
   const [mfaBusy, setMfaBusy] = useState(false);
+  const [regenPassword, setRegenPassword] = useState('');
+  const [regenCode, setRegenCode] = useState('');
+  const [regenBusy, setRegenBusy] = useState(false);
+  const [regenStatus, setRegenStatus] = useState<Status>(null);
 
   useEffect(() => {
     void fetchMfaStatus().then((result) => {
@@ -176,6 +181,23 @@ export default function SecuritySection({ account }: { account: Account }) {
     setMfaPassword('');
     setMfaConfirmPassword('');
     setMfaStatus({ kind: 'ok', text: t('security.mfaEnabledToast') });
+  }
+
+  async function submitRegenerateRecoveryCodes(event: React.FormEvent) {
+    event.preventDefault();
+    setRegenBusy(true);
+    setRegenStatus(null);
+    const result = await regenerateRecoveryCodes(regenCode, regenPassword);
+    setRegenBusy(false);
+    if (result.status !== 'ok') {
+      setRegenStatus({ kind: 'error', text: result.message });
+      return;
+    }
+    setRecoveryCodes(result.data.recoveryCodes);
+    setMfa({ enabled: true, recoveryCodesRemaining: result.data.recoveryCodes.length });
+    setRegenPassword('');
+    setRegenCode('');
+    setRegenStatus({ kind: 'ok', text: t('security.recoveryRegenerated') });
   }
 
   async function submitDisableMfa(event: React.FormEvent) {
@@ -290,42 +312,93 @@ export default function SecuritySection({ account }: { account: Account }) {
         ) : null}
 
         {mfa?.enabled ? (
-          <form onSubmit={submitDisableMfa} className="stack">
-            <p className="hint" style={{ margin: 0 }}>
-              {t('security.mfaEnabledPrefix')} <b>{mfa.recoveryCodesRemaining}</b>.
-            </p>
-            <label className="field-label" style={{ marginTop: 0 }}>
-              {t('security.currentPassword')}
-              <input
-                className="field"
-                type="password"
-                autoComplete="current-password"
-                value={disablePassword}
-                onChange={(event) => setDisablePassword(event.target.value)}
-                required
-              />
-            </label>
-            <label className="field-label" style={{ marginTop: 0 }}>
-              {t('security.code6')}
-              <input
-                className="field"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                value={disableCode}
-                onChange={(event) => setDisableCode(event.target.value)}
-                required
-              />
-            </label>
-            <div>
-              <button
-                type="submit"
-                className="btn-outline"
-                disabled={mfaBusy || !disablePassword || disableCode.length < 6}
-              >
-                {mfaBusy ? t('security.disabling') : t('security.disableMfa')}
-              </button>
-            </div>
-          </form>
+          <>
+            <form onSubmit={submitDisableMfa} className="stack">
+              <p className="hint" style={{ margin: 0 }}>
+                {t('security.mfaEnabledPrefix')} <b>{mfa.recoveryCodesRemaining}</b>.
+              </p>
+              <label className="field-label" style={{ marginTop: 0 }}>
+                {t('security.currentPassword')}
+                <input
+                  className="field"
+                  type="password"
+                  autoComplete="current-password"
+                  value={disablePassword}
+                  onChange={(event) => setDisablePassword(event.target.value)}
+                  required
+                />
+              </label>
+              <label className="field-label" style={{ marginTop: 0 }}>
+                {t('security.code6')}
+                <input
+                  className="field"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  value={disableCode}
+                  onChange={(event) => setDisableCode(event.target.value)}
+                  required
+                />
+              </label>
+              <div>
+                <button
+                  type="submit"
+                  className="btn-outline"
+                  disabled={mfaBusy || !disablePassword || disableCode.length < 6}
+                >
+                  {mfaBusy ? t('security.disabling') : t('security.disableMfa')}
+                </button>
+              </div>
+            </form>
+
+            <form onSubmit={submitRegenerateRecoveryCodes} className="stack">
+              <div>
+                <b>{t('security.regenerateRecovery')}</b>
+                <p className="hint" style={{ margin: '4px 0 0' }}>
+                  {t('security.regenerateRecoveryHint')}
+                </p>
+              </div>
+              <label className="field-label" style={{ marginTop: 0 }}>
+                {t('security.currentPassword')}
+                <input
+                  className="field"
+                  type="password"
+                  autoComplete="current-password"
+                  value={regenPassword}
+                  onChange={(event) => setRegenPassword(event.target.value)}
+                  required
+                />
+              </label>
+              <label className="field-label" style={{ marginTop: 0 }}>
+                {t('security.code6')}
+                <input
+                  className="field"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  value={regenCode}
+                  onChange={(event) => setRegenCode(event.target.value)}
+                  required
+                />
+              </label>
+              {regenStatus ? (
+                <p
+                  role="status"
+                  className={regenStatus.kind === 'ok' ? 'auth-success' : 'auth-error'}
+                  style={{ margin: 0 }}
+                >
+                  {regenStatus.text}
+                </p>
+              ) : null}
+              <div>
+                <button
+                  type="submit"
+                  className="secondary"
+                  disabled={regenBusy || !regenPassword || regenCode.length < 6}
+                >
+                  {regenBusy ? t('security.regenerating') : t('security.regenerateRecovery')}
+                </button>
+              </div>
+            </form>
+          </>
         ) : mfaSetup ? (
           <form onSubmit={confirmMfaSetup} className="stack">
             <p className="hint" style={{ margin: 0 }}>

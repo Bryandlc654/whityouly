@@ -70,4 +70,34 @@ describe('JwtStrategy', () => {
       strategy.validate({ sub: 'user-1', sid: 'session-1', type: 'refresh' }),
     ).rejects.toBeInstanceOf(UnauthorizedException);
   });
+
+  it('marca los 401 de sesión con el código SESSION_EXPIRED', async () => {
+    prisma.session.findUnique.mockResolvedValue(activeSession({ revokedAt: new Date() }));
+
+    try {
+      await strategy.validate({ sub: 'user-1', sid: 'session-1', type: 'access' });
+      throw new Error('Debió fallar');
+    } catch (error) {
+      expect(error).toBeInstanceOf(UnauthorizedException);
+      expect((error as UnauthorizedException).getResponse()).toMatchObject({
+        statusCode: 401,
+        code: 'SESSION_EXPIRED',
+      });
+    }
+  });
+
+  it('marca la cuenta suspendida con ACCOUNT_INACTIVE', async () => {
+    prisma.session.findUnique.mockResolvedValue(activeSession({ user: { status: 'SUSPENDED' } }));
+
+    try {
+      await strategy.validate({ sub: 'user-1', sid: 'session-1', type: 'access' });
+      throw new Error('Debió fallar');
+    } catch (error) {
+      expect(error).toBeInstanceOf(UnauthorizedException);
+      expect((error as UnauthorizedException).getResponse()).toMatchObject({
+        statusCode: 401,
+        code: 'ACCOUNT_INACTIVE',
+      });
+    }
+  });
 });

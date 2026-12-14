@@ -213,6 +213,11 @@ export const commentsEs: Record<string, string> = {
   'security.recoveryNote': 'No se volverán a mostrar:',
   'security.mfaEnabledToast': 'Verificación en dos pasos activada.',
   'security.mfaDisabledToast': 'Verificación en dos pasos desactivada.',
+  'security.regenerateRecovery': 'Regenerar códigos de recuperación',
+  'security.regenerateRecoveryHint':
+    'Invalida los códigos anteriores y genera ocho nuevos. Confirma tu contraseña actual y un código de tu aplicación.',
+  'security.regenerating': 'Regenerando…',
+  'security.recoveryRegenerated': 'Códigos regenerados. Guarda los nuevos.',
   'security.emailTitle': 'Correo electrónico',
   'security.emailNow': 'Ahora usas',
   'security.emailVerified': ' (verificado)',
@@ -839,6 +844,11 @@ export const commentsEn: Record<string, string> = {
   'security.recoveryNote': 'They will not be shown again:',
   'security.mfaEnabledToast': 'Two-step verification enabled.',
   'security.mfaDisabledToast': 'Two-step verification disabled.',
+  'security.regenerateRecovery': 'Regenerate recovery codes',
+  'security.regenerateRecoveryHint':
+    'Invalidates the previous codes and generates eight new ones. Confirm your current password and a code from your app.',
+  'security.regenerating': 'Regenerating…',
+  'security.recoveryRegenerated': 'Codes regenerated. Save the new ones.',
   'security.emailTitle': 'Email',
   'security.emailNow': 'You currently use',
   'security.emailVerified': ' (verified)',

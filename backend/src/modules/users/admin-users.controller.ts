@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   Patch,
+  Post,
   Query,
   Req,
   UseGuards,
@@ -78,5 +79,21 @@ export class AdminUsersController {
       ipAddress: req.ip,
     });
     return result;
+  }
+
+  @Post(':id/mfa/reset')
+  @Roles('SUPERADMIN')
+  @ApiOperation({ summary: 'Restablecer MFA de una cuenta que perdió dispositivo y códigos' })
+  async resetMfa(@Req() req: AdminRequest, @Param('id') id: string) {
+    const result = await this.adminUsersService.resetMfa(req.user.userId, id);
+    await this.audit.log({
+      actorUserId: req.user.userId,
+      action: 'user.mfa_reset',
+      targetType: 'user',
+      targetId: id,
+      metadata: { sessionsRevoked: result.sessionsRevoked },
+      ipAddress: req.ip,
+    });
+    return { id: result.id, mfaReset: true };
   }
 }

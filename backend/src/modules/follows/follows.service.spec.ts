@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { FollowsService } from './follows.service.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { StoriesService } from '../stories/stories.service.js';
@@ -94,6 +95,21 @@ describe('FollowsService', () => {
       data: { followerId: 'char-1', followingCharacterId: 'char-2' },
     });
     expect(result).toEqual({ following: true });
+  });
+
+  it('tolera la carrera de doble clic con el índice único sin duplicar aviso', async () => {
+    prisma.character.findUnique.mockResolvedValue({ id: 'char-1' });
+    prisma.follower.create.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('duplicado', {
+        code: 'P2002',
+        clientVersion: '5.22.0',
+      }),
+    );
+
+    const result = await service.follow('user-1', 'LuzEnPausa');
+
+    expect(result).toEqual({ following: true });
+    expect(prisma.follower.create).toHaveBeenCalledTimes(1);
   });
 
   it('dejar de seguir borra la relación', async () => {

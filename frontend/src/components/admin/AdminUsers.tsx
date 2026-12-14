@@ -5,6 +5,7 @@ import Icon from '@/components/wy/Icon';
 import { useI18n } from '@/components/providers/I18nProvider';
 import {
   listAdminUsers,
+  resetAdminUserMfa,
   updateAdminUserRole,
   updateAdminUserStatus,
   type AdminRole,
@@ -39,6 +40,7 @@ export default function AdminUsersPanel({
   const [roleTarget, setRoleTarget] = useState<AdminUser | null>(null);
   const [roleValue, setRoleValue] = useState<AdminRole>('USER');
   const [statusTarget, setStatusTarget] = useState<AdminUser | null>(null);
+  const [mfaTarget, setMfaTarget] = useState<AdminUser | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
 
@@ -81,6 +83,28 @@ export default function AdminUsersPanel({
   const openStatus = (user: AdminUser) => {
     setStatusTarget(user);
     setActionError('');
+  };
+
+  const openMfa = (user: AdminUser) => {
+    setMfaTarget(user);
+    setActionError('');
+  };
+
+  const submitMfaReset = async () => {
+    if (!mfaTarget || busy) return;
+    setBusy(true);
+    setActionError('');
+    const result = await resetAdminUserMfa(mfaTarget.id);
+    setBusy(false);
+    if (result.status === 'ok') {
+      setUsers((prev) =>
+        prev.map((item) => (item.id === mfaTarget.id ? { ...item, mfaEnabled: false } : item)),
+      );
+      setMfaTarget(null);
+      notify(t('admin.users.mfaResetDone'));
+      return;
+    }
+    setActionError(result.message);
   };
 
   const submitRole = async () => {
@@ -224,6 +248,17 @@ export default function AdminUsersPanel({
                 >
                   {user.status === 'ACTIVE' ? t('admin.users.suspend') : t('admin.users.reactivate')}
                 </button>
+                {user.mfaEnabled ? (
+                  <button
+                    className="secondary danger-button"
+                    type="button"
+                    disabled={isSelf}
+                    title={isSelf ? t('admin.users.selfHint') : undefined}
+                    onClick={() => openMfa(user)}
+                  >
+                    {t('admin.users.resetMfa')}
+                  </button>
+                ) : null}
               </div>
             </article>
           );
@@ -289,6 +324,50 @@ export default function AdminUsersPanel({
               </button>
               <button className="primary" type="submit" disabled={busy || roleValue === roleTarget.role}>
                 {busy ? t('admin.users.saving') : t('common.save')}
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : null}
+
+      {mfaTarget ? (
+        <div className="modal-layer" role="presentation">
+          <form
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-mfa-title"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submitMfaReset();
+            }}
+          >
+            <div className="modal-head">
+              <div>
+                <h2 id="admin-mfa-title">{t('admin.users.resetMfaTitle')}</h2>
+                <p>{mfaTarget.email}</p>
+              </div>
+              <button
+                className="close"
+                type="button"
+                aria-label={t('common.close')}
+                onClick={() => setMfaTarget(null)}
+              >
+                <Icon name="x" />
+              </button>
+            </div>
+            <p className="hint">{t('admin.users.resetMfaCopy')}</p>
+            {actionError ? (
+              <p className="auth-error" role="alert">
+                {actionError}
+              </p>
+            ) : null}
+            <div className="modal-actions">
+              <button className="ghost" type="button" disabled={busy} onClick={() => setMfaTarget(null)}>
+                {t('common.cancel')}
+              </button>
+              <button className="primary" type="submit" disabled={busy}>
+                {busy ? t('admin.users.saving') : t('admin.users.resetMfaConfirm')}
               </button>
             </div>
           </form>

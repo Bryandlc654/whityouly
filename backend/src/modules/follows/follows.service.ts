@@ -90,19 +90,29 @@ export class FollowsService {
     });
 
     if (!existing) {
-      await this.prisma.follower.create({
-        data: { followerId: follower.id, followingCharacterId: target.id },
-      });
+      let created = true;
+      await this.prisma.follower
+        .create({
+          data: { followerId: follower.id, followingCharacterId: target.id },
+        })
+        .catch((error) => {
+          if (!this.isUniqueError(error)) throw error;
+          // Otro doble clic ganó la carrera: el índice único parcial impide
+          // duplicar el vínculo y no se vuelve a notificar.
+          created = false;
+        });
 
-      // Solo al crear el vínculo (no en un seguimiento repetido) y nunca a uno
-      // mismo, que ya se ha rechazado antes.
-      await this.notifications.create({
-        userId: target.userId,
-        actorCharacterId: follower.id,
-        type: NOTIFICATION_TYPES.FOLLOW,
-        entityType: NOTIFICATION_ENTITY.CHARACTER,
-        entityId: target.id,
-      });
+      if (created) {
+        // Solo al crear el vínculo (no en un seguimiento repetido) y nunca a uno
+        // mismo, que ya se ha rechazado antes.
+        await this.notifications.create({
+          userId: target.userId,
+          actorCharacterId: follower.id,
+          type: NOTIFICATION_TYPES.FOLLOW,
+          entityType: NOTIFICATION_ENTITY.CHARACTER,
+          entityId: target.id,
+        });
+      }
     }
 
     return { following: true };

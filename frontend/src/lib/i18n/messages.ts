@@ -170,6 +170,13 @@ const esBase: Messages = {
   'session.expiredCopy':
     'Por seguridad, vuelve a iniciar sesión. Tu borrador y los cambios guardados en este dispositivo se conservan.',
   'session.expiredCta': 'Iniciar sesión',
+  'logoutFailed.kicker': 'CERRAR SESIÓN',
+  'logoutFailed.title': 'No se pudo cerrar la sesión',
+  'logoutFailed.copy':
+    'No hubo respuesta del servidor. Tu sesión sigue activa en este dispositivo y en los demás hasta que se confirme el cierre. Comprueba tu conexión e inténtalo de nuevo.',
+  'logoutFailed.retry': 'Reintentar',
+  'logoutFailed.retrying': 'Reintentando…',
+  'logoutFailed.dismiss': 'Entendido',
   'auth.showPassword': 'Mostrar contraseña',
   'auth.hidePassword': 'Ocultar contraseña',
 
@@ -448,6 +455,12 @@ const esBase: Messages = {
   'admin.users.reactivateTitle': 'Reactivar cuenta',
   'admin.users.reactivateCopy': 'La cuenta podrá volver a iniciar sesión con normalidad.',
   'admin.users.statusSaved': 'Estado de la cuenta actualizado.',
+  'admin.users.resetMfa': 'Restablecer 2FA',
+  'admin.users.resetMfaTitle': 'Restablecer verificación en dos pasos',
+  'admin.users.resetMfaCopy':
+    'Se desactivará MFA y se cerrarán todas las sesiones de la cuenta. Podrá iniciar sesión con su contraseña y volver a configurarla. Queda registrado en la auditoría.',
+  'admin.users.resetMfaConfirm': 'Restablecer 2FA',
+  'admin.users.mfaResetDone': 'Verificación en dos pasos restablecida.',
 
   'admin.tab.content': 'Contenido',
   'admin.content.title': 'Contenido',
@@ -849,6 +862,13 @@ const enBase: Messages = {
   'session.expiredCopy':
     'For your security, sign in again. Your draft and changes saved on this device are preserved.',
   'session.expiredCta': 'Sign in',
+  'logoutFailed.kicker': 'SIGN OUT',
+  'logoutFailed.title': 'We could not sign you out',
+  'logoutFailed.copy':
+    'The server did not respond. Your session is still active on this device and others until the sign-out is confirmed. Check your connection and try again.',
+  'logoutFailed.retry': 'Try again',
+  'logoutFailed.retrying': 'Trying again…',
+  'logoutFailed.dismiss': 'Got it',
   'auth.showPassword': 'Show password',
   'auth.hidePassword': 'Hide password',
 
@@ -1126,6 +1146,12 @@ const enBase: Messages = {
   'admin.users.reactivateTitle': 'Reactivate account',
   'admin.users.reactivateCopy': 'The account will be able to sign in normally again.',
   'admin.users.statusSaved': 'Account status updated.',
+  'admin.users.resetMfa': 'Reset 2FA',
+  'admin.users.resetMfaTitle': 'Reset two-step verification',
+  'admin.users.resetMfaCopy':
+    'MFA will be disabled and all sessions for the account will be closed. The person can sign in with their password and set it up again. This is recorded in the audit log.',
+  'admin.users.resetMfaConfirm': 'Reset 2FA',
+  'admin.users.mfaResetDone': 'Two-step verification reset.',
 
   'admin.tab.content': 'Content',
   'admin.content.title': 'Content',

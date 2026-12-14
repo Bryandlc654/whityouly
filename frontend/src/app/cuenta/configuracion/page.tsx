@@ -12,8 +12,10 @@ export default function AccountSettingsPage() {
   const { t } = useI18n();
 
   const logout = async () => {
-    await endSession();
-    router.push('/login');
+    if (await endSession()) {
+      router.push('/login');
+
+    }
   };
 
   return (

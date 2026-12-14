@@ -3,7 +3,6 @@ import {
   ExecutionContext,
   ForbiddenException,
   Injectable,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
@@ -12,6 +11,7 @@ import type { Role } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { env } from '../../../config/env';
 import { ROLES_KEY } from '../decorators/roles.decorator';
+import { accountInactive, sessionExpired } from '../auth-error-codes';
 
 type AuthenticatedRequest = Request & { user?: { userId?: string } };
 
@@ -46,7 +46,7 @@ export class RolesGuard implements CanActivate {
     const userId = request.user?.userId;
 
     if (!userId) {
-      throw new UnauthorizedException('Sesión no autenticada.');
+      throw sessionExpired('Sesión no autenticada.');
     }
 
     // El rol se lee de la base en cada petición privilegiada en lugar de
@@ -58,7 +58,7 @@ export class RolesGuard implements CanActivate {
     });
 
     if (!account) {
-      throw new UnauthorizedException('La cuenta ya no existe.');
+      throw accountInactive('La cuenta ya no existe.');
     }
 
     if (account.status !== 'ACTIVE') {

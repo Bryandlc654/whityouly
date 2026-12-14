@@ -1,4 +1,6 @@
 import { API_URL } from './api';
+import { isSessionExpiredResponse } from './auth-errors';
+import { LOGOUT_FAILED_EVENT, performLogout } from './logout-flow';
 
 /** Evento global para que la app cierre la sesión de forma coordinada. */
 export const SESSION_EXPIRED_EVENT = 'withyouly:session-expired';
@@ -125,6 +127,13 @@ export async function authFetch(input: string, init: RequestInit = {}): Promise<
     return response;
   }
 
+  // Solo un 401 de sesión (con código SESSION_EXPIRED) renueva el token y
+  // reintenta. Un 401 de negocio —contraseña actual incorrecta, código MFA
+  // erróneo, etc.— vuelve intacto a la pantalla y conserva la sesión.
+  if (!(await isSessionExpiredResponse(response))) {
+    return response;
+  }
+
   const refreshed = await refreshAccessToken();
   if (!refreshed) {
     tokenStorage.clear();
@@ -137,16 +146,50 @@ export async function authFetch(input: string, init: RequestInit = {}): Promise<
   return fetch(input, buildInit(tokenStorage.getAccess()));
 }
 
-export async function logout(allSessions = false): Promise<void> {
-  try {
-    if (allSessions) {
-      await authFetch(`${API_URL}/auth/logout-all`, { method: 'POST' });
-    } else {
-      await fetch(`${API_URL}/auth/logout`, { method: 'POST', credentials: 'include' });
-    }
-  } catch {
-    // Ignoramos fallos de red al cerrar sesión: igualmente limpiamos el cliente.
-  } finally {
-    tokenStorage.clear();
-  }
+const LOGOUT_ATTEMPT_TIMEOUT_MS = 3_000;
+let logoutInFlight: Promise<boolean> | null = null;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+/**
+ * Cierra la sesión. Devuelve `true` solo si el servidor confirmó la revocación;
+ * si no hubo acuse conserva la sesión local, emite `withyouly:logout-failed` y
+ * devuelve `false` para que la UI no navegue como si hubiera cerrado.
+ */
+export function logout(allSessions = false): Promise<boolean> {
+  if (logoutInFlight) return logoutInFlight;
+
+  const run = performLogout(allSessions, {
+    request: async (all) => {
+      if (all) {
+        return authFetch(`${API_URL}/auth/logout-all`, {
+          method: 'POST',
+          keepalive: true,
+          signal: AbortSignal.timeout(LOGOUT_ATTEMPT_TIMEOUT_MS),
+        });
+      }
+      return fetch(`${API_URL}/auth/logout`, {
+        method: 'POST',
+        credentials: 'include',
+        keepalive: true,
+        signal: AbortSignal.timeout(LOGOUT_ATTEMPT_TIMEOUT_MS),
+      });
+    },
+    clearSession: () => tokenStorage.clear(),
+    emitFailed: (all) => {
+      window.dispatchEvent(
+        new CustomEvent(LOGOUT_FAILED_EVENT, { detail: { allSessions: all } }),
+      );
+    },
+    sleep,
+  }).finally(() => {
+    logoutInFlight = null;
+  });
+
+  logoutInFlight = run;
+  return run;
 }
