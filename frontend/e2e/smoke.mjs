@@ -1460,6 +1460,12 @@ const publicTests = [
       let logoutAttempts = 0;
       let logoutSucceeded = false;
 
+      // Fondo (árbol, emociones, notificaciones): evita 401 reales que no
+      // pertenecen a este flujo y podrían pedir refrescos adicionales.
+      await page.route(
+        /^https:\/\/(?:api\.withyouly\.com|whityouly\.onrender\.com)\//,
+        (route) => json(route, {}),
+      );
       await page.route(/\/auth\/refresh(\?|$)/, (route) => {
         refreshCount += 1;
         if (logoutSucceeded) {
