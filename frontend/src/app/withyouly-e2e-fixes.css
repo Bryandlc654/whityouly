@@ -2219,7 +2219,7 @@ html[data-theme="dark"] .wy input[type="radio"]:not([hidden]):checked{
   .wy .landing-top{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:10px}
   .wy .landing-top .brand{width:140px!important;height:36px!important;flex:0 0 auto}
   .wy .landing-top nav{width:auto;margin-left:auto;flex-wrap:nowrap!important;gap:6px}
-  .wy .landing-top nav a{display:none}
+  .wy .landing-top nav a{display:none!important}
 }
 @media(max-width:520px){
   .wy .top-actions .public-login{
