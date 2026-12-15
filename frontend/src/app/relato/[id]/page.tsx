@@ -17,6 +17,7 @@ import { viewPublicStory, viewStory, type MyStory } from '@/lib/stories';
 import PageSkeleton, { SkeletonList } from '@/components/wy/PageSkeleton';
 import JoinPrompt from '@/components/wy/JoinPrompt';
 import LanguageSwitcher from '@/components/wy/LanguageSwitcher';
+import ThemeToggle from '@/components/wy/ThemeToggle';
 import { followStory, listSupportedStoryIds, supportStory, unfollowStory, unsupportStory } from '@/lib/interactions';
 import { whatIFollow } from '@/lib/follows';
 import { rememberReturnTo } from '@/lib/returnTo';
@@ -426,6 +427,7 @@ export default function StoryPage() {
               <span className="brand-crop" role="img" aria-label="Withyouly" />
             </button>
             <div className="guest-story-actions">
+              <ThemeToggle />
               <LanguageSwitcher compact />
               <button className="ghost" type="button" onClick={() => goAuth('/login')}>
                 {t('auth.login.submit')}

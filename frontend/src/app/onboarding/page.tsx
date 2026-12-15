@@ -13,6 +13,7 @@ import { ANIMAL_AVATARS, AVATAR_PEOPLE } from '@/lib/avatar';
 import CatalogAvatarImage from '@/components/wy/CatalogAvatarImage';
 import Icon from '@/components/wy/Icon';
 import LanguageSwitcher from '@/components/wy/LanguageSwitcher';
+import ThemeToggle from '@/components/wy/ThemeToggle';
 import { consumeReturnTo } from '@/lib/returnTo';
 import { useI18n } from '@/components/providers/I18nProvider';
 import { taxonomyLabel } from '@/lib/i18n/taxonomy';
@@ -221,7 +222,10 @@ export default function OnboardingPage() {
 
   return (
     <div className="wy">
-      <div className="auth-lang"><LanguageSwitcher compact /></div>
+      <div className="auth-lang">
+        <ThemeToggle />
+        <LanguageSwitcher compact />
+      </div>
       <section className="onboarding-stage">
         <button
           className="auth-brand onboarding-brand"

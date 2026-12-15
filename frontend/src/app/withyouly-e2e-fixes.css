@@ -1529,3 +1529,140 @@ html[data-theme="dark"] .wy .section-title p{color:var(--text-soft-2)!important}
     max-height:calc(var(--visual-height,100dvh) - 16px);
   }
 }
+
+/* ==========================================================================
+   TEMA CLARO/OSCURO: botón visible en todas las vistas y contraste de acceso
+   ========================================================================== */
+
+body .wy .theme-toggle{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:42px;min-height:42px;padding:0 12px;flex:0 0 auto;
+  border:1px solid var(--line);border-radius:999px;
+  background:var(--field-strong);color:var(--ink);
+  font:inherit;font-size:.8125rem!important;font-weight:700;line-height:1;white-space:nowrap;
+  cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease;
+}
+body .wy .theme-toggle svg{width:18px;height:18px;flex:0 0 18px;color:var(--purple)}
+body .wy .theme-toggle:hover{background:var(--purple-3);border-color:var(--purple);color:var(--purple)}
+body .wy .theme-toggle:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+.wy .theme-toggle-label{display:inline-block}
+.wy .auth-lang{display:flex;align-items:center;gap:8px}
+
+@media (max-width:520px){
+  body .wy .theme-toggle{width:42px;padding:0 9px}
+  .wy .theme-toggle .theme-toggle-label{display:none}
+}
+
+/* Superficies e iconos que seguían usando fondos claros fijos. */
+html[data-theme="dark"] .wy .join-prompt-icon,
+html[data-theme="dark"] .wy .session-expired-icon,
+html[data-theme="dark"] .wy .drop-icon{background:var(--purple-3)!important;color:var(--purple)!important}
+html[data-theme="dark"] .wy .password-rules li{background:var(--field)!important;color:var(--text-soft-2)!important}
+html[data-theme="dark"] .wy .password-rules li.ok{background:var(--success-bg)!important;color:var(--success-ink)!important}
+html[data-theme="dark"] .wy .password-rules li.ok svg{color:var(--success-ink)!important}
+html[data-theme="dark"] .wy .resource-result{background:var(--field)!important;border-color:var(--line)!important;color:var(--text-soft)!important}
+html[data-theme="dark"] .wy .resource-result b{color:var(--ink)!important}
+html[data-theme="dark"] .wy .resource-result p{color:var(--text-soft-2)!important}
+html[data-theme="dark"] .wy .resource-result .text-link{color:var(--purple-2)!important}
+html[data-theme="dark"] .wy .auth-success{background:var(--success-bg)!important;border-color:var(--success-ink)!important;color:var(--success-ink)!important}
+html[data-theme="dark"] .wy .status-icon.ok{background:var(--success-bg)!important;color:var(--success-ink)!important}
+html[data-theme="dark"] .wy .login-toast small{color:var(--toast-ink)!important;opacity:.82}
+
+/* Acceso, registro, recuperación y verificación: textos que el prototipo fijó
+   en gris oscuro con !important y que quedaban ilegibles sobre superficie oscura. */
+html[data-theme="dark"] .wy .reference-form>p,
+html[data-theme="dark"] .wy .auth-form>p,
+html[data-theme="dark"] .wy .onboarding-card>p,
+html[data-theme="dark"] .wy .recovery-card>p,
+html[data-theme="dark"] .wy .auth-card>p,
+html[data-theme="dark"] .wy .auth-note,
+html[data-theme="dark"] .wy .field-hint,
+html[data-theme="dark"] .wy .availability,
+html[data-theme="dark"] .wy .remember-row,
+html[data-theme="dark"] .wy .auth-divider,
+html[data-theme="dark"] .wy .consent-row,
+html[data-theme="dark"] .wy .create-account-line,
+html[data-theme="dark"] .wy .reference-legal,
+html[data-theme="dark"] .wy .public-footer{color:var(--muted)!important}
+html[data-theme="dark"] .wy .reference-form>label,
+html[data-theme="dark"] .wy .reference-form .label-row label,
+html[data-theme="dark"] .wy .auth-form label,
+html[data-theme="dark"] .wy .onboarding-card label,
+html[data-theme="dark"] .wy .recovery-card label,
+html[data-theme="dark"] .wy .auth-card label{color:var(--text-soft)!important}
+html[data-theme="dark"] .wy .reference-form .label-row button,
+html[data-theme="dark"] .wy .create-account-line button,
+html[data-theme="dark"] .wy .create-account-line .text-link,
+html[data-theme="dark"] .wy .reference-legal button,
+html[data-theme="dark"] .wy .public-footer button,
+html[data-theme="dark"] .wy .auth-bottom button{color:var(--purple-2)!important}
+html[data-theme="dark"] .wy .reference-legal button:hover,
+html[data-theme="dark"] .wy .public-footer button:hover,
+html[data-theme="dark"] .wy .auth-bottom button:hover{color:var(--purple)!important}
+html[data-theme="dark"] .wy .reference-legal,
+html[data-theme="dark"] .wy .public-footer{border-color:var(--line)!important}
+html[data-theme="dark"] .wy .input-with-icon>svg,
+html[data-theme="dark"] .wy .password-eye{color:var(--muted)!important}
+html[data-theme="dark"] .wy .password-eye:hover{color:var(--purple)!important;background:var(--field-hover)!important}
+html[data-theme="dark"] .wy .login-shell .verify-code-input{background:var(--input-bg)!important;border-color:var(--line)!important;color:var(--ink)!important}
+html[data-theme="dark"] .wy .step-line span{background:var(--field)!important;color:var(--text-soft-2)!important}
+html[data-theme="dark"] .wy .step-line span.active{background:var(--purple)!important;color:#fff!important}
+html[data-theme="dark"] .wy .step-line span.done{background:var(--success-bg)!important;color:var(--success-ink)!important}
+html[data-theme="dark"] .wy .step-line i{background:var(--line)!important}
+
+/* Mismo comportamiento cuando el tema efectivo es oscuro por preferencia del
+   sistema (sin data-theme="dark" en el HTML). */
+@media (prefers-color-scheme:dark){
+  html:not([data-theme="light"]) .wy .join-prompt-icon,
+  html:not([data-theme="light"]) .wy .session-expired-icon,
+  html:not([data-theme="light"]) .wy .drop-icon{background:var(--purple-3)!important;color:var(--purple)!important}
+  html:not([data-theme="light"]) .wy .password-rules li{background:var(--field)!important;color:var(--text-soft-2)!important}
+  html:not([data-theme="light"]) .wy .password-rules li.ok{background:var(--success-bg)!important;color:var(--success-ink)!important}
+  html:not([data-theme="light"]) .wy .password-rules li.ok svg{color:var(--success-ink)!important}
+  html:not([data-theme="light"]) .wy .resource-result{background:var(--field)!important;border-color:var(--line)!important;color:var(--text-soft)!important}
+  html:not([data-theme="light"]) .wy .resource-result b{color:var(--ink)!important}
+  html:not([data-theme="light"]) .wy .resource-result p{color:var(--text-soft-2)!important}
+  html:not([data-theme="light"]) .wy .resource-result .text-link{color:var(--purple-2)!important}
+  html:not([data-theme="light"]) .wy .auth-success{background:var(--success-bg)!important;border-color:var(--success-ink)!important;color:var(--success-ink)!important}
+  html:not([data-theme="light"]) .wy .status-icon.ok{background:var(--success-bg)!important;color:var(--success-ink)!important}
+  html:not([data-theme="light"]) .wy .login-toast small{color:var(--toast-ink)!important;opacity:.82}
+  html:not([data-theme="light"]) .wy .reference-form>p,
+  html:not([data-theme="light"]) .wy .auth-form>p,
+  html:not([data-theme="light"]) .wy .onboarding-card>p,
+  html:not([data-theme="light"]) .wy .recovery-card>p,
+  html:not([data-theme="light"]) .wy .auth-card>p,
+  html:not([data-theme="light"]) .wy .auth-note,
+  html:not([data-theme="light"]) .wy .field-hint,
+  html:not([data-theme="light"]) .wy .availability,
+  html:not([data-theme="light"]) .wy .remember-row,
+  html:not([data-theme="light"]) .wy .auth-divider,
+  html:not([data-theme="light"]) .wy .consent-row,
+  html:not([data-theme="light"]) .wy .create-account-line,
+  html:not([data-theme="light"]) .wy .reference-legal,
+  html:not([data-theme="light"]) .wy .public-footer{color:var(--muted)!important}
+  html:not([data-theme="light"]) .wy .reference-form>label,
+  html:not([data-theme="light"]) .wy .reference-form .label-row label,
+  html:not([data-theme="light"]) .wy .auth-form label,
+  html:not([data-theme="light"]) .wy .onboarding-card label,
+  html:not([data-theme="light"]) .wy .recovery-card label,
+  html:not([data-theme="light"]) .wy .auth-card label{color:var(--text-soft)!important}
+  html:not([data-theme="light"]) .wy .reference-form .label-row button,
+  html:not([data-theme="light"]) .wy .create-account-line button,
+  html:not([data-theme="light"]) .wy .create-account-line .text-link,
+  html:not([data-theme="light"]) .wy .reference-legal button,
+  html:not([data-theme="light"]) .wy .public-footer button,
+  html:not([data-theme="light"]) .wy .auth-bottom button{color:var(--purple-2)!important}
+  html:not([data-theme="light"]) .wy .reference-legal button:hover,
+  html:not([data-theme="light"]) .wy .public-footer button:hover,
+  html:not([data-theme="light"]) .wy .auth-bottom button:hover{color:var(--purple)!important}
+  html:not([data-theme="light"]) .wy .reference-legal,
+  html:not([data-theme="light"]) .wy .public-footer{border-color:var(--line)!important}
+  html:not([data-theme="light"]) .wy .input-with-icon>svg,
+  html:not([data-theme="light"]) .wy .password-eye{color:var(--muted)!important}
+  html:not([data-theme="light"]) .wy .password-eye:hover{color:var(--purple)!important;background:var(--field-hover)!important}
+  html:not([data-theme="light"]) .wy .login-shell .verify-code-input{background:var(--input-bg)!important;border-color:var(--line)!important;color:var(--ink)!important}
+  html:not([data-theme="light"]) .wy .step-line span{background:var(--field)!important;color:var(--text-soft-2)!important}
+  html:not([data-theme="light"]) .wy .step-line span.active{background:var(--purple)!important;color:#fff!important}
+  html:not([data-theme="light"]) .wy .step-line span.done{background:var(--success-bg)!important;color:var(--success-ink)!important}
+  html:not([data-theme="light"]) .wy .step-line i{background:var(--line)!important}
+}

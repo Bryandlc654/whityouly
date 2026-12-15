@@ -646,6 +646,76 @@ const publicTests = [
     },
   },
   {
+    name: 'tema: botón visible, cambio a claro/oscuro y persistencia SSR',
+    viewport: VIEWPORTS.desktop,
+    async run(page) {
+      const themeState = () =>
+        page.evaluate(() => {
+          const root = document.documentElement;
+          const toggle = document.querySelector('.theme-toggle');
+          return {
+            attr: root.dataset.theme ?? null,
+            storage: window.localStorage.getItem('withyouly-theme'),
+            cookie: document.cookie,
+            label: toggle?.getAttribute('aria-label') ?? '',
+            text: (toggle?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+            visible: Boolean(toggle) && toggle.getBoundingClientRect().width > 0,
+          };
+        });
+
+      await goto(page, '/login');
+      await page.locator('#identifier').waitFor({ state: 'visible' });
+      const initial = await themeState();
+      assert(initial.visible, 'El botón de tema no está visible en /login');
+      assertIncludes(initial.label, 'Cambiar a modo oscuro', 'Etiqueta inicial del botón de tema');
+      assertIncludes(initial.text, 'Modo oscuro', 'Texto inicial del botón de tema');
+
+      await page.locator('.theme-toggle').click();
+      await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+      const dark = await themeState();
+      assertEqual(dark.attr, 'dark', 'data-theme tras cambiar a oscuro');
+      assertEqual(dark.storage, 'dark', 'localStorage tras cambiar a oscuro');
+      assertIncludes(dark.cookie, 'withyouly-theme=dark', 'Cookie tras cambiar a oscuro');
+      assertIncludes(dark.label, 'Cambiar a modo claro', 'Etiqueta para volver a claro');
+      assertIncludes(dark.text, 'Modo claro', 'Texto para volver a claro');
+
+      const token = await page.context().cookies();
+      const serverDark = await page.context().request.get(BASE_URL + '/login', {
+        headers: { Cookie: token.map((item) => `${item.name}=${item.value}`).join('; ') },
+      });
+      assertIncludes(await serverDark.text(), 'data-theme="dark"', 'HTML SSR con tema oscuro');
+
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.locator('#identifier').waitFor({ state: 'visible' });
+      assertEqual((await themeState()).attr, 'dark', 'Tema oscuro persiste tras recargar');
+
+      await goto(page, '/presentacion');
+      await page.locator('.theme-toggle').waitFor({ state: 'visible' });
+      await page.locator('.theme-toggle').click();
+      await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+      const light = await themeState();
+      assertEqual(light.attr, 'light', 'data-theme tras cambiar a claro');
+      assertEqual(light.storage, 'light', 'localStorage tras cambiar a claro');
+      assertIncludes(light.cookie, 'withyouly-theme=light', 'Cookie tras cambiar a claro');
+      assertIncludes(light.label, 'Cambiar a modo oscuro', 'Etiqueta tras volver a claro');
+      assertIncludes(light.text, 'Modo oscuro', 'Texto tras volver a claro');
+
+      // Modo sistema oscuro sin cookie: el botón debe ofrecer pasar a claro, no a oscuro.
+      await page.context().clearCookies();
+      await page.evaluate(() => window.localStorage.removeItem('withyouly-theme'));
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await goto(page, '/presentacion');
+      await page.locator('.theme-toggle').waitFor({ state: 'visible' });
+      const systemDark = await themeState();
+      assertEqual(systemDark.attr, null, 'Sin data-theme en modo sistema');
+      assertIncludes(systemDark.label, 'Cambiar a modo claro', 'Acción correcta en sistema oscuro');
+      await page.locator('.theme-toggle').click();
+      await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+      assertEqual((await themeState()).attr, 'light', 'Pasa a claro desde sistema oscuro');
+      return 'botón visible en login/presentación, claro/oscuro y persistencia SSR verificados';
+    },
+  },
+  {
     name: 'login 360px: selector visible y sin desbordamiento horizontal',
     viewport: VIEWPORTS.small,
     async run(page) {

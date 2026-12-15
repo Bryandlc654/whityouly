@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import Icon from '@/components/wy/Icon';
+import ThemeToggle from '@/components/wy/ThemeToggle';
 import type { IconName } from '@/components/wy/icons';
 import { DEFAULT_LANGUAGE, translate, type Language } from '@/lib/i18n/messages';
 
@@ -45,7 +46,8 @@ export default async function Home() {
           <span className="brand" style={{ width: 190, height: 44 }}>
             <span className="brand-crop" role="img" aria-label="Withyouly" />
           </span>
-          <nav style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <nav style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <ThemeToggle />
             <Link href="/login" className="secondary" style={{ textDecoration: 'none' }}>
               {t('presentation.signIn')}
             </Link>

@@ -187,7 +187,7 @@ export default function PreferencesSection({ account, onSaved }: Props) {
             setPreferences((prev) => ({ ...prev, language: next }));
             if (next === 'es' || next === 'en') setLanguage(next as Language);
           }}
-          style={{ width: '100%', minHeight: 44, padding: '9px 11px', border: '1px solid #b9bdc6', borderRadius: 11 }}
+          style={{ width: '100%', minHeight: 44, padding: '9px 11px', border: '1px solid var(--line)', borderRadius: 11, background: 'var(--input-bg)', color: 'var(--ink)' }}
         >
           {languageOptions.map((item) => (
             <option key={item.code} value={item.code}>{item.label}</option>
@@ -204,7 +204,7 @@ export default function PreferencesSection({ account, onSaved }: Props) {
           id="preferenceCountry"
           value={preferences.countryCode ?? ''}
           onChange={(event) => setPreferences((prev) => ({ ...prev, countryCode: event.target.value || null }))}
-          style={{ width: '100%', minHeight: 44, padding: '9px 11px', border: '1px solid #b9bdc6', borderRadius: 11 }}
+          style={{ width: '100%', minHeight: 44, padding: '9px 11px', border: '1px solid var(--line)', borderRadius: 11, background: 'var(--input-bg)', color: 'var(--ink)' }}
         >
           <option value="">{t('prefs.noCountry')}</option>
           {COUNTRIES.map((country) => (

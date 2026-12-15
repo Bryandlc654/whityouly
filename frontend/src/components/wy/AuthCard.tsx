@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import LanguageSwitcher from './LanguageSwitcher';
+import ThemeToggle from './ThemeToggle';
 
 interface AuthCardProps {
   title?: string;
@@ -34,6 +35,7 @@ export default function AuthCard({
     return (
       <div className="wy">
         <div className="auth-lang">
+          <ThemeToggle />
           <LanguageSwitcher compact />
         </div>
         <section className="login-shell">
@@ -70,6 +72,7 @@ export default function AuthCard({
   const card = (
     <div className="auth-card card">
       <div className="auth-lang auth-lang-inline">
+        <ThemeToggle />
         <LanguageSwitcher compact />
       </div>
       <div className="auth-logo" role="img" aria-label="Withyouly" />

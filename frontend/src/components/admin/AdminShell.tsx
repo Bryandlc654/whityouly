@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import Icon from '@/components/wy/Icon';
 import LanguageSwitcher from '@/components/wy/LanguageSwitcher';
+import ThemeToggle from '@/components/wy/ThemeToggle';
 import { useI18n } from '@/components/providers/I18nProvider';
 import type { Account } from '@/lib/account';
 import { ADMIN_TABS } from './nav';
@@ -119,6 +120,7 @@ export default function AdminShell({
             <span className="admin-role-badge">
               <Icon name="shield" /> {account.role}
             </span>
+            <ThemeToggle />
             <LanguageSwitcher />
           </div>
         </header>
