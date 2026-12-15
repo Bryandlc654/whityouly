@@ -27,10 +27,10 @@ const READING_SIZES: { value: AccountPreferences['readingSize']; labelKey: strin
   { value: 'LARGER', labelKey: 'reading.larger' },
 ];
 
-const THEMES: { value: Theme; labelKey: string }[] = [
-  { value: 'light', labelKey: 'prefs.themeLight' },
-  { value: 'dark', labelKey: 'prefs.themeDark' },
-  { value: 'system', labelKey: 'prefs.themeSystem' },
+const THEMES: { value: Theme; labelKey: string; icon: 'sun' | 'moon' | 'settings' }[] = [
+  { value: 'light', labelKey: 'prefs.themeLight', icon: 'sun' },
+  { value: 'dark', labelKey: 'prefs.themeDark', icon: 'moon' },
+  { value: 'system', labelKey: 'prefs.themeSystem', icon: 'settings' },
 ];
 
 export default function PreferencesSection({ account, onSaved }: Props) {
@@ -130,14 +130,14 @@ export default function PreferencesSection({ account, onSaved }: Props) {
         <p className="hint" style={{ margin: '0 0 8px' }}>
           {t('prefs.themeHint')}
         </p>
-        <div className="segmented" role="group" aria-label={t('prefs.theme')}>
+        <div className="segmented theme-choice-grid" role="group" aria-label={t('prefs.theme')}>
           {THEMES.map((option) => {
             const active = normalizeTheme(preferences.theme) === option.value;
             return (
               <button
                 key={option.value}
                 type="button"
-                className={active ? 'active' : undefined}
+                className={`choice-card${active ? ' active' : ''}`}
                 aria-pressed={active}
                 onClick={() => {
                   // Se aplica al instante para previsualizar; el guardado de la
@@ -146,7 +146,9 @@ export default function PreferencesSection({ account, onSaved }: Props) {
                   setTheme(option.value);
                 }}
               >
-                {t(option.labelKey)}
+                <span className="choice-radio" aria-hidden="true" />
+                <Icon name={option.icon} />
+                <span>{t(option.labelKey)}</span>
               </button>
             );
           })}

@@ -11,41 +11,57 @@ html {
   --brand-rgb-2: 98, 70, 245;
 }
 
-/* ---------- Selector de paleta en Ajustes ---------- */
+/* ---------- Selector de paleta en Apariencia ---------- */
 .wy .palette-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
   margin-top: 8px;
 }
 .wy .palette-option {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 10px;
+  justify-content: center;
+  gap: 9px;
+  min-height: 62px;
+  padding: 20px 10px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--surface);
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  text-align: left;
+  font-size: 14px;
+  font-weight: 650;
+  text-align: center;
   cursor: pointer;
+}
+.wy .palette-option::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  background: transparent;
 }
 .wy .palette-option:hover {
   border-color: var(--purple);
   background: var(--purple-3);
 }
 .wy .palette-option.active {
-  border-color: var(--purple);
+  border: 2px solid var(--purple);
+  padding: 19px 9px;
   background: var(--purple-3);
   color: var(--purple);
-  box-shadow: inset 0 0 0 1px var(--purple);
+  box-shadow: none;
+}
+.wy .palette-option.active::before {
+  border-color: var(--purple);
+  background: radial-gradient(circle, var(--purple) 0 3.5px, transparent 4px);
 }
 .wy .palette-option:focus-visible {
-  outline: 3px solid rgba(var(--brand-rgb), .35);
+  outline: 2px solid var(--purple);
   outline-offset: 2px;
 }
 .wy .palette-swatch {
@@ -55,6 +71,11 @@ html {
   border-radius: 50%;
   background: linear-gradient(135deg, var(--swatch-a), var(--swatch-b));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35), 0 0 0 1px var(--line);
+}
+@media (max-width: 760px) {
+  .wy .palette-grid { gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wy .palette-option { padding: 16px 8px; font-size: 13px; }
+  .wy .palette-option.active { padding: 15px 7px; }
 }
 
 /* ---------- Océano · claro ---------- */
@@ -150,13 +171,13 @@ html[data-palette="rose"] .wy {
 /* ---------- Océano · oscuro ---------- */
 html[data-theme="dark"][data-palette="ocean"],
 html[data-theme="dark"][data-palette="ocean"] .wy {
-  --purple: #5FC3DE;
+  --purple: #7CD8F1;
   --purple-2: #8FDDF0;
-  --purple-3: #13303B;
-  --primary-a: #007A9A;
-  --primary-b: #007E9F;
-  --brand-rgb: 95, 195, 222;
-  --brand-rgb-2: 95, 195, 222;
+  --purple-3: #173744;
+  --primary-a: #006D8F;
+  --primary-b: #006D8F;
+  --brand-rgb: 124, 216, 241;
+  --brand-rgb-2: 124, 216, 241;
   --secondary-border: #3C7385;
   --tag-update-bg: #13303B;
   --tag-update-ink: #5FC3DE;
@@ -186,13 +207,13 @@ html[data-theme="dark"][data-palette="ocean"] .wy {
 /* ---------- Bosque · oscuro ---------- */
 html[data-theme="dark"][data-palette="forest"],
 html[data-theme="dark"][data-palette="forest"] .wy {
-  --purple: #6ED8AE;
+  --purple: #8BDBB7;
   --purple-2: #9AE8C8;
-  --purple-3: #14382B;
-  --primary-a: #2C7E60;
-  --primary-b: #2E8263;
-  --brand-rgb: 110, 216, 174;
-  --brand-rgb-2: 110, 216, 174;
+  --purple-3: #203D32;
+  --primary-a: #246C52;
+  --primary-b: #246C52;
+  --brand-rgb: 139, 219, 183;
+  --brand-rgb-2: 139, 219, 183;
   --secondary-border: #4A8C73;
   --tag-update-bg: #14382B;
   --tag-update-ink: #6ED8AE;
@@ -222,13 +243,13 @@ html[data-theme="dark"][data-palette="forest"] .wy {
 /* ---------- Rosa · oscuro ---------- */
 html[data-theme="dark"][data-palette="rose"],
 html[data-theme="dark"][data-palette="rose"] .wy {
-  --purple: #F18CBC;
+  --purple: #F2A2C9;
   --purple-2: #F7B3D3;
-  --purple-3: #3D1B2D;
-  --primary-a: #B43673;
-  --primary-b: #B03A73;
-  --brand-rgb: 241, 140, 188;
-  --brand-rgb-2: 241, 140, 188;
+  --purple-3: #45263A;
+  --primary-a: #A42C65;
+  --primary-b: #A42C65;
+  --brand-rgb: 242, 162, 201;
+  --brand-rgb-2: 242, 162, 201;
   --secondary-border: #9B5A78;
   --tag-update-bg: #3D1B2D;
   --tag-update-ink: #F18CBC;
@@ -258,13 +279,13 @@ html[data-theme="dark"][data-palette="rose"] .wy {
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"])[data-palette="ocean"],
   html:not([data-theme="light"])[data-palette="ocean"] .wy {
-    --purple: #5FC3DE;
+    --purple: #7CD8F1;
     --purple-2: #8FDDF0;
-    --purple-3: #13303B;
-    --primary-a: #007A9A;
-    --primary-b: #007E9F;
-    --brand-rgb: 95, 195, 222;
-    --brand-rgb-2: 95, 195, 222;
+    --purple-3: #173744;
+    --primary-a: #006D8F;
+    --primary-b: #006D8F;
+    --brand-rgb: 124, 216, 241;
+    --brand-rgb-2: 124, 216, 241;
     --secondary-border: #3C7385;
     --tag-update-bg: #13303B;
     --tag-update-ink: #5FC3DE;
@@ -292,13 +313,13 @@ html[data-theme="dark"][data-palette="rose"] .wy {
   }
   html:not([data-theme="light"])[data-palette="forest"],
   html:not([data-theme="light"])[data-palette="forest"] .wy {
-    --purple: #6ED8AE;
+    --purple: #8BDBB7;
     --purple-2: #9AE8C8;
-    --purple-3: #14382B;
-    --primary-a: #2C7E60;
-    --primary-b: #2E8263;
-    --brand-rgb: 110, 216, 174;
-    --brand-rgb-2: 110, 216, 174;
+    --purple-3: #203D32;
+    --primary-a: #246C52;
+    --primary-b: #246C52;
+    --brand-rgb: 139, 219, 183;
+    --brand-rgb-2: 139, 219, 183;
     --secondary-border: #4A8C73;
     --tag-update-bg: #14382B;
     --tag-update-ink: #6ED8AE;
@@ -326,13 +347,13 @@ html[data-theme="dark"][data-palette="rose"] .wy {
   }
   html:not([data-theme="light"])[data-palette="rose"],
   html:not([data-theme="light"])[data-palette="rose"] .wy {
-    --purple: #F18CBC;
+    --purple: #F2A2C9;
     --purple-2: #F7B3D3;
-    --purple-3: #3D1B2D;
-    --primary-a: #B43673;
-    --primary-b: #B03A73;
-    --brand-rgb: 241, 140, 188;
-    --brand-rgb-2: 241, 140, 188;
+    --purple-3: #45263A;
+    --primary-a: #A42C65;
+    --primary-b: #A42C65;
+    --brand-rgb: 242, 162, 201;
+    --brand-rgb-2: 242, 162, 201;
     --secondary-border: #9B5A78;
     --tag-update-bg: #3D1B2D;
     --tag-update-ink: #F18CBC;

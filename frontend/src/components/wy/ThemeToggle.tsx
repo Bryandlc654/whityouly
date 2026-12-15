@@ -15,7 +15,6 @@ export default function ThemeToggle({ syncAccount = false }: { syncAccount?: boo
   const { resolvedTheme, toggleTheme } = useTheme();
   const nextTheme = resolvedTheme === 'dark' ? 'light' : 'dark';
   const actionLabel = t(nextTheme === 'light' ? 'theme.toggleToLight' : 'theme.toggleToDark');
-  const visibleLabel = t(nextTheme === 'light' ? 'theme.lightMode' : 'theme.darkMode');
 
   const handleToggle = () => {
     const target = nextTheme;
@@ -32,7 +31,7 @@ export default function ThemeToggle({ syncAccount = false }: { syncAccount?: boo
 
   return (
     <button
-      className="theme-toggle"
+      className="icon-btn theme-toggle"
       type="button"
       onClick={handleToggle}
       aria-label={actionLabel}
@@ -41,7 +40,6 @@ export default function ThemeToggle({ syncAccount = false }: { syncAccount?: boo
       data-theme-current={resolvedTheme}
     >
       <Icon name={nextTheme === 'light' ? 'sun' : 'moon'} />
-      <span className="theme-toggle-label">{visibleLabel}</span>
     </button>
   );
 }

@@ -49,7 +49,7 @@ export default async function Home() {
           </span>
           <nav style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <ThemeToggle />
-            <LanguageSwitcher compact />
+            <LanguageSwitcher short />
             <Link href="/login" className="secondary" style={{ textDecoration: 'none' }}>
               {t('presentation.signIn')}
             </Link>

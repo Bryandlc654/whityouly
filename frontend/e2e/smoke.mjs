@@ -668,7 +668,7 @@ const publicTests = [
       const initial = await themeState();
       assert(initial.visible, 'El botón de tema no está visible en /login');
       assertIncludes(initial.label, 'Cambiar a modo oscuro', 'Etiqueta inicial del botón de tema');
-      assertIncludes(initial.text, 'Modo oscuro', 'Texto inicial del botón de tema');
+      assert((await page.locator('.theme-toggle svg').count()) > 0, 'El botón de tema debe mostrar su icono');
 
       const clickToggleTo = async (expected) => {
         for (let attempt = 0; attempt < 8; attempt += 1) {
@@ -701,7 +701,6 @@ const publicTests = [
       assertEqual(dark.storage, 'dark', 'localStorage tras cambiar a oscuro');
       assertIncludes(dark.cookie, 'withyouly-theme=dark', 'Cookie tras cambiar a oscuro');
       assertIncludes(dark.label, 'Cambiar a modo claro', 'Etiqueta para volver a claro');
-      assertIncludes(dark.text, 'Modo claro', 'Texto para volver a claro');
 
       const token = await page.context().cookies();
       const serverDark = await page.context().request.get(BASE_URL + '/login', {
@@ -721,7 +720,6 @@ const publicTests = [
       assertEqual(light.storage, 'light', 'localStorage tras cambiar a claro');
       assertIncludes(light.cookie, 'withyouly-theme=light', 'Cookie tras cambiar a claro');
       assertIncludes(light.label, 'Cambiar a modo oscuro', 'Etiqueta tras volver a claro');
-      assertIncludes(light.text, 'Modo oscuro', 'Texto tras volver a claro');
 
       // Modo sistema oscuro sin cookie: el botón debe ofrecer pasar a claro, no a oscuro.
       await page.context().clearCookies();
@@ -1360,9 +1358,9 @@ const publicTests = [
       assertEqual(await group.locator('.palette-option').count(), 4, 'Cantidad de paletas');
 
       const cases = [
-        { label: 'Océano', value: 'ocean', light: '#006d8f', dark: '#5fc3de', rgb: '95,195,222' },
-        { label: 'Bosque', value: 'forest', light: '#246c52', dark: '#6ed8ae', rgb: '110,216,174' },
-        { label: 'Rosa', value: 'rose', light: '#a42c65', dark: '#f18cbc', rgb: '241,140,188' },
+        { label: 'Océano', value: 'ocean', light: '#006d8f', dark: '#7cd8f1', rgb: '124,216,241' },
+        { label: 'Bosque', value: 'forest', light: '#246c52', dark: '#8bdbb7', rgb: '139,219,183' },
+        { label: 'Rosa', value: 'rose', light: '#a42c65', dark: '#f2a2c9', rgb: '242,162,201' },
       ];
 
       for (const item of cases) {
@@ -1380,9 +1378,9 @@ const publicTests = [
       const dark = await paletteState();
       assertEqual(dark.attr, 'rose', 'Paleta se mantiene al cambiar de tema');
       assertEqual(dark.theme, 'dark', 'Tema oscuro activo');
-      assertEqual(dark.purple, '#f18cbc', '--purple oscuro de Rosa');
-      assertEqual(dark.primaryA, '#b43673', '--primary-a oscuro de Rosa');
-      assertEqual(dark.brandRgb, '241,140,188', '--brand-rgb oscuro de Rosa');
+      assertEqual(dark.purple, '#f2a2c9', '--purple oscuro de Rosa');
+      assertEqual(dark.primaryA, '#a42c65', '--primary-a oscuro de Rosa');
+      assertEqual(dark.brandRgb, '242,162,201', '--brand-rgb oscuro de Rosa');
       const activePressed = await group
         .locator('.palette-option.active')
         .getAttribute('aria-pressed');
@@ -1394,7 +1392,7 @@ const publicTests = [
       const reloaded = await paletteState();
       assertEqual(reloaded.attr, 'rose', 'Paleta persiste tras recargar');
       assertEqual(reloaded.theme, 'dark', 'Tema persiste tras recargar');
-      assertEqual(reloaded.purple, '#f18cbc', '--purple oscuro persiste');
+      assertEqual(reloaded.purple, '#f2a2c9', '--purple oscuro persiste');
 
       const serverHtml = await page.context().request.get(BASE_URL + '/login');
       const html = await serverHtml.text();

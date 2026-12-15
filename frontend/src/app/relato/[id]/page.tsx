@@ -428,7 +428,7 @@ export default function StoryPage() {
             </button>
             <div className="guest-story-actions">
               <ThemeToggle />
-              <LanguageSwitcher compact />
+              <LanguageSwitcher short />
               <button className="ghost" type="button" onClick={() => goAuth('/login')}>
                 {t('auth.login.submit')}
               </button>

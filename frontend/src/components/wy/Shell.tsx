@@ -83,10 +83,19 @@ function TopBar({
         <HeaderSearch onOpenStory={onOpenStory} />
         <div className="top-actions">
           <ThemeToggle syncAccount={!publicView} />
-          <LanguageSwitcher />
+          <LanguageSwitcher short />
           {publicView ? (
             showAccess ? (
               <>
+                <button
+                  className="icon-btn topbar-public-help"
+                  type="button"
+                  onClick={() => router.push('/ayuda')}
+                  aria-label={t('nav.help')}
+                  title={t('nav.help')}
+                >
+                  <Icon name="help" />
+                </button>
                 <button
                   className="text-link public-explore"
                   type="button"
