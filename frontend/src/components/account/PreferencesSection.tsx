@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { savePreferences, type Account, type AccountPreferences } from '@/lib/account';
 import Icon from '@/components/wy/Icon';
 import { COUNTRIES, LANGUAGES } from '@/lib/locales';
@@ -46,6 +46,18 @@ export default function PreferencesSection({ account, onSaved }: Props) {
   const languageOptions = LANGUAGES.filter((item) =>
     (SUPPORTED_LANGUAGES as readonly string[]).includes(item.code),
   );
+
+  // El botón de la cabecera guarda el tema en la cuenta; si esta pantalla está
+  // abierta, mantiene el selector sincronizado con esa preferencia.
+  useEffect(() => {
+    const onThemePreference = (event: Event) => {
+      const next = normalizeTheme((event as CustomEvent<string>).detail);
+      setPreferences((prev) => ({ ...prev, theme: next }));
+      onSaved({ ...account, preferences: { ...account.preferences, theme: next } });
+    };
+    window.addEventListener('withyouly:theme-preference', onThemePreference);
+    return () => window.removeEventListener('withyouly:theme-preference', onThemePreference);
+  }, [account, onSaved]);
 
   const dirty =
     preferences.theme !== account.preferences.theme ||

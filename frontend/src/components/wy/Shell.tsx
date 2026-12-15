@@ -82,7 +82,7 @@ function TopBar({
         </button>
         <HeaderSearch onOpenStory={onOpenStory} />
         <div className="top-actions">
-          <ThemeToggle />
+          <ThemeToggle syncAccount={!publicView} />
           <LanguageSwitcher />
           {publicView ? (
             showAccess ? (

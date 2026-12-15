@@ -670,8 +670,24 @@ const publicTests = [
       assertIncludes(initial.label, 'Cambiar a modo oscuro', 'Etiqueta inicial del botón de tema');
       assertIncludes(initial.text, 'Modo oscuro', 'Texto inicial del botón de tema');
 
-      await page.locator('.theme-toggle').click();
-      await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+      const clickToggleTo = async (expected) => {
+        for (let attempt = 0; attempt < 8; attempt += 1) {
+          await page.locator('.theme-toggle').click();
+          try {
+            await page.waitForFunction(
+              (value) => document.documentElement.dataset.theme === value,
+              expected,
+              { timeout: 1500 },
+            );
+            return;
+          } catch {
+            /* aún hidratando: reintenta el clic */
+          }
+        }
+        throw new Error(`El botón de tema no cambió data-theme a ${expected}`);
+      };
+
+      await clickToggleTo('dark');
       const dark = await themeState();
       assertEqual(dark.attr, 'dark', 'data-theme tras cambiar a oscuro');
       assertEqual(dark.storage, 'dark', 'localStorage tras cambiar a oscuro');
@@ -691,8 +707,7 @@ const publicTests = [
 
       await goto(page, '/presentacion');
       await page.locator('.theme-toggle').waitFor({ state: 'visible' });
-      await page.locator('.theme-toggle').click();
-      await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+      await clickToggleTo('light');
       const light = await themeState();
       assertEqual(light.attr, 'light', 'data-theme tras cambiar a claro');
       assertEqual(light.storage, 'light', 'localStorage tras cambiar a claro');
@@ -709,8 +724,7 @@ const publicTests = [
       const systemDark = await themeState();
       assertEqual(systemDark.attr, null, 'Sin data-theme en modo sistema');
       assertIncludes(systemDark.label, 'Cambiar a modo claro', 'Acción correcta en sistema oscuro');
-      await page.locator('.theme-toggle').click();
-      await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+      await clickToggleTo('light');
       assertEqual((await themeState()).attr, 'light', 'Pasa a claro desde sistema oscuro');
       return 'botón visible en login/presentación, claro/oscuro y persistencia SSR verificados';
     },

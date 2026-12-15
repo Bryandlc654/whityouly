@@ -120,7 +120,7 @@ export default function AdminShell({
             <span className="admin-role-badge">
               <Icon name="shield" /> {account.role}
             </span>
-            <ThemeToggle />
+            <ThemeToggle syncAccount />
             <LanguageSwitcher />
           </div>
         </header>
