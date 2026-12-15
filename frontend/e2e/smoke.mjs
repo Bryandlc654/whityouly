@@ -675,7 +675,15 @@ const publicTests = [
           await page.locator('.theme-toggle').click();
           try {
             await page.waitForFunction(
-              (value) => document.documentElement.dataset.theme === value,
+              (value) => {
+                const toggle = document.querySelector('.theme-toggle');
+                const next = value === 'light' ? 'dark' : 'light';
+                return (
+                  document.documentElement.dataset.theme === value &&
+                  toggle?.getAttribute('data-theme-current') === value &&
+                  toggle?.getAttribute('data-theme-next') === next
+                );
+              },
               expected,
               { timeout: 1500 },
             );
