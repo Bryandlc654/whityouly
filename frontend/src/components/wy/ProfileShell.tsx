@@ -141,6 +141,7 @@ export default function ProfileShell({
   };
 
   const isMember = publicPage ? session === 'member' : session !== 'guest';
+  const isHelpPage = Boolean(pathname?.startsWith('/ayuda'));
 
   return (
     <WyFrame
@@ -153,7 +154,7 @@ export default function ProfileShell({
       toast={toast}
       unreadNotifications={isMember ? unreadCount : 0}
       publicView={!isMember}
-      showAccess={publicPage && session === 'guest'}
+      showAccess={session === 'guest'}
       overlay={
         reader ? (
           <StoryViewer storyId={reader.id} title={reader.title} onClose={() => setReader(null)} />
@@ -170,7 +171,7 @@ export default function ProfileShell({
         ) : null
       }
     >
-      {session === 'guest' ? (
+      {session === 'guest' && !isHelpPage ? (
         <JoinPrompt
           variant="card"
           returnTo={pathname || '/'}

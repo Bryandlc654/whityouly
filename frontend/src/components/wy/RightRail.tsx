@@ -173,7 +173,7 @@ export default function RightRail({
       key,
       label: t(labelKey),
       value,
-      color: value ? EMOTION[name]?.color ?? day?.emotion?.colorHex ?? '#E5E7EB' : '#E5E7EB',
+      color: value ? EMOTION[name]?.color ?? day?.emotion?.colorHex ?? 'var(--bar-empty)' : 'var(--bar-empty)',
       title: value ? `${moodName(t, name)} ${value}/10` : t('rail.noRecordDay'),
     };
   });
@@ -222,7 +222,7 @@ export default function RightRail({
               {weekly.map((day) => (
                 <span
                   key={day.key}
-                  style={{ height: `${day.value ? day.value * 8 : 2}%`, ['--bar' as string]: day.color }}
+                  style={{ height: day.value ? `${day.value * 8}%` : '4px', ['--bar' as string]: day.color }}
                   data-day={day.label}
                   title={day.title}
                 />
