@@ -80,5 +80,6 @@ Correcciones específicas de contraste en oscuro:
   sincronización desde el botón de cabecera se verificó en la misma cuenta
   temporal.
 - Build/lint/TypeScript: 0 errores (81 avisos históricos de lint).
-- Desplegado en producción: commits `62376ef` y `2604658`; build activo
-  `.next-2604658-1797349974`; API y web responden 200, health `ok`.
+- Desplegado en producción: correcciones `62376ef` y `2604658`, despliegue final
+  `774c2ce`; build activo `.next-774c2ce-1797350527`; API y web responden 200,
+  health `ok`.
