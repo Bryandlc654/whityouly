@@ -97,7 +97,7 @@ function TopBar({
                   <Icon name="search" />
                 </button>
                 <button
-                  className="text-link public-login"
+                  className="secondary public-login"
                   type="button"
                   onClick={() => router.push('/login')}
                   aria-label={t('auth.login.submit')}
@@ -106,7 +106,7 @@ function TopBar({
                   <span className="public-login-short">{t('auth.login.short')}</span>
                 </button>
                 <button
-                  className="secondary public-register"
+                  className="primary public-register"
                   type="button"
                   onClick={() => router.push('/register')}
                 >

@@ -2216,9 +2216,19 @@ html[data-theme="dark"] .wy input[type="radio"]:not([hidden]):checked{
 .wy .right-rail .micro-label,
 .wy .recommended-card .micro-label{font-size:.625rem!important;letter-spacing:.05em;line-height:1.3}
 @media(max-width:600px){
-  .wy .landing-top{flex-direction:column;align-items:stretch;gap:12px}
-  .wy .landing-top .brand{width:140px!important;height:36px!important}
-  .wy .landing-top nav{width:100%;justify-content:space-between;flex-wrap:nowrap;gap:6px}
+  .wy .landing-top{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:10px}
+  .wy .landing-top .brand{width:140px!important;height:36px!important;flex:0 0 auto}
+  .wy .landing-top nav{width:auto;margin-left:auto;flex-wrap:nowrap!important;gap:6px}
+  .wy .landing-top nav a{display:none}
+}
+@media(max-width:520px){
+  .wy .top-actions .public-login{
+    min-height:36px!important;height:36px;padding:0 9px!important;border-radius:999px!important;
+    font-size:11.5px!important;line-height:1;white-space:nowrap;flex:0 0 auto
+  }
+}
+@media(max-width:430px){
+  .wy .top-actions .public-login{padding:0 7px!important}
 }
 html[data-theme="dark"] .wy .capsule-editor textarea,
 html[data-theme="dark"] .wy .capsule-editor select,
