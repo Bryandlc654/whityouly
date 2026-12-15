@@ -121,8 +121,8 @@ export default function TreeArt({
         </radialGradient>
       </defs>
 
-      <ellipse cx="120" cy={baseY + 12} rx="64" ry="12" fill={`url(#${groundId})`} />
-      <ellipse cx="120" cy={baseY + 8} rx="40" ry="7" fill="#d9cdb6" opacity="0.7" />
+      <ellipse className="tree-ground" cx="120" cy={baseY + 12} rx="64" ry="12" fill={`url(#${groundId})`} />
+      <ellipse className="tree-ground-shadow" cx="120" cy={baseY + 8} rx="40" ry="7" fill="#d9cdb6" opacity="0.7" />
 
       {showTrunk ? (
         <path
