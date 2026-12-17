@@ -368,10 +368,81 @@ html[data-theme="dark"] .wy.feed-home #feedList .post-author button:not(.author-
   border-color: var(--line) !important;
 }
 
+/* "¿Cómo estás ahora?" en oscuro: superficie plana como la demo, sin degradado. */
+html[data-theme="dark"] .wy.feed-home .home-screen > .quick-mood.compact-checkin,
+html[data-theme="dark"] .wy.feed-home .home-screen > .quick-mood.compact-checkin.checkin-done {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border-bottom: 1px solid var(--line) !important;
+}
+
+html[data-theme="dark"] .wy.feed-home .home-screen > .quick-mood.compact-checkin::after {
+  display: none !important;
+}
+
+html[data-theme="dark"] .wy.feed-home .home-screen > .quick-mood.compact-checkin h2,
+html[data-theme="dark"] .wy.feed-home .home-screen > .quick-mood.compact-checkin .quick-title b {
+  color: var(--ink) !important;
+}
+
+html[data-theme="dark"] .wy.feed-home .home-screen > .quick-mood.compact-checkin .quick-title p {
+  color: var(--muted) !important;
+}
+
+html[data-theme="dark"] .wy.feed-home .home-screen > .quick-mood.compact-checkin .text-link {
+  color: var(--purple) !important;
+}
+
+html[data-theme="dark"] .wy.feed-home .home-screen > .quick-mood.compact-checkin .mood-choice {
+  background: var(--surface) !important;
+  border-color: transparent !important;
+  color: var(--ink) !important;
+}
+
+html[data-theme="dark"] .wy.feed-home .home-screen > .quick-mood.compact-checkin .mood-choice small,
+html[data-theme="dark"] .wy.feed-home .home-screen > .quick-mood.compact-checkin .mood-choice b {
+  color: var(--ink) !important;
+}
+
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) .wy.feed-home #feedList .post-author button:not(.author-name) {
     color: var(--purple) !important;
     border-color: var(--line) !important;
+  }
+
+  html:not([data-theme="light"]) .wy.feed-home .home-screen > .quick-mood.compact-checkin,
+  html:not([data-theme="light"]) .wy.feed-home .home-screen > .quick-mood.compact-checkin.checkin-done {
+    background: var(--surface) !important;
+    color: var(--ink) !important;
+    border-bottom: 1px solid var(--line) !important;
+  }
+
+  html:not([data-theme="light"]) .wy.feed-home .home-screen > .quick-mood.compact-checkin::after {
+    display: none !important;
+  }
+
+  html:not([data-theme="light"]) .wy.feed-home .home-screen > .quick-mood.compact-checkin h2,
+  html:not([data-theme="light"]) .wy.feed-home .home-screen > .quick-mood.compact-checkin .quick-title b {
+    color: var(--ink) !important;
+  }
+
+  html:not([data-theme="light"]) .wy.feed-home .home-screen > .quick-mood.compact-checkin .quick-title p {
+    color: var(--muted) !important;
+  }
+
+  html:not([data-theme="light"]) .wy.feed-home .home-screen > .quick-mood.compact-checkin .text-link {
+    color: var(--purple) !important;
+  }
+
+  html:not([data-theme="light"]) .wy.feed-home .home-screen > .quick-mood.compact-checkin .mood-choice {
+    background: var(--surface) !important;
+    border-color: transparent !important;
+    color: var(--ink) !important;
+  }
+
+  html:not([data-theme="light"]) .wy.feed-home .home-screen > .quick-mood.compact-checkin .mood-choice small,
+  html:not([data-theme="light"]) .wy.feed-home .home-screen > .quick-mood.compact-checkin .mood-choice b {
+    color: var(--ink) !important;
   }
 }
 
