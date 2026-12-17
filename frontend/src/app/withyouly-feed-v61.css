@@ -824,6 +824,19 @@ html[data-theme="dark"] .wy.feed-home .my-stories-page .story-row p {
   font-weight: 650;
 }
 
+/* Enlace de acción de cabeceras (p. ej. «Marcar todo como leído»). */
+.wy.feed-home .screen-heading > .text-link,
+.wy.feed-home .screen-heading > .text-link:disabled {
+  padding: 1px 6px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--purple) !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+}
+
 /* Siguiendo y controles segmentados: mismo tratamiento que la demo. -------- */
 .wy.feed-home .segmented {
   display: flex;
