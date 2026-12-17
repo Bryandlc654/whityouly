@@ -36,6 +36,10 @@
   activo, raíl derecho de invitado y barra inferior en móvil. El buscador, los
   filtros y las tarjetas de temas mantienen la geometría de la demo; el relato
   recomendado usa la tarjeta plana con divisor de 3 px.
+- `/mis-relatos` como invitado muestra la vista de visitante de la demo:
+  etiqueta «Vista de visitante», explicación, candado y «Crear cuenta», con raíl
+  izquierdo activo, raíl derecho de invitado y barra inferior en móvil. No se
+  consultan datos privados ni se muestran relatos propios.
 - La cabecera pública muestra logo, buscador, `ES`, tema, ayuda y `Unirme`.
   En móvil se compacta a logo, `ES`, tema y `Unirme`, con barra inferior.
 - Publicar, comentar, apoyar, guardar, seguir, reportar, «Siguiendo», el
@@ -45,8 +49,9 @@
 - La navegación lateral permite ir a `/explorar` y `/ayuda`; el resto de
   secciones privadas pide unirse sin sacar a la persona del feed o de Explorar.
 - El login incluye “Explorar sin cuenta”.
-- Las cuentas autenticadas conservan su feed y Explorar con rail personal,
-  acciones y composer, alineados con la misma geometría y tarjetas planas.
+- Las cuentas autenticadas conservan su feed, Explorar y Mis relatos con rail
+  personal, acciones y composer, alineados con la misma geometría y tarjetas
+  planas de la demo.
 
 ## Verificación (17 de diciembre de 2026)
 
@@ -55,6 +60,7 @@
   accesibilidad). La cuenta temporal se eliminó y se verificó
   `users_remaining=0`, `characters_remaining=0`, `sessions_remaining=0`.
 - Capturas de invitado y autenticado en claro/oscuro, escritorio 1440×900 y
-  móvil 390×844, comparadas contra la demo live v61 en Inicio y Explorar.
+  móvil 390×844, comparadas contra la demo live v61 en Inicio, Explorar y Mis
+  relatos.
 - 0 respuestas 5xx; único 401 esperado del sondeo de sesión de invitado.
-- Build activo `.next-42f6836-1797525444` (commit `42f6836`).
+- Build activo `.next-960b9de-1797527387` (commit `960b9de`).

@@ -126,7 +126,7 @@ público de invitado.
 - Desplegado en producción: build activo `.next-4e37790-1797368622` (commit
   `4e37790`); API y web responden 200, health `ok`.
 
-## Actualización: Inicio, feed y Explorar alineados con la demo live v61 (17 de diciembre de 2026)
+## Actualización: Inicio, feed, Explorar y Mis relatos alineados con la demo live v61 (17 de diciembre de 2026)
 
 - **Invitado**: `/feed` conserva la retícula de tres columnas (200 / 680 / 280),
   raíl izquierdo con navegación y tarjeta de bienestar, raíl derecho con
@@ -150,6 +150,13 @@ público de invitado.
   la misma tarjeta plana con divisor de 3 px. En móvil la cabecera mide 64 px,
   el buscador ocupa el ancho y las secciones mantienen los márgenes de la demo.
   Las acciones sociales de invitado abren el modal de participación.
+- **Mis relatos**: la vista autenticada usa la misma retícula y los mismos
+  controles que la demo: cabecera con «Nuevo relato», enlace centrado a relatos
+  retirados, pestañas en segmentado con activo claro/oscuro, tarjetas de relato
+  con etiqueta, título, continuar y menú, y barra inferior en móvil. En
+  invitado, `/mis-relatos` muestra la vista de visitante («Vista de visitante»,
+  candado y «Crear cuenta») con raíl izquierdo activo, raíl derecho de invitado
+  y el mismo modal de participación.
 - **Verificación en producción**:
   - Capturas claro/oscuro en escritorio 1440×900 y móvil 390×844 para invitado
     y cuenta autenticada (Inicio y Explorar); métricas de retícula, cabecera,
@@ -160,7 +167,7 @@ público de invitado.
     accesibilidad). La cuenta temporal se eliminó y se verificó
     `users_remaining=0`, `characters_remaining=0`, `sessions_remaining=0`.
   - `i18n:check`, `tsc --noEmit`, `next build` y revisión ESLint sin errores.
-  - Build activo: `.next-42f6836-1797525444` (commit `42f6836`); API y web
+  - Build activo: `.next-960b9de-1797527387` (commit `960b9de`); API y web
     responden 200.
 
 ## Pulido menor pendiente
@@ -170,6 +177,7 @@ público de invitado.
   reproductor propio.
 - El invitado conserva su cabecera pública y el modal propio de participación;
   la demo live sirve como referencia de paleta, cabecera, retícula, composer,
-  pestañas, buscador, filtros y tarjetas planas de Inicio y Explorar.
+  pestañas, buscador, filtros y tarjetas planas de Inicio, Explorar y Mis
+  relatos.
 - Queda pendiente unificar algunos microcopys de invitación y terminar de mover
   hex históricos de `withyouly-v58-parity.css` a variables.
