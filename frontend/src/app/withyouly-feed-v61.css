@@ -680,6 +680,7 @@ html[data-theme="dark"] .wy.feed-home .my-stories-page .story-row-actions .icon-
 
 html[data-theme="dark"] .wy.feed-home .my-stories-tabs {
   background: var(--surface) !important;
+  border: 0 !important;
 }
 
 html[data-theme="dark"] .wy.feed-home .my-stories-tabs button {
@@ -709,6 +710,7 @@ html[data-theme="dark"] .wy.feed-home .my-stories-page .story-row p {
 
   html:not([data-theme="light"]) .wy.feed-home .my-stories-tabs {
     background: var(--surface) !important;
+    border: 0 !important;
   }
 
   html:not([data-theme="light"]) .wy.feed-home .my-stories-tabs button {

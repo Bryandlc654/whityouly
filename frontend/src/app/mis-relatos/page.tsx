@@ -882,7 +882,7 @@ export default function MyStoriesPage() {
                       type="button"
                       onClick={() => setReader({ id: story.id, title: story.title })}
                     >
-                      {t('myStories.readFull')}
+                      {t('myStories.menu.continue')}
                     </button>
                     <button
                       className="icon-btn"
