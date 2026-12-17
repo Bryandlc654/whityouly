@@ -337,6 +337,7 @@ export default function TransformPage() {
       characterInitials={initialsOf(character?.name)}
       avatarUrl={character?.avatarUrl}
       activeRoute="tree"
+      className="feed-home"
       onNavigate={navigate}
       onOpenAccount={openAccount}
       toast={toast}

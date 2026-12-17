@@ -196,6 +196,7 @@ export default function PulsoPage() {
       characterInitials={initialsOf(character?.name)}
       avatarUrl={character?.avatarUrl}
       activeRoute="pulso"
+      className="feed-home"
       onNavigate={navigate}
       onOpenAccount={openAccount}
       toast={toast}

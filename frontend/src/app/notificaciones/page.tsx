@@ -308,6 +308,7 @@ export default function NotificationsPage() {
       characterInitials={initialsOf(character?.name)}
       avatarUrl={character?.avatarUrl}
       activeRoute="notifications"
+      className="feed-home"
       onNavigate={navigate}
       onOpenAccount={openAccount}
       toast={toast}

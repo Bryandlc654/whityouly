@@ -116,6 +116,7 @@ export default function SettingsPage({ title, copy, showBack = true, children }:
       characterInitials={initialsOf(character?.name)}
       avatarUrl={character?.avatarUrl}
       activeRoute="character"
+      className="feed-home"
       onNavigate={navigate}
       rightRail={
         <RightRail

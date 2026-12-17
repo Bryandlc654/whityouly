@@ -824,6 +824,123 @@ html[data-theme="dark"] .wy.feed-home .my-stories-page .story-row p {
   font-weight: 650;
 }
 
+/* Siguiendo y controles segmentados: mismo tratamiento que la demo. -------- */
+.wy.feed-home .segmented {
+  display: flex;
+  padding: 4px;
+  background: #eeeaf8 !important;
+  border: 0 !important;
+  border-radius: 13px !important;
+  box-shadow: none !important;
+}
+
+.wy.feed-home .segmented button {
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: #555862 !important;
+  padding: 8px 13px;
+  font-weight: 750;
+  box-shadow: none !important;
+}
+
+.wy.feed-home .segmented button.active {
+  background: #fff !important;
+  color: var(--purple) !important;
+  box-shadow: none !important;
+}
+
+.wy.feed-home .following-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  background: var(--main-bg);
+  color: var(--ink);
+}
+
+.wy.feed-home .following-page > * {
+  min-width: 0;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+.wy.feed-home .following-page > .screen-heading {
+  margin: 0 !important;
+  padding: 3px 2px;
+}
+
+.wy.feed-home .following-page > .following-tabs {
+  margin: 0 !important;
+}
+
+.wy.feed-home .following-page > .following-explainer {
+  margin: 0 !important;
+  color: #454852 !important;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.wy.feed-home .following-page > .empty-state .secondary {
+  min-height: 48px;
+  padding: 10px 15px;
+  border: 1px solid #999da8 !important;
+  border-radius: 13px !important;
+  background: var(--surface) !important;
+  color: var(--purple) !important;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+html[data-theme="dark"] .wy.feed-home .segmented {
+  background: var(--surface) !important;
+  border: 0 !important;
+}
+
+html[data-theme="dark"] .wy.feed-home .segmented button {
+  color: var(--ink) !important;
+}
+
+html[data-theme="dark"] .wy.feed-home .segmented button.active {
+  background: var(--purple-3) !important;
+  color: var(--purple) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .wy.feed-home .following-page > .following-explainer {
+  color: var(--ink) !important;
+}
+
+html[data-theme="dark"] .wy.feed-home .following-page > .empty-state .secondary {
+  border-color: var(--line) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .wy.feed-home .segmented {
+    background: var(--surface) !important;
+    border: 0 !important;
+  }
+
+  html:not([data-theme="light"]) .wy.feed-home .segmented button {
+    color: var(--ink) !important;
+  }
+
+  html:not([data-theme="light"]) .wy.feed-home .segmented button.active {
+    background: var(--purple-3) !important;
+    color: var(--purple) !important;
+    box-shadow: none !important;
+  }
+
+  html:not([data-theme="light"]) .wy.feed-home .following-page > .following-explainer {
+    color: var(--ink) !important;
+  }
+
+  html:not([data-theme="light"]) .wy.feed-home .following-page > .empty-state .secondary {
+    border-color: var(--line) !important;
+  }
+}
+
 /* Riel derecho de invitado. ------------------------------------------------ */
 .wy.feed-home .guest-invite {
   display: flex;
@@ -1020,6 +1137,20 @@ html[data-theme="dark"] .wy.feed-home .my-stories-page .story-row p {
   .wy.feed-home .guest-preview-heading p {
     margin: 16px 0;
     font-size: 16px;
+  }
+
+  .wy.feed-home .following-page {
+    gap: 13px;
+    padding: 0 0 10px !important;
+  }
+
+  .wy.feed-home .following-page > .screen-heading {
+    margin: 0 12px !important;
+  }
+
+  .wy.feed-home .following-page > .empty-state {
+    margin-left: 12px !important;
+    margin-right: 12px !important;
   }
 
   .wy.feed-home .topbar-inner {

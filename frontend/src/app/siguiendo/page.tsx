@@ -203,6 +203,7 @@ export default function FollowingPage() {
       characterInitials={initialsOf(character?.name)}
       avatarUrl={character?.avatarUrl}
       activeRoute="following"
+      className="feed-home"
       onNavigate={navigate}
       onOpenAccount={openAccount}
       toast={toast}

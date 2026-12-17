@@ -148,7 +148,7 @@ export default function ProfileShell({
       characterInitials={initialsOf(character?.name)}
       avatarUrl={character?.avatarUrl}
       activeRoute="character"
-      className={className}
+      className={`${isMember ? 'feed-home' : ''}${className ? ` ${className}` : ''}`.trim() || undefined}
       onNavigate={navigate}
       onOpenAccount={isMember ? openAccount : undefined}
       toast={toast}

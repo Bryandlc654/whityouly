@@ -673,7 +673,7 @@ export default function DiaryPage() {
 
   return (
     <WyFrame
-      className="diary-mode"
+      className="feed-home diary-mode"
       characterInitials={initialsOf(character?.name)}
       avatarUrl={character?.avatarUrl}
       activeRoute="mood"
