@@ -94,6 +94,10 @@ export const feedEs: Record<string, string> = {
   // Mis relatos
   'myStories.subtitle': 'Puedes volver, editar o continuar cuando lo necesites.',
   'myStories.newStory': 'Nuevo relato',
+  'myStories.guest.label': 'Vista de visitante',
+  'myStories.guest.p1': 'Aquí podrás encontrar tus relatos y sus continuaciones.',
+  'myStories.guest.p2': 'Al unirte podrás publicar, editar y seguir tus propias experiencias.',
+  'myStories.guest.empty': 'Crea tu cuenta para empezar a utilizar este espacio.',
   'myStories.viewWithdrawn': 'Ver relatos retirados',
   'myStories.withdrawn.title': 'Relatos retirados',
   'myStories.tab.published': 'Publicados',
@@ -709,6 +713,10 @@ export const feedEn: Record<string, string> = {
   // Mis relatos
   'myStories.subtitle': 'You can come back, edit or continue whenever you need.',
   'myStories.newStory': 'New story',
+  'myStories.guest.label': 'Visitor view',
+  'myStories.guest.p1': 'Here you will find your stories and their continuations.',
+  'myStories.guest.p2': 'When you join you can publish, edit and follow your own experiences.',
+  'myStories.guest.empty': 'Create your account to start using this space.',
   'myStories.viewWithdrawn': 'View withdrawn stories',
   'myStories.withdrawn.title': 'Withdrawn stories',
   'myStories.tab.published': 'Published',

@@ -7,6 +7,8 @@ import { ensureAccessToken, authFetch, logout as endSession, tokenStorage } from
 import type { CharacterSummary } from '@/components/feed/types';
 import WyFrame, { type WyRoute } from '@/components/wy/Shell';
 import RightRail from '@/components/wy/RightRail';
+import GuestInvite from '@/components/wy/GuestInvite';
+import JoinPrompt from '@/components/wy/JoinPrompt';
 import Icon from '@/components/wy/Icon';
 import { Sheet, type SheetRow } from '@/components/wy/Overlays';
 import StoryComposer from '@/components/wy/StoryComposer';
@@ -99,6 +101,7 @@ export default function MyStoriesPage() {
   const { t, language } = useI18n();
 
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
+  const [guest, setGuest] = useState(false);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState('');
 
@@ -128,6 +131,7 @@ export default function MyStoriesPage() {
   const [reader, setReader] = useState<{ id: string; title: string } | null>(null);
 
   const [sheet, setSheet] = useState<{ title: string; rows: SheetRow[] } | null>(null);
+  const [joinReason, setJoinReason] = useState<string | null>(null);
   const [toast, setToast] = useState('');
   const [summaryHidden, setSummaryHidden] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -167,7 +171,8 @@ export default function MyStoriesPage() {
   useEffect(() => {
     const verify = async () => {
       if (!(await ensureAccessToken())) {
-        router.replace('/login');
+        setGuest(true);
+        setLoading(false);
         return;
       }
 
@@ -175,7 +180,7 @@ export default function MyStoriesPage() {
         const res = await authFetch(`${API_URL}/characters/me`);
         if (res.status === 401) {
           tokenStorage.clear();
-          router.replace('/login');
+          setGuest(true);
           return;
         }
         if (res.ok) setCharacter(await res.json());
@@ -238,13 +243,13 @@ export default function MyStoriesPage() {
   }, []);
 
   useEffect(() => {
-    if (loading) return;
+    if (loading || guest) return;
     if (view === 'saved') {
       void loadSaved();
       return;
     }
     void loadStories(filter);
-  }, [view, filter, loading, loadStories, loadSaved]);
+  }, [view, filter, loading, guest, loadStories, loadSaved]);
 
   const loadAppeals = useCallback(async () => {
     const result = await listMyAppeals({ limit: 50 });
@@ -262,8 +267,8 @@ export default function MyStoriesPage() {
   }, []);
 
   useEffect(() => {
-    if (!loading) void loadAppeals();
-  }, [loading, loadAppeals]);
+    if (!loading && !guest) void loadAppeals();
+  }, [loading, guest, loadAppeals]);
 
   const openAppeal = (storyId: string) => {
     setAppealFor(storyId);
@@ -318,6 +323,15 @@ export default function MyStoriesPage() {
   };
 
   const navigate = (route: WyRoute) => {
+    if (guest) {
+      if (route === 'home') router.push('/feed');
+      else if (route === 'explore') router.push('/explorar');
+      else if (route === 'help') router.push('/ayuda');
+      else if (route === 'my-stories') window.scrollTo({ top: 0, behavior: 'smooth' });
+      else setJoinReason(t('join.generalTitle'));
+      return;
+    }
+
     switch (route) {
       case 'home':
         router.push('/feed');
@@ -600,12 +614,58 @@ export default function MyStoriesPage() {
     notify(result.message);
   };
 
+  if (guest) {
+    return (
+      <WyFrame
+        characterInitials=""
+        activeRoute="my-stories"
+        className="feed-home"
+        guestShell
+        onNavigate={navigate}
+        toast={toast}
+        publicView
+        showAccess
+        onJoin={() => setJoinReason(t('join.generalTitle'))}
+        onCreate={() => setJoinReason(t('join.generalTitle'))}
+        overlay={
+          joinReason ? (
+            <JoinPrompt returnTo="/mis-relatos" reason={joinReason} onClose={() => setJoinReason(null)} />
+          ) : null
+        }
+        rightRail={<GuestInvite onJoin={() => setJoinReason(t('join.generalTitle'))} />}
+      >
+        <section className="screen my-stories-page guest-preview">
+          <div className="guest-preview-heading">
+            <span className="guest-view-label">
+              <Icon name="eye" /> {t('myStories.guest.label')}
+            </span>
+            <h1>{t('nav.myStories')}</h1>
+            <p>{t('myStories.guest.p1')}</p>
+            <p className="muted">{t('myStories.guest.p2')}</p>
+          </div>
+          <div className="guest-preview-lock">
+            <Icon name="lock" />
+            <p>{t('myStories.guest.empty')}</p>
+            <button
+              className="primary"
+              type="button"
+              onClick={() => setJoinReason(t('join.generalTitle'))}
+            >
+              {t('join.createAccount')}
+            </button>
+          </div>
+        </section>
+      </WyFrame>
+    );
+  }
+
   return (
     <WyFrame
       characterInitials={initialsOf(character?.name)}
       avatarUrl={character?.avatarUrl}
       // En v58, Borradores y Guardados son rutas propias sin entrada activa en el menú.
       activeRoute={view === 'published' ? 'my-stories' : 'character'}
+      className="feed-home"
       onNavigate={navigate}
       onOpenAccount={openAccount}
       toast={toast}

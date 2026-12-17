@@ -530,6 +530,289 @@ html[data-theme="dark"] .wy.feed-home .explore-page .post-author button:not(.aut
   }
 }
 
+/* Mis relatos: cabecera, pestañas, tarjetas y vista de invitado. ----------- */
+.wy.feed-home .my-stories-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  background: var(--main-bg);
+  color: var(--ink);
+}
+
+.wy.feed-home .my-stories-page > * {
+  min-width: 0;
+}
+
+.wy.feed-home .my-stories-page > .screen-heading {
+  margin: 0 !important;
+  padding: 3px 2px;
+}
+
+.wy.feed-home .my-stories-page > .screen-heading .secondary {
+  border-color: #999da8 !important;
+}
+
+.wy.feed-home .my-stories-page > .text-link {
+  width: 100%;
+  margin: 0;
+  padding: 1px 6px;
+  color: var(--purple) !important;
+  font-size: 16px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.wy.feed-home .my-stories-tabs {
+  display: flex;
+  margin: 0 !important;
+  padding: 4px !important;
+  background: #eeeaf8 !important;
+  border: 0 !important;
+  border-radius: 13px !important;
+  box-shadow: none !important;
+}
+
+.wy.feed-home .my-stories-tabs button {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 8px 13px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: #555862 !important;
+  font-size: 16px !important;
+  font-weight: 750 !important;
+  box-shadow: none !important;
+}
+
+.wy.feed-home .my-stories-tabs button.active {
+  background: #fff !important;
+  color: var(--purple) !important;
+}
+
+.wy.feed-home .my-stories-page .story-list {
+  display: grid;
+  gap: 10px;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.wy.feed-home .my-stories-page .story-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  margin: 0 !important;
+  padding: 15px !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 20px !important;
+  box-shadow: none !important;
+}
+
+.wy.feed-home .my-stories-page .story-row > .my-story-line {
+  display: contents;
+}
+
+.wy.feed-home .my-stories-page .story-row .tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 5px 9px !important;
+  border-radius: 999px !important;
+  background: #f3f3f6 !important;
+  color: #50535d !important;
+  font-size: 14px !important;
+  font-weight: 750 !important;
+  line-height: 1.55 !important;
+}
+
+.wy.feed-home .my-stories-page .story-row h3 {
+  margin: 0 0 6px;
+  color: var(--ink) !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  line-height: 1.4 !important;
+}
+
+.wy.feed-home .my-stories-page .story-row p {
+  margin: 0;
+  color: #555862 !important;
+  font-size: 14px !important;
+  line-height: 1.48 !important;
+}
+
+.wy.feed-home .my-stories-page .story-row-actions {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.wy.feed-home .my-stories-page .story-row-actions .secondary {
+  min-height: 48px;
+  padding: 10px 15px;
+  border: 1px solid #999da8 !important;
+  border-radius: 13px !important;
+  background: var(--surface) !important;
+  color: var(--purple) !important;
+  font-size: 16px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.wy.feed-home .my-stories-page .story-row-actions .icon-btn {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: var(--ink) !important;
+}
+
+html[data-theme="dark"] .wy.feed-home .my-stories-page > .screen-heading .secondary,
+html[data-theme="dark"] .wy.feed-home .my-stories-page .story-row-actions .secondary,
+html[data-theme="dark"] .wy.feed-home .my-stories-page .story-row-actions .icon-btn {
+  border-color: var(--line) !important;
+}
+
+html[data-theme="dark"] .wy.feed-home .my-stories-tabs {
+  background: var(--surface) !important;
+}
+
+html[data-theme="dark"] .wy.feed-home .my-stories-tabs button {
+  color: var(--ink) !important;
+}
+
+html[data-theme="dark"] .wy.feed-home .my-stories-tabs button.active {
+  background: var(--purple-3) !important;
+  color: var(--purple) !important;
+}
+
+html[data-theme="dark"] .wy.feed-home .my-stories-page .story-row .tag {
+  background: var(--purple-3) !important;
+  color: var(--purple) !important;
+}
+
+html[data-theme="dark"] .wy.feed-home .my-stories-page .story-row p {
+  color: var(--ink) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .wy.feed-home .my-stories-page > .screen-heading .secondary,
+  html:not([data-theme="light"]) .wy.feed-home .my-stories-page .story-row-actions .secondary,
+  html:not([data-theme="light"]) .wy.feed-home .my-stories-page .story-row-actions .icon-btn {
+    border-color: var(--line) !important;
+  }
+
+  html:not([data-theme="light"]) .wy.feed-home .my-stories-tabs {
+    background: var(--surface) !important;
+  }
+
+  html:not([data-theme="light"]) .wy.feed-home .my-stories-tabs button {
+    color: var(--ink) !important;
+  }
+
+  html:not([data-theme="light"]) .wy.feed-home .my-stories-tabs button.active {
+    background: var(--purple-3) !important;
+    color: var(--purple) !important;
+  }
+
+  html:not([data-theme="light"]) .wy.feed-home .my-stories-page .story-row .tag {
+    background: var(--purple-3) !important;
+    color: var(--purple) !important;
+  }
+
+  html:not([data-theme="light"]) .wy.feed-home .my-stories-page .story-row p {
+    color: var(--ink) !important;
+  }
+}
+
+/* Vista de visitante de Mis relatos. */
+.wy.feed-home .my-stories-page.guest-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+}
+
+.wy.feed-home .guest-preview-heading {
+  margin: 20px 0 28px;
+}
+
+.wy.feed-home .guest-view-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 20px;
+  background: var(--purple-3);
+  color: var(--purple);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.55;
+}
+
+.wy.feed-home .guest-view-label svg {
+  width: 17px;
+  height: 17px;
+}
+
+.wy.feed-home .guest-preview-heading h1 {
+  margin: 18px 0 12px;
+  color: var(--ink);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.wy.feed-home .guest-preview-heading p {
+  max-width: 65ch;
+  margin: 17px 0;
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.wy.feed-home .guest-preview-heading p.muted {
+  color: var(--muted);
+}
+
+.wy.feed-home .guest-preview-lock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 28px 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.wy.feed-home .guest-preview-lock > svg {
+  width: 28px;
+  height: 28px;
+}
+
+.wy.feed-home .guest-preview-lock p {
+  max-width: 50ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.wy.feed-home .guest-preview-lock .primary {
+  min-height: 48px;
+  padding: 1px 6px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
 /* Riel derecho de invitado. ------------------------------------------------ */
 .wy.feed-home .guest-invite {
   display: flex;
@@ -684,6 +967,48 @@ html[data-theme="dark"] .wy.feed-home .explore-page .post-author button:not(.aut
     margin-left: 0 !important;
     margin-right: 0 !important;
     gap: 12px;
+  }
+
+  .wy.feed-home .my-stories-page {
+    gap: 13px;
+    padding: 0 0 10px !important;
+  }
+
+  .wy.feed-home .my-stories-page > .screen-heading {
+    margin: 0 12px !important;
+  }
+
+  .wy.feed-home .my-stories-page .story-row {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .wy.feed-home .my-stories-page .story-row-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .wy.feed-home .my-stories-page .empty-state {
+    margin-left: 12px !important;
+    margin-right: 12px !important;
+  }
+
+  .wy.feed-home .my-stories-page.guest-preview {
+    gap: 13px;
+    padding: 0 16px 10px !important;
+  }
+
+  .wy.feed-home .guest-preview-heading {
+    margin: 10px 0 28px;
+  }
+
+  .wy.feed-home .guest-preview-heading h1 {
+    font-size: 27px;
+  }
+
+  .wy.feed-home .guest-preview-heading p {
+    margin: 16px 0;
+    font-size: 16px;
   }
 
   .wy.feed-home .topbar-inner {
