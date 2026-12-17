@@ -11,6 +11,7 @@ import PostCard from '@/components/wy/PostCard';
 import CommentsPanel from '@/components/wy/CommentsPanel';
 import ShareStoryModal, { type ShareStoryData } from '@/components/wy/ShareStoryModal';
 import RightRail from '@/components/wy/RightRail';
+import GuestInvite from '@/components/wy/GuestInvite';
 import MoodModal from '@/components/wy/MoodModal';
 import WyFrame, { type WyRoute } from '@/components/wy/Shell';
 import { Sheet, type SheetRow } from '@/components/wy/Overlays';
@@ -956,31 +957,7 @@ export default function FeedPage() {
       sheet={sheet ? <Sheet title={sheet.title} rows={sheet.rows} onClose={() => setSheet(null)} /> : null}
       rightRail={
         guest ? (
-          <section className="guest-invite">
-            <h2>{t('feed.guestInvite.title')}</h2>
-            <p>{t('feed.guestInvite.copy')}</p>
-            <button
-              className="primary"
-              type="button"
-              onClick={() => setJoinReason(t('join.generalTitle'))}
-            >
-              {t('join.createAccount')}
-            </button>
-            <button
-              className="text-link"
-              type="button"
-              onClick={() => router.push('/cuenta/preferencias')}
-            >
-              {t('feed.guestInvite.language')}
-            </button>
-            <button
-              className="text-link"
-              type="button"
-              onClick={() => router.push('/cuenta/preferencias')}
-            >
-              {t('prefs.appearance')}
-            </button>
-          </section>
+          <GuestInvite onJoin={() => setJoinReason(t('join.generalTitle'))} />
         ) : (
           <RightRail
             summaryHidden={summaryHidden}

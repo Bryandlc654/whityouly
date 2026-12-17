@@ -446,6 +446,90 @@ html[data-theme="dark"] .wy.feed-home .home-screen > .quick-mood.compact-checkin
   }
 }
 
+/* Explorar: misma retícula, raíles y tarjetas planas que Inicio. ----------- */
+.wy.feed-home .explore-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  background: var(--main-bg);
+  color: var(--ink);
+}
+
+.wy.feed-home .explore-page > * {
+  min-width: 0;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+.wy.feed-home .explore-page > .screen-heading {
+  margin: 0 !important;
+  padding: 3px 2px;
+}
+
+.wy.feed-home .explore-page > .screen-heading .secondary {
+  border-color: #999da8 !important;
+}
+
+.wy.feed-home .explore-page .post,
+.wy.feed-home .explore-page .post.card,
+.wy.feed-home .explore-page .post.featured-post {
+  margin: 0 !important;
+  padding: var(--feed-post-padding) !important;
+  background: var(--canvas) !important;
+  color: var(--ink) !important;
+  border: 0 !important;
+  border-bottom: 3px solid var(--feed-divider) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.wy.feed-home .explore-page .post .post-stats {
+  margin: var(--feed-stats-margin) !important;
+  padding: var(--feed-stats-pad) !important;
+}
+
+.wy.feed-home .explore-page .post .post-actions {
+  margin-top: var(--feed-actions-top) !important;
+  padding: var(--feed-actions-pad) !important;
+  gap: var(--feed-actions-gap) !important;
+}
+
+.wy.feed-home .explore-page .post .post-stats:not([hidden]) + .post-actions {
+  margin-top: 0 !important;
+}
+
+.wy.feed-home .explore-page .post .post-actions button {
+  font-weight: var(--feed-action-weight) !important;
+}
+
+html[data-theme="dark"] .wy.feed-home .explore-page > .screen-heading .secondary,
+html[data-theme="dark"] .wy.feed-home .explore-page .search-input,
+html[data-theme="dark"] .wy.feed-home .explore-page .category-tile,
+html[data-theme="dark"] .wy.feed-home .explore-page .filter-pill:not(.active) {
+  border-color: var(--line) !important;
+}
+
+html[data-theme="dark"] .wy.feed-home .explore-page .post-author button:not(.author-name) {
+  color: var(--purple) !important;
+  border-color: var(--line) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .wy.feed-home .explore-page > .screen-heading .secondary,
+  html:not([data-theme="light"]) .wy.feed-home .explore-page .search-input,
+  html:not([data-theme="light"]) .wy.feed-home .explore-page .category-tile,
+  html:not([data-theme="light"]) .wy.feed-home .explore-page .filter-pill:not(.active) {
+    border-color: var(--line) !important;
+  }
+
+  html:not([data-theme="light"]) .wy.feed-home .explore-page .post-author button:not(.author-name) {
+    color: var(--purple) !important;
+    border-color: var(--line) !important;
+  }
+}
+
 /* Riel derecho de invitado. ------------------------------------------------ */
 .wy.feed-home .guest-invite {
   display: flex;
@@ -508,6 +592,10 @@ html[data-theme="dark"] .wy.feed-home .home-screen > .quick-mood.compact-checkin
 
 /* Móvil: una columna, sin raíles y con barra inferior. --------------------- */
 @media (max-width: 820px) {
+  .wy.feed-home {
+    --top: 64px;
+  }
+
   .wy.feed-home .app-shell {
     display: block;
     width: 100%;
@@ -568,8 +656,34 @@ html[data-theme="dark"] .wy.feed-home .home-screen > .quick-mood.compact-checkin
 
   .wy.feed-home #feedList .post,
   .wy.feed-home #feedList .post.card,
-  .wy.feed-home #feedList .post.featured-post {
+  .wy.feed-home #feedList .post.featured-post,
+  .wy.feed-home .explore-page .post,
+  .wy.feed-home .explore-page .post.card,
+  .wy.feed-home .explore-page .post.featured-post {
     padding: var(--feed-post-padding-mobile) !important;
+  }
+
+  .wy.feed-home .explore-page {
+    gap: 13px;
+    padding-bottom: 10px;
+  }
+
+  .wy.feed-home .explore-page > .screen-heading,
+  .wy.feed-home .explore-page > .filter-row,
+  .wy.feed-home .explore-page > .active-discovery-filters {
+    margin-left: 12px !important;
+    margin-right: 12px !important;
+  }
+
+  .wy.feed-home .explore-page > .search-input {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  .wy.feed-home .explore-page > .category-grid {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    gap: 12px;
   }
 
   .wy.feed-home .topbar-inner {

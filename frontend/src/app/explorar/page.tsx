@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { API_URL } from '@/lib/api';
 import { fetchAccount } from '@/lib/account';
 import { ensureAccessToken, authFetch, logout as endSession, tokenStorage } from '@/lib/auth';
-import { rememberReturnTo } from '@/lib/returnTo';
 import type { CharacterSummary } from '@/components/feed/types';
 import Avatar from '@/components/wy/Avatar';
 import Icon from '@/components/wy/Icon';
@@ -13,6 +12,8 @@ import PostCard from '@/components/wy/PostCard';
 import ShareStoryModal, { type ShareStoryData } from '@/components/wy/ShareStoryModal';
 import StoryViewer from '@/components/wy/StoryViewer';
 import RightRail from '@/components/wy/RightRail';
+import GuestInvite from '@/components/wy/GuestInvite';
+import JoinPrompt from '@/components/wy/JoinPrompt';
 import WyFrame, { type WyRoute } from '@/components/wy/Shell';
 import { Sheet, type SheetRow } from '@/components/wy/Overlays';
 import { V58_EMOTIONS, V58_TOPICS } from '@/lib/v58Taxonomy';
@@ -174,6 +175,7 @@ export default function ExplorePage() {
   const [summaryHidden, setSummaryHidden] = useState(false);
   const [reader, setReader] = useState<{ id: string; title: string } | null>(null);
   const [shareStory, setShareStory] = useState<ShareStoryData | null>(null);
+  const [joinReason, setJoinReason] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const term = q.trim();
@@ -187,10 +189,9 @@ export default function ExplorePage() {
 
   const requireAuth = useCallback(() => {
     if (!guest) return false;
-    rememberReturnTo(`${window.location.pathname}${window.location.search}`);
-    router.push('/login');
+    setJoinReason(t('join.generalTitle'));
     return true;
-  }, [guest, router]);
+  }, [guest, t]);
 
   useEffect(() => () => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -416,6 +417,14 @@ export default function ExplorePage() {
   };
 
   const navigate = (route: WyRoute) => {
+    if (guest) {
+      if (route === 'home') router.push('/feed');
+      else if (route === 'explore') window.scrollTo({ top: 0, behavior: 'smooth' });
+      else if (route === 'help') router.push('/ayuda');
+      else setJoinReason(t('join.generalTitle'));
+      return;
+    }
+
     switch (route) {
       case 'home':
         router.push('/feed');
@@ -860,12 +869,25 @@ export default function ExplorePage() {
       characterInitials={initialsOf(character?.name)}
       avatarUrl={character?.avatarUrl}
       activeRoute="explore"
+      className="feed-home explore-home"
+      guestShell={guest}
       onNavigate={navigate}
       onOpenAccount={guest ? undefined : openAccount}
       toast={toast}
       publicView={guest}
       showAccess={guest}
+      onJoin={() => setJoinReason(t('join.generalTitle'))}
+      onCreate={() => {
+        if (guest) {
+          setJoinReason(t('join.generalTitle'));
+          return;
+        }
+        router.push('/crear');
+      }}
       overlay={
+        joinReason ? (
+          <JoinPrompt returnTo="/explorar" reason={joinReason} onClose={() => setJoinReason(null)} />
+        ) : (
         <>
           {filtersOpen ? (
             <div className="modal discovery-filter-modal" role="dialog" aria-modal="true" aria-label={t('explore.filters.title')}>
@@ -964,10 +986,13 @@ export default function ExplorePage() {
             <ShareStoryModal story={shareStory} onClose={() => setShareStory(null)} onNotify={notify} />
           ) : null}
         </>
+        )
       }
       sheet={sheet ? <Sheet title={sheet.title} rows={sheet.rows} onClose={() => setSheet(null)} /> : null}
       rightRail={
-        guest ? null : (
+        guest ? (
+          <GuestInvite onJoin={() => setJoinReason(t('join.generalTitle'))} />
+        ) : (
           <RightRail
             summaryHidden={summaryHidden}
             onToggleSummary={() => setSummaryHidden((value) => !value)}
