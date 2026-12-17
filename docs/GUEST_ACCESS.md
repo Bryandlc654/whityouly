@@ -28,14 +28,28 @@
 - El feed de invitado usa solo `GET /stories` (relatos `PUBLIC` y con
   `guestReadable`), sin pedir datos personales ni notificaciones.
 - El lector de invitado usa la vista pública y mantiene el aviso de contenido.
-- La cabecera pública muestra Explorar, idioma y acceso. En móvil se compacta:
-  icono de búsqueda + “Entrar”.
+- `/feed` como invitado conserva la retícula de la demo: raíl izquierdo
+  (Inicio, Explorar, Mis relatos, Siguiendo, Mi espacio, Perfil y bienestar),
+  composer bloqueado, pestañas «Para ti / Siguiendo» y raíl derecho «Tu relato
+  conecta» con «Crear cuenta», «Idioma y comunidad» y «Apariencia».
+- La cabecera pública muestra logo, buscador, `ES`, tema, ayuda y `Unirme`.
+  En móvil se compacta a logo, `ES`, tema y `Unirme`, con barra inferior.
+- Publicar, comentar, apoyar, guardar, seguir, reportar, «Siguiendo», el
+  composer y el botón central `+` abren la invitación modal de participación,
+  que incluye «Seguir explorando»; Escape y la X también la cierran.
+- La navegación lateral permite ir a `/explorar` y `/ayuda`; el resto de
+  secciones privadas pide unirse sin sacar a la persona del feed.
 - El login incluye “Explorar sin cuenta”.
-- El modal de invitación se cierra con Escape y tiene botón de cerrar.
-- Las cuentas autenticadas conservan exactamente su feed, acciones y rail.
+- Las cuentas autenticadas conservan su feed con rail personal, acciones y
+  composer, alineado con la misma geometría y tarjetas planas.
 
-## Verificación
+## Verificación (17 de diciembre de 2026)
 
-- E2E de invitado: 10/10 PASS.
-- Regresión autenticada: login, feed, apoyo, Explorar y logout correctos.
+- E2E en producción: **23 PASS / 0 FAIL / 1 SKIP** (24 pruebas; incluye las 5
+  autenticadas con cuenta temporal y las públicas de tema, idioma y
+  accesibilidad). La cuenta temporal se eliminó y se verificó
+  `users_remaining=0`, `characters_remaining=0`, `sessions_remaining=0`.
+- Capturas de invitado y autenticado en claro/oscuro, escritorio 1440×900 y
+  móvil 390×844, comparadas contra la demo live v61.
 - 0 respuestas 5xx; único 401 esperado del sondeo de sesión de invitado.
+- Build activo `.next-f2d366c-1797524121` (commit `f2d366c`).

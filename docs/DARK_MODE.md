@@ -126,13 +126,42 @@ público de invitado.
 - Desplegado en producción: build activo `.next-4e37790-1797368622` (commit
   `4e37790`); API y web responden 200, health `ok`.
 
+## Actualización: Inicio/feed alineado con la demo live v61 (17 de diciembre de 2026)
+
+- **Invitado**: `/feed` conserva la retícula de tres columnas (200 / 680 / 280),
+  raíl izquierdo con navegación y tarjeta de bienestar, raíl derecho con
+  «Tu relato conecta», composer visible con candado de participación y pestañas
+  «Para ti / Siguiendo». La tarjeta central de invitación se sustituyó por el
+  modal de participación; publicar, comentar, apoyar, guardar, seguir y el
+  botón central `+` abren la invitación.
+- **Cabecera de invitado**: logo, buscador, `ES`, tema, ayuda y botón primario
+  `Unirme`; en móvil se compacta a logo, `ES`, tema y `Unirme`.
+- **Feed**: primer relato de «Para ti» marcado como `RELATO TENDENCIA`; lista
+  plana con divisor inferior de 3 px; pestañas con subrayado en claro y tinte
+  `--purple-3` en oscuro; composer plano (`#F0EDFF` en claro invitado y
+  `--surface` + borde `#48415F` en oscuro). El check-in emocional autenticado
+  usa superficie plana también en oscuro.
+- **Móvil**: una columna, sin raíles, con barra inferior de cinco accesos y
+  botón central que abre la invitación como invitado.
+- **Verificación en producción**:
+  - Capturas claro/oscuro en escritorio 1440×900 y móvil 390×844 para invitado
+    y cuenta autenticada; métricas de composer, pestañas, tarjetas, raíl derecho
+    e invitación coincidentes con la demo live.
+  - E2E en producción: **23 PASS / 0 FAIL / 1 SKIP** (24 pruebas; incluye las
+    5 autenticadas con cuenta temporal y las públicas de tema, idioma y
+    accesibilidad). La cuenta temporal se eliminó y se verificó
+    `users_remaining=0`, `characters_remaining=0`, `sessions_remaining=0`.
+  - `i18n:check`, `tsc --noEmit`, `next build` y revisión ESLint sin errores.
+  - Build activo: `.next-f2d366c-1797524121` (commit `f2d366c`); API y web
+    responden 200.
+
 ## Pulido menor pendiente
 
 - El reproductor `<audio>` nativo conserva el dibujo interno de Chromium; se
   integró con borde, radio y superficie oscura, pero no se sustituyó por un
   reproductor propio.
-- El flujo de invitado de Withyouly mantiene su prompt de registro y su marco
-  público propio (requisito de acceso de invitado); la demo live sirve como
-  referencia visual de paleta, cabecera, feed y apariencia.
+- El invitado conserva su cabecera pública y el modal propio de participación;
+  la demo live sirve como referencia de paleta, cabecera, retícula, composer,
+  pestañas y tarjetas planas del feed.
 - Queda pendiente unificar algunos microcopys de invitación y terminar de mover
   hex históricos de `withyouly-v58-parity.css` a variables.
