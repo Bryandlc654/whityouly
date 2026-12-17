@@ -56,6 +56,15 @@ interface FrameProps {
   publicView?: boolean;
   /** Muestra el CTA de acceso en el marco público (solo invitados confirmados). */
   showAccess?: boolean;
+  /**
+   * Marco de invitado en Inicio: conserva la navegación, el riel derecho y la
+   * barra inferior como en la demo, pero con la cabecera pública.
+   */
+  guestShell?: boolean;
+  /** Acción del botón principal de invitado ("Unirme"). */
+  onJoin?: () => void;
+  /** Acción del botón central de crear en la barra inferior. */
+  onCreate?: () => void;
   children: ReactNode;
 }
 
@@ -68,9 +77,15 @@ function TopBar({
   unreadNotifications = 0,
   publicView = false,
   showAccess = publicView,
+  onJoin,
 }: Pick<
   FrameProps,
-  'characterInitials' | 'avatarUrl' | 'onNavigate' | 'onOpenAccount' | 'unreadNotifications'
+  | 'characterInitials'
+  | 'avatarUrl'
+  | 'onNavigate'
+  | 'onOpenAccount'
+  | 'unreadNotifications'
+  | 'onJoin'
 > & { onOpenStory: (storyId: string, title: string) => void; publicView?: boolean; showAccess?: boolean }) {
   const { t } = useI18n();
   const router = useRouter();
@@ -82,8 +97,10 @@ function TopBar({
         </button>
         <HeaderSearch onOpenStory={onOpenStory} />
         <div className="top-actions">
-          <ThemeToggle syncAccount={!publicView} />
-          <LanguageSwitcher short />
+          <div className="top-prefs">
+            <LanguageSwitcher short />
+            <ThemeToggle syncAccount={!publicView} />
+          </div>
           {publicView ? (
             showAccess ? (
               <>
@@ -97,29 +114,11 @@ function TopBar({
                   <Icon name="help" />
                 </button>
                 <button
-                  className="text-link public-explore"
+                  className="primary topbar-join"
                   type="button"
-                  onClick={() => router.push('/explorar')}
-                  aria-label={t('nav.explore')}
+                  onClick={() => (onJoin ? onJoin() : router.push('/register'))}
                 >
-                  <span className="public-explore-text">{t('nav.explore')}</span>
-                  <Icon name="search" />
-                </button>
-                <button
-                  className="secondary public-login"
-                  type="button"
-                  onClick={() => router.push('/login')}
-                  aria-label={t('auth.login.submit')}
-                >
-                  <span className="public-login-long">{t('auth.login.submit')}</span>
-                  <span className="public-login-short">{t('auth.login.short')}</span>
-                </button>
-                <button
-                  className="primary public-register"
-                  type="button"
-                  onClick={() => router.push('/register')}
-                >
-                  {t('auth.login.create')}
+                  {t('nav.join')}
                 </button>
               </>
             ) : null
@@ -198,7 +197,8 @@ function LeftRail({
 function BottomNav({
   activeRoute,
   onNavigate,
-}: Pick<FrameProps, 'activeRoute' | 'onNavigate'>) {
+  onCreate,
+}: Pick<FrameProps, 'activeRoute' | 'onNavigate' | 'onCreate'>) {
   const { t } = useI18n();
   const router = useRouter();
   return (
@@ -219,7 +219,12 @@ function BottomNav({
         <span data-icon="search"><Icon name="search" /></span>
         <small>{t('nav.explore')}</small>
       </button>
-      <button className="create-fab" type="button" onClick={() => router.push('/crear')} aria-label={t('nav.create')}>
+      <button
+        className="create-fab"
+        type="button"
+        onClick={() => (onCreate ? onCreate() : router.push('/crear'))}
+        aria-label={t('nav.create')}
+      >
         <span data-icon="plus"><Icon name="plus" /></span>
       </button>
       <button
@@ -256,13 +261,17 @@ export default function WyFrame({
   className,
   publicView = false,
   showAccess = publicView,
+  guestShell = false,
+  onJoin,
+  onCreate,
   children,
 }: FrameProps) {
   const { t } = useI18n();
   const [searchReader, setSearchReader] = useState<{ id: string; title: string } | null>(null);
+  const hideRails = publicView && !guestShell;
 
   return (
-    <div className={`wy feed-reference${className ? ` ${className}` : ''}`}>
+    <div className={`wy feed-reference${guestShell ? ' guest-shell' : ''}${className ? ` ${className}` : ''}`}>
       <TopBar
         characterInitials={characterInitials}
         avatarUrl={avatarUrl}
@@ -272,19 +281,22 @@ export default function WyFrame({
         unreadNotifications={unreadNotifications}
         publicView={publicView}
         showAccess={showAccess}
+        onJoin={onJoin}
       />
-      <div className={`app-shell${publicView ? ' public-shell' : ''}`}>
-        {publicView ? null : <LeftRail activeRoute={activeRoute} onNavigate={onNavigate} />}
+      <div className={`app-shell${hideRails ? ' public-shell' : ''}`}>
+        {hideRails ? null : <LeftRail activeRoute={activeRoute} onNavigate={onNavigate} />}
         <main className="main-content" id="main">
           {children}
         </main>
-        {publicView ? null : (
+        {hideRails ? null : (
           <aside className="right-rail" aria-label={t('nav.complementary')}>
             {rightRail}
           </aside>
         )}
       </div>
-      {publicView ? null : <BottomNav activeRoute={activeRoute} onNavigate={onNavigate} />}
+      {hideRails ? null : (
+        <BottomNav activeRoute={activeRoute} onNavigate={onNavigate} onCreate={onCreate} />
+      )}
       {searchReader ? (
         <div className="modal-layer">
           <StoryViewer

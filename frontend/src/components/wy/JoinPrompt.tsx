@@ -59,6 +59,11 @@ export default function JoinPrompt({ returnTo, reason, onClose, variant = 'modal
           {t('join.signIn')}
         </button>
       </div>
+      {variant === 'modal' && onClose ? (
+        <button className="text-link join-prompt-explore" type="button" onClick={onClose}>
+          {t('join.keepExploring')}
+        </button>
+      ) : null}
     </>
   );
 

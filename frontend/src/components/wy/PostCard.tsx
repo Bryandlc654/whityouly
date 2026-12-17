@@ -16,6 +16,8 @@ interface PostCardProps {
   followingStory: boolean;
   /** Relato propio: no se ofrece "seguir autor" y se marca su estado. */
   isOwn?: boolean;
+  /** Primer relato de "Para ti": se destaca como tendencia, igual que la demo. */
+  featured?: boolean;
   statusLabel?: 'DRAFT' | 'PUBLISHED';
   /** Relato propio recién publicado: se marca como reciente en el feed. */
   recent?: boolean;
@@ -43,6 +45,7 @@ export default function PostCard({
   followingAuthor,
   followingStory,
   isOwn = false,
+  featured = false,
   statusLabel,
   recent = false,
   onSupport,
@@ -85,7 +88,14 @@ export default function PostCard({
   const visibleText = translated && story.translation ? story.translation.content : story.text;
 
   return (
-    <article className={`post card${story.contentWarning && !warningRevealed ? ' sensitive-locked' : ''}`}>
+    <article
+      className={`post card${featured ? ' featured-post' : ''}${story.contentWarning && !warningRevealed ? ' sensitive-locked' : ''}`}
+    >
+      {featured ? (
+        <div className="featured-ribbon">
+          <Icon name="sparkle" /> {t('feed.trending')}
+        </div>
+      ) : null}
       <div className="post-head">
         <Avatar initials={story.initials} />
         <div>

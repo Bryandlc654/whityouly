@@ -10,6 +10,8 @@ import "./withyouly-v58-parity.css";
 import "./withyouly-e2e-fixes.css";
 // Paletas de acento: capa aditiva cargada al final; violeta no se altera.
 import "./palettes.css";
+// Inicio/feed alineado con la demo live v61 (geometría, composer y tarjetas).
+import "./withyouly-feed-v61.css";
 import ReadingSizeSync from "@/components/ReadingSizeSync";
 import SessionExpiredGuard from "@/components/providers/SessionExpiredGuard";
 import LogoutFailedGuard from "@/components/providers/LogoutFailedGuard";

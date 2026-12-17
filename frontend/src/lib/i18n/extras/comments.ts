@@ -85,6 +85,8 @@ export const commentsEs: Record<string, string> = {
 
   // Aviso de invitación
   'join.title': 'Únete a Withyouly para acompañar este relato',
+  'join.generalTitle': 'Crea una cuenta para participar',
+  'join.keepExploring': 'Seguir explorando',
   'join.copy':
     'Puedes leer relatos compartidos sin cuenta. Para decir «Estoy contigo», comentar o seguir una historia, inicia sesión o crea tu cuenta con un seudónimo: nunca mostramos tu nombre real ni tu correo.',
   'join.createAccount': 'Crear cuenta',
@@ -716,6 +718,8 @@ export const commentsEn: Record<string, string> = {
 
   // Join prompt
   'join.title': 'Join Withyouly to support this story',
+  'join.generalTitle': 'Create an account to take part',
+  'join.keepExploring': 'Keep exploring',
   'join.copy':
     'You can read shared stories without an account. To say “I’m with you”, comment or follow a story, sign in or create your account with a pseudonym: we never show your real name or email.',
   'join.createAccount': 'Create account',

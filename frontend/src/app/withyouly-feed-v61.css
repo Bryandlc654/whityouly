@@ -1,0 +1,535 @@
+/* ==========================================================================
+   Inicio / feed alineado con la demo live v61.
+   Capa final: se carga después de las correcciones E2E y las paletas para que
+   la geometría, el composer, las pestañas y las tarjetas planas coincidan con
+   la referencia sin alterar el resto de pantallas.
+   ========================================================================== */
+
+:root {
+  --feed-post-padding: 20px 4px 24px;
+  --feed-post-padding-mobile: 19px 16px;
+  --feed-tab-bg: #fff;
+  --feed-tab-line: #c6c9d0;
+  --feed-tab-active-bg: var(--surface);
+  --feed-tab-active-underline: var(--purple);
+  --feed-ribbon-bg: var(--canvas);
+  --feed-composer-outer-bg: transparent;
+  --feed-composer-outer-border: 0;
+  --feed-composer-outer-radius: 0;
+  --feed-composer-outer-pad: 16px 0;
+  --feed-composer-outer-pad-mobile: 3px 0;
+  --feed-guest-composer-bg: #f0edff;
+  --feed-guest-composer-border: 1px solid #d8d0ff;
+  --feed-composer-pill-bg: #f6f3ff;
+  --feed-composer-pill-border: 1.5px solid #b8acfa;
+  --feed-composer-pill-ink: #50535d;
+  --feed-composer-icon: #6246f5;
+  --feed-invite-line: #d9d9e3;
+  --feed-stats-pad: 22px 0 16px;
+  --feed-stats-margin: 0;
+  --feed-actions-pad: 10px 0 0;
+  --feed-actions-gap: 4px;
+  --feed-actions-top: 20px;
+  --feed-action-weight: 750;
+}
+
+html[data-theme="dark"] {
+  --feed-post-padding: 28px 4px;
+  --feed-post-padding-mobile: 22px 16px 24px;
+  --feed-tab-bg: var(--surface);
+  --feed-tab-line: var(--line);
+  --feed-tab-active-bg: var(--purple-3);
+  --feed-tab-active-underline: var(--line);
+  --feed-ribbon-bg: var(--surface);
+  --feed-composer-outer-bg: var(--surface);
+  --feed-composer-outer-border: 1px solid #48415f;
+  --feed-composer-outer-radius: 16px;
+  --feed-composer-outer-pad: 14px;
+  --feed-composer-outer-pad-mobile: 14px;
+  --feed-guest-composer-bg: var(--surface);
+  --feed-guest-composer-border: 1px solid #48415f;
+  --feed-composer-pill-bg: transparent;
+  --feed-composer-pill-border: 0;
+  --feed-composer-pill-ink: var(--ink);
+  --feed-composer-icon: var(--ink);
+  --feed-invite-line: var(--line);
+  --feed-stats-pad: 4px 0 12px;
+  --feed-stats-margin: 22px 0 0;
+  --feed-actions-pad: 12px 0 2px;
+  --feed-actions-gap: 8px;
+  --feed-actions-top: 20px;
+  --feed-action-weight: 600;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    --feed-post-padding: 28px 4px;
+    --feed-post-padding-mobile: 22px 16px 24px;
+    --feed-tab-bg: var(--surface);
+    --feed-tab-line: var(--line);
+    --feed-tab-active-bg: var(--purple-3);
+    --feed-tab-active-underline: var(--line);
+    --feed-ribbon-bg: var(--surface);
+    --feed-composer-outer-bg: var(--surface);
+    --feed-composer-outer-border: 1px solid #48415f;
+    --feed-composer-outer-radius: 16px;
+    --feed-composer-outer-pad: 14px;
+    --feed-composer-outer-pad-mobile: 14px;
+    --feed-guest-composer-bg: var(--surface);
+    --feed-guest-composer-border: 1px solid #48415f;
+    --feed-composer-pill-bg: transparent;
+    --feed-composer-pill-border: 0;
+    --feed-composer-pill-ink: var(--ink);
+    --feed-composer-icon: var(--ink);
+    --feed-invite-line: var(--line);
+    --feed-stats-pad: 4px 0 12px;
+    --feed-stats-margin: 22px 0 0;
+    --feed-actions-pad: 12px 0 2px;
+    --feed-actions-gap: 8px;
+    --feed-actions-top: 20px;
+    --feed-action-weight: 600;
+  }
+}
+
+/* Cabecera ----------------------------------------------------------------- */
+.wy .top-prefs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wy.feed-home .topbar-join {
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.wy.feed-home .header-search {
+  flex: 1 1 520px;
+  max-width: 520px;
+}
+
+.wy.feed-home .header-search-box {
+  height: 48px;
+}
+
+/* Retícula de tres columnas: 200 / 680 / 280, como la demo. --------------- */
+.wy.feed-home .app-shell {
+  display: grid;
+  width: 100%;
+  max-width: 1256px;
+  margin: 0 auto;
+  padding: 24px;
+  grid-template-columns: 200px minmax(0, 680px) 280px;
+  gap: 24px;
+  justify-content: center;
+  align-items: start;
+  background: var(--main-bg);
+}
+
+.wy.feed-home .app-shell .left-rail {
+  width: 200px;
+  position: sticky;
+  top: calc(var(--top) + 24px);
+  max-height: calc(100dvh - var(--top) - 48px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.wy.feed-home .app-shell .main-content {
+  grid-column: 2;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  justify-self: stretch;
+  background: var(--main-bg);
+}
+
+.wy.feed-home .app-shell .right-rail {
+  grid-column: 3;
+  display: block;
+  position: sticky;
+  top: calc(var(--top) + 24px);
+  max-height: calc(100dvh - var(--top) - 48px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  background: transparent;
+}
+
+/* Inicio ------------------------------------------------------------------- */
+.wy.feed-home .home-screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  background: var(--main-bg);
+  color: var(--ink);
+}
+
+.wy.feed-home .home-screen > * {
+  min-width: 0;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+.wy.feed-home .home-screen > .welcome-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.wy.feed-home .home-screen > .welcome-row h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.wy.feed-home .home-screen > .welcome-row .text-link {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  color: var(--purple);
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Composer ----------------------------------------------------------------- */
+.wy.feed-home .home-screen > .composer {
+  min-height: 0;
+  margin: 0;
+  padding: var(--feed-composer-outer-pad) !important;
+  background: var(--feed-composer-outer-bg) !important;
+  border: var(--feed-composer-outer-border) !important;
+  border-radius: var(--feed-composer-outer-radius) !important;
+  box-shadow: none !important;
+}
+
+.wy.feed-home.guest-shell .home-screen > .composer {
+  background: var(--feed-guest-composer-bg) !important;
+  border: var(--feed-guest-composer-border) !important;
+}
+
+.wy.feed-home .home-screen > .composer .composer-top {
+  align-items: center;
+  gap: 12px;
+}
+
+.wy.feed-home .home-screen > .composer .composer-top > .avatar {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+}
+
+.wy.feed-home .home-screen > .composer .composer-trigger {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 13px 18px;
+  border: var(--feed-composer-pill-border) !important;
+  border-radius: 28px !important;
+  background: var(--feed-composer-pill-bg) !important;
+  color: var(--feed-composer-pill-ink) !important;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  box-shadow: none !important;
+}
+
+.wy.feed-home .home-screen > .composer .composer-trigger svg {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  color: var(--feed-composer-icon) !important;
+}
+
+/* Pestañas ----------------------------------------------------------------- */
+.wy.feed-home .home-screen > .feed-tabs {
+  display: flex;
+  grid-template-columns: none;
+  margin: 0;
+  padding: 0 !important;
+  background: var(--feed-tab-bg) !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--feed-tab-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.wy.feed-home .home-screen > .feed-tabs button {
+  flex: 1 1 0;
+  min-height: 45px;
+  margin: 0;
+  padding: 10px !important;
+  border: 0 !important;
+  border-bottom: 3px solid transparent !important;
+  border-radius: 0 !important;
+  background: var(--feed-tab-bg) !important;
+  color: var(--muted) !important;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.4;
+  box-shadow: none !important;
+}
+
+.wy.feed-home .home-screen > .feed-tabs button.active {
+  background: var(--feed-tab-active-bg) !important;
+  color: var(--purple) !important;
+  border-bottom-color: var(--feed-tab-active-underline) !important;
+}
+
+/* Relatos: lista plana con divisor inferior de 3 px. ----------------------- */
+.wy.feed-home #feedList {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--main-bg) !important;
+}
+
+.wy.feed-home #feedList > .story-enter {
+  min-width: 0;
+}
+
+.wy.feed-home #feedList .post,
+.wy.feed-home #feedList .post.card,
+.wy.feed-home #feedList .post.featured-post {
+  margin: 0 !important;
+  padding: var(--feed-post-padding) !important;
+  background: var(--canvas) !important;
+  color: var(--ink) !important;
+  border: 0 !important;
+  border-bottom: 3px solid var(--feed-divider) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.wy.feed-home .home-screen .featured-ribbon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--feed-ribbon-bg);
+  color: var(--purple);
+  font-size: 14px;
+  font-weight: 850;
+  line-height: 1.55;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.wy.feed-home .home-screen .featured-ribbon svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  color: currentColor;
+}
+
+.wy.feed-home #feedList .post .post-stats {
+  margin: var(--feed-stats-margin) !important;
+  padding: var(--feed-stats-pad) !important;
+}
+
+.wy.feed-home #feedList .post .post-actions {
+  margin-top: var(--feed-actions-top) !important;
+  padding: var(--feed-actions-pad) !important;
+  gap: var(--feed-actions-gap) !important;
+}
+
+.wy.feed-home #feedList .post .post-stats:not([hidden]) + .post-actions {
+  margin-top: 0 !important;
+}
+
+.wy.feed-home #feedList .post .post-actions button {
+  font-weight: var(--feed-action-weight) !important;
+}
+
+html[data-theme="dark"] .wy.feed-home #feedList .post-author button:not(.author-name) {
+  color: var(--purple) !important;
+  border-color: var(--line) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .wy.feed-home #feedList .post-author button:not(.author-name) {
+    color: var(--purple) !important;
+    border-color: var(--line) !important;
+  }
+}
+
+/* Riel derecho de invitado. ------------------------------------------------ */
+.wy.feed-home .guest-invite {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--feed-invite-line) !important;
+  border-radius: 18px;
+  background: transparent;
+}
+
+.wy.feed-home .guest-invite h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.wy.feed-home .guest-invite p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.wy.feed-home .guest-invite .primary {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.wy.feed-home .guest-invite .text-link {
+  min-height: 44px;
+  margin: 0;
+  padding: 1px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--purple);
+  font-size: 16px;
+  font-weight: 800;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* Invitación modal: tercera salida para seguir explorando. ---------------- */
+.wy .join-prompt-explore {
+  margin-top: 2px;
+  padding: 8px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--purple);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Móvil: una columna, sin raíles y con barra inferior. --------------------- */
+@media (max-width: 820px) {
+  .wy.feed-home .app-shell {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 12px 0 calc(106px + env(safe-area-inset-bottom));
+  }
+
+  .wy.feed-home .app-shell .left-rail,
+  .wy.feed-home .app-shell .right-rail {
+    display: none !important;
+  }
+
+  .wy.feed-home .app-shell .main-content {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .wy.feed-home .home-screen {
+    gap: 13px;
+    padding-bottom: 10px;
+  }
+
+  .wy.feed-home .home-screen > .welcome-row,
+  .wy.feed-home .home-screen > .quick-mood,
+  .wy.feed-home .home-screen > .composer,
+  .wy.feed-home .home-screen > .feed-tabs,
+  .wy.feed-home .home-screen > .feed-search-shortcut {
+    margin-left: 16px !important;
+    margin-right: 16px !important;
+  }
+
+  .wy.feed-home .home-screen > .welcome-row {
+    align-items: flex-start;
+  }
+
+  .wy.feed-home .home-screen > .welcome-row h1 {
+    font-size: 21px;
+  }
+
+  .wy.feed-home.guest-shell .home-screen > .welcome-row h1 {
+    font-size: 20px;
+  }
+
+  .wy.feed-home .home-screen > .welcome-row .text-link {
+    font-size: 15px;
+  }
+
+  .wy.feed-home .home-screen > .composer {
+    padding: var(--feed-composer-outer-pad-mobile) !important;
+  }
+
+  .wy.feed-home .home-screen > .composer .composer-trigger {
+    min-height: 56px;
+    padding: 13px 18px;
+    font-size: 17px;
+  }
+
+  .wy.feed-home #feedList .post,
+  .wy.feed-home #feedList .post.card,
+  .wy.feed-home #feedList .post.featured-post {
+    padding: var(--feed-post-padding-mobile) !important;
+  }
+
+  .wy.feed-home .topbar-inner {
+    gap: 6px;
+    padding: 0 10px;
+  }
+
+  .wy.feed-home .top-actions {
+    gap: 2px;
+  }
+
+  .wy.feed-home .header-search,
+  .wy.feed-home .topbar-public-help {
+    display: none !important;
+  }
+
+  .wy.feed-home.guest-shell .topbar .brand {
+    width: 135px !important;
+    min-width: 135px !important;
+    height: 44px;
+  }
+
+  .wy.feed-home.guest-shell .topbar .brand-crop {
+    transform: scale(0.85);
+    transform-origin: left center;
+  }
+
+  .wy.feed-home .topbar-join {
+    min-height: 48px;
+    padding: 9px 10px;
+    border-radius: 14px;
+    font-size: 16px;
+  }
+}

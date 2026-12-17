@@ -729,10 +729,12 @@ export default function FeedPage() {
 
   const navigate = (route: WyRoute) => {
     if (guest) {
-      // Invitado: el marco público no tiene navegación privada; cualquier
-      // destino que no sea el propio feed pide unirse.
+      // Invitado: puede explorar y consultar ayuda; las demás secciones piden
+      // unirse sin sacarlo del feed.
       if (route === 'home') window.scrollTo({ top: 0, behavior: 'smooth' });
-      else setJoinReason(t('join.title'));
+      else if (route === 'explore') router.push('/explorar');
+      else if (route === 'help') router.push('/ayuda');
+      else setJoinReason(t('join.generalTitle'));
       return;
     }
 
@@ -782,6 +784,7 @@ export default function FeedPage() {
       >
         <PostCard
           story={entry}
+          featured={index === 0 && (guest || feedTab === 'for-you')}
           isOwn={entry.isOwn}
           statusLabel={entry.status}
           recent={index === 0 && entry.isOwn}
@@ -853,12 +856,22 @@ export default function FeedPage() {
       characterInitials={initials}
       avatarUrl={guest ? undefined : character?.avatarUrl}
       activeRoute="home"
+      className="feed-home"
       onNavigate={navigate}
       onOpenAccount={guest ? undefined : openAccount}
       toast={toast}
       unreadNotifications={guest ? 0 : unreadCount}
       publicView={guest}
+      guestShell={guest}
       showAccess={guest}
+      onJoin={() => setJoinReason(t('join.generalTitle'))}
+      onCreate={() => {
+        if (guest) {
+          setJoinReason(t('join.generalTitle'));
+          return;
+        }
+        router.push('/crear');
+      }}
       overlay={
         joinReason ? (
           <JoinPrompt returnTo="/feed" reason={joinReason} onClose={() => setJoinReason(null)} />
@@ -942,7 +955,33 @@ export default function FeedPage() {
       }
       sheet={sheet ? <Sheet title={sheet.title} rows={sheet.rows} onClose={() => setSheet(null)} /> : null}
       rightRail={
-        guest ? null : (
+        guest ? (
+          <section className="guest-invite">
+            <h2>{t('feed.guestInvite.title')}</h2>
+            <p>{t('feed.guestInvite.copy')}</p>
+            <button
+              className="primary"
+              type="button"
+              onClick={() => setJoinReason(t('join.generalTitle'))}
+            >
+              {t('join.createAccount')}
+            </button>
+            <button
+              className="text-link"
+              type="button"
+              onClick={() => router.push('/cuenta/preferencias')}
+            >
+              {t('feed.guestInvite.language')}
+            </button>
+            <button
+              className="text-link"
+              type="button"
+              onClick={() => router.push('/cuenta/preferencias')}
+            >
+              {t('prefs.appearance')}
+            </button>
+          </section>
+        ) : (
           <RightRail
             summaryHidden={summaryHidden}
             onToggleSummary={() => setSummaryHidden((value) => !value)}
@@ -969,15 +1008,11 @@ export default function FeedPage() {
       ) : null}
       <section className="screen home-screen">
         <div className="welcome-row">
-          <h1>{t('feed.greeting', { name: name || t('feed.guest') })}</h1>
-          {!guest ? (
-            <button className="text-link" type="button" onClick={openIntro}>
-              {t('feed.howToStart')}
-            </button>
-          ) : null}
+          <h1>{guest ? t('feed.guestTitle') : t('feed.greeting', { name: name || t('feed.guest') })}</h1>
+          <button className="text-link" type="button" onClick={openIntro}>
+            {t('feed.howToStart')}
+          </button>
         </div>
-
-        {guest ? <JoinPrompt variant="card" returnTo="/feed" /> : null}
 
         {!guest && moodRegisteredToday === false ? (
           <section className="quick-mood card compact-checkin">
@@ -1032,57 +1067,65 @@ export default function FeedPage() {
           </section>
         ) : null}
 
-        {!guest ? (
-          <section className="composer card">
-            <div className="composer-top">
-              <Avatar initials={initials} avatarUrl={character?.avatarUrl} />
-              <button
-                className="composer-trigger"
-                type="button"
-                onClick={() => router.push('/crear')}
-              >
-                <span>{t('feed.composer')}</span>
-                <Icon name="edit" />
-              </button>
-            </div>
-          </section>
-        ) : null}
-
-        {!guest ? (
-          <>
-            <div className="feed-tabs" role="tablist" aria-label={t('feed.tabs')}>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={feedTab === 'for-you'}
-                className={feedTab === 'for-you' ? 'active' : undefined}
-                onClick={() => setFeedTab('for-you')}
-              >
-                {t('feed.forYou')}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={feedTab === 'following'}
-                className={feedTab === 'following' ? 'active' : undefined}
-                onClick={() => setFeedTab('following')}
-              >
-                {t('feed.followingTab')}
-              </button>
-            </div>
-
-            {/* En móvil el buscador de la cabecera se oculta: este atajo mantiene la
-                búsqueda a un toque desde el feed. Solo se muestra a ≤520 px. */}
+        <section className="composer card">
+          <div className="composer-top">
+            {!guest ? <Avatar initials={initials} avatarUrl={character?.avatarUrl} /> : null}
             <button
+              className="composer-trigger"
               type="button"
-              className="secondary feed-search-shortcut"
-              onClick={() => router.push('/explorar')}
-              aria-label={t('search.aria')}
+              onClick={() => {
+                if (guest) {
+                  setJoinReason(t('join.generalTitle'));
+                  return;
+                }
+                router.push('/crear');
+              }}
             >
-              <Icon name="search" />
-              <span>{t('common.search')}</span>
+              <span>{t('feed.composer')}</span>
+              <Icon name="edit" />
             </button>
-          </>
+          </div>
+        </section>
+
+        <div className="feed-tabs" role="tablist" aria-label={t('feed.tabs')}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={guest ? true : feedTab === 'for-you'}
+            className={guest || feedTab === 'for-you' ? 'active' : undefined}
+            onClick={() => setFeedTab('for-you')}
+          >
+            {t('feed.forYou')}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={guest ? false : feedTab === 'following'}
+            className={!guest && feedTab === 'following' ? 'active' : undefined}
+            onClick={() => {
+              if (guest) {
+                setJoinReason(t('join.generalTitle'));
+                return;
+              }
+              setFeedTab('following');
+            }}
+          >
+            {t('feed.followingTab')}
+          </button>
+        </div>
+
+        {!guest ? (
+          /* En móvil el buscador de la cabecera se oculta: este atajo mantiene la
+             búsqueda a un toque desde el feed. Solo se muestra a ≤520 px. */
+          <button
+            type="button"
+            className="secondary feed-search-shortcut"
+            onClick={() => router.push('/explorar')}
+            aria-label={t('search.aria')}
+          >
+            <Icon name="search" />
+            <span>{t('common.search')}</span>
+          </button>
         ) : null}
 
         {feedError ? (
