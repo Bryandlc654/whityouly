@@ -126,7 +126,7 @@ público de invitado.
 - Desplegado en producción: build activo `.next-4e37790-1797368622` (commit
   `4e37790`); API y web responden 200, health `ok`.
 
-## Actualización: Inicio, feed, Explorar y Mis relatos alineados con la demo live v61 (17 de diciembre de 2026)
+## Actualización: Inicio, feed, Explorar, Mis relatos y resto de páginas privadas alineados con la demo live v61 (17 de diciembre de 2026)
 
 - **Invitado**: `/feed` conserva la retícula de tres columnas (200 / 680 / 280),
   raíl izquierdo con navegación y tarjeta de bienestar, raíl derecho con
@@ -157,6 +157,14 @@ público de invitado.
   invitado, `/mis-relatos` muestra la vista de visitante («Vista de visitante»,
   candado y «Crear cuenta») con raíl izquierdo activo, raíl derecho de invitado
   y el mismo modal de participación.
+- **Resto de páginas privadas**: Siguiendo, Mi diario, Mis emociones, Perfil
+  (`/cuenta`), Configuración y sus subpáginas, Notificaciones, Mi árbol,
+  Cápsulas, Cuidarme, Pulso, Crear, Mis reportes, Ayuda, Moderación y
+  Transformar comparten ya el marco de la demo: retícula 200/680/280, cabecera
+  y rails, barra inferior en móvil con `--top: 64px`, controles segmentados
+  (claro `#EEEAF8` con activo blanco; oscuro `surface` con activo
+  `--purple-3`), enlaces de acción de cabecera sin fondo residual y el mismo
+  ancho central de 680 px.
 - **Verificación en producción**:
   - Capturas claro/oscuro en escritorio 1440×900 y móvil 390×844 para invitado
     y cuenta autenticada (Inicio y Explorar); métricas de retícula, cabecera,
@@ -167,7 +175,7 @@ público de invitado.
     accesibilidad). La cuenta temporal se eliminó y se verificó
     `users_remaining=0`, `characters_remaining=0`, `sessions_remaining=0`.
   - `i18n:check`, `tsc --noEmit`, `next build` y revisión ESLint sin errores.
-  - Build activo: `.next-960b9de-1797527387` (commit `960b9de`); API y web
+  - Build activo: `.next-65da080-1797547131` (commit `65da080`); API y web
     responden 200.
 
 ## Pulido menor pendiente

@@ -51,7 +51,9 @@
 - El login incluye “Explorar sin cuenta”.
 - Las cuentas autenticadas conservan su feed, Explorar y Mis relatos con rail
   personal, acciones y composer, alineados con la misma geometría y tarjetas
-  planas de la demo.
+  planas de la demo. Siguiendo, Mi diario, Mis emociones, Perfil,
+  Configuración, Notificaciones, Mi árbol, Cápsulas, Cuidarme, Pulso y Crear
+  usan el mismo marco de tres columnas y barra inferior móvil.
 
 ## Verificación (17 de diciembre de 2026)
 
@@ -63,4 +65,4 @@
   móvil 390×844, comparadas contra la demo live v61 en Inicio, Explorar y Mis
   relatos.
 - 0 respuestas 5xx; único 401 esperado del sondeo de sesión de invitado.
-- Build activo `.next-960b9de-1797527387` (commit `960b9de`).
+- Build activo `.next-65da080-1797547131` (commit `65da080`).
