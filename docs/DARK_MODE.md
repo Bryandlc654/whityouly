@@ -167,6 +167,12 @@ público de invitado.
   ancho central de 680 px. Como en la demo, las rutas privadas muestran una
   vista de visitante con «Vista de visitante» y «Crear cuenta» cuando no hay
   sesión, sin redirigir al login.
+- **Selector de idioma**: control propio en forma de píldora, con globo,
+  código `ES`/`EN` o nombre completo, chevron y estados hover/foco, en
+  claro y oscuro; mantiene el `<select>` nativo superpuesto para teclado y
+  lector de pantalla. En móvil conserva globo + código sin chevron para no
+  ampliar la cabecera. Verificado en cabecera, acceso, presentación y relato
+  invitado a 360 px sin desbordamiento.
 - **Verificación en producción**:
   - Capturas claro/oscuro en escritorio 1440×900 y móvil 390×844 para invitado
     y cuenta autenticada (Inicio y Explorar); métricas de retícula, cabecera,
@@ -177,7 +183,7 @@ público de invitado.
     accesibilidad). La cuenta temporal se eliminó y se verificó
     `users_remaining=0`, `characters_remaining=0`, `sessions_remaining=0`.
   - `i18n:check`, `tsc --noEmit`, `next build` y revisión ESLint sin errores.
-  - Build activo: `.next-38c5d56-1797559562` (commit `38c5d56`); API y web
+  - Build activo: `.next-13e96b0-1797604408` (commit `13e96b0`); API y web
     responden 200.
 
 ## Pulido menor pendiente
