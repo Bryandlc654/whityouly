@@ -8,6 +8,7 @@ import type { CharacterSummary } from '@/components/feed/types';
 import Avatar from '@/components/wy/Avatar';
 import WyFrame, { type WyRoute } from '@/components/wy/Shell';
 import RightRail from '@/components/wy/RightRail';
+import GuestPreview from '@/components/wy/GuestPreview';
 import { Sheet, type SheetRow } from '@/components/wy/Overlays';
 import {
   listFollowing,
@@ -32,6 +33,7 @@ export default function FollowingPage() {
   const { t } = useI18n();
 
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
+  const [guest, setGuest] = useState(false);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<FollowingTab>('authors');
 
@@ -77,7 +79,8 @@ export default function FollowingPage() {
   useEffect(() => {
     const verify = async () => {
       if (!(await ensureAccessToken())) {
-        router.replace('/login');
+        setGuest(true);
+        setLoading(false);
         return;
       }
 
@@ -85,7 +88,7 @@ export default function FollowingPage() {
         const res = await authFetch(`${API_URL}/characters/me`);
         if (res.status === 401) {
           tokenStorage.clear();
-          router.replace('/login');
+          setGuest(true);
           return;
         }
         if (res.ok) setCharacter(await res.json());
@@ -100,8 +103,8 @@ export default function FollowingPage() {
   }, [router]);
 
   useEffect(() => {
-    if (!loading) void loadAll();
-  }, [loading, loadAll]);
+    if (!loading && !guest) void loadAll();
+  }, [loading, guest, loadAll]);
 
   const logout = useCallback(async () => {
     if (await endSession()) {
@@ -195,6 +198,18 @@ export default function FollowingPage() {
   if (loading) {
     return (
       <PageSkeleton variant="list" />
+    );
+  }
+
+  if (guest) {
+    return (
+      <GuestPreview
+        activeRoute="following"
+        title={t('guestPreview.following.title')}
+        copy={t('guestPreview.following.copy')}
+        muted={t('guestPreview.following.muted')}
+        returnTo="/siguiendo"
+      />
     );
   }
 

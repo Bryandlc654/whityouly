@@ -8,6 +8,7 @@ import { ensureAccessToken, authFetch, logout as endSession, tokenStorage } from
 import type { CharacterSummary } from '@/components/feed/types';
 import WyFrame, { type WyRoute } from '@/components/wy/Shell';
 import RightRail from '@/components/wy/RightRail';
+import GuestPreview from '@/components/wy/GuestPreview';
 import Icon from '@/components/wy/Icon';
 import MiEspacioNav from '@/components/wy/MiEspacioNav';
 import Guide58Modal from '@/components/wy/Guide58Modal';
@@ -206,6 +207,7 @@ export default function EmotionalMapPage() {
   const locale = localeFor(language);
 
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
+  const [guest, setGuest] = useState(false);
   const [loading, setLoading] = useState(true);
   const [guideOpen, setGuideOpen] = useState(false);
 
@@ -288,7 +290,8 @@ export default function EmotionalMapPage() {
   useEffect(() => {
     const verify = async () => {
       if (!(await ensureAccessToken())) {
-        router.replace('/login');
+        setGuest(true);
+        setLoading(false);
         return;
       }
 
@@ -296,7 +299,7 @@ export default function EmotionalMapPage() {
         const res = await authFetch(`${API_URL}/characters/me`);
         if (res.status === 401) {
           tokenStorage.clear();
-          router.replace('/login');
+          setGuest(true);
           return;
         }
         if (res.ok) setCharacter(await res.json());
@@ -311,12 +314,12 @@ export default function EmotionalMapPage() {
   }, [router]);
 
   useEffect(() => {
-    if (!loading) void loadRecentLogs();
-  }, [loading, loadRecentLogs]);
+    if (!loading && !guest) void loadRecentLogs();
+  }, [loading, guest, loadRecentLogs]);
 
   useEffect(() => {
-    if (!loading) void loadSummary(range);
-  }, [loading, range, loadSummary]);
+    if (!loading && !guest) void loadSummary(range);
+  }, [loading, guest, range, loadSummary]);
 
   const loadDay = useCallback(
     async (date: string) => {
@@ -339,8 +342,8 @@ export default function EmotionalMapPage() {
 
   // v58 abre el calendario con el día de hoy seleccionado.
   useEffect(() => {
-    if (!loading) void loadDay(dayKey(new Date()));
-  }, [loading, loadDay]);
+    if (!loading && !guest) void loadDay(dayKey(new Date()));
+  }, [loading, guest, loadDay]);
 
   const refresh = useCallback(async () => {
     await Promise.all([loadSummary(range), loadRecentLogs()]);
@@ -528,6 +531,19 @@ export default function EmotionalMapPage() {
   const today = dayKey(new Date());
   const days = monthKeys();
   const monthTitle = new Date().toLocaleDateString(locale, { month: 'long', year: 'numeric' });
+
+  if (guest) {
+    return (
+      <GuestPreview
+        activeRoute="mood"
+        title={t('guestPreview.mood.title')}
+        copy={t('guestPreview.mood.copy')}
+        muted={t('guestPreview.mood.muted')}
+        top={<MiEspacioNav active="mood" />}
+        returnTo="/mi-estado"
+      />
+    );
+  }
 
   return (
     <WyFrame

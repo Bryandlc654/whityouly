@@ -730,11 +730,17 @@ export default function FeedPage() {
 
   const navigate = (route: WyRoute) => {
     if (guest) {
-      // Invitado: puede explorar y consultar ayuda; las demás secciones piden
-      // unirse sin sacarlo del feed.
+      // Invitado: el raíl lleva a las vistas de visitante, como en la demo.
       if (route === 'home') window.scrollTo({ top: 0, behavior: 'smooth' });
       else if (route === 'explore') router.push('/explorar');
       else if (route === 'help') router.push('/ayuda');
+      else if (route === 'my-stories') router.push('/mis-relatos');
+      else if (route === 'following') router.push('/siguiendo');
+      else if (route === 'mood') router.push('/mi-diario');
+      else if (route === 'profile') router.push('/cuenta');
+      else if (route === 'notifications') router.push('/notificaciones');
+      else if (route === 'tree') router.push('/mi-arbol');
+      else if (route === 'pulso') router.push('/pulso');
       else setJoinReason(t('join.generalTitle'));
       return;
     }

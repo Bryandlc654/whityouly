@@ -10,6 +10,7 @@ import MiEspacioNav from '@/components/wy/MiEspacioNav';
 import Guide58Modal from '@/components/wy/Guide58Modal';
 import type { IconName } from '@/components/wy/icons';
 import RightRail from '@/components/wy/RightRail';
+import GuestPreview from '@/components/wy/GuestPreview';
 import WyFrame, { type WyRoute } from '@/components/wy/Shell';
 import { Sheet, type SheetRow } from '@/components/wy/Overlays';
 import { MOOD_EMOJI } from '@/components/wy/MoodModal';
@@ -341,6 +342,7 @@ export default function CarePage() {
   const [latestMood, setLatestMood] = useState<LatestMood | null>(null);
   const [pendingSteps, setPendingSteps] = useState<CareActivity[]>([]);
   const [loading, setLoading] = useState(true);
+  const [guest, setGuest] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
 
   const [view, setView] = useState<View>('library');
@@ -396,7 +398,8 @@ export default function CarePage() {
   useEffect(() => {
     const verify = async () => {
       if (!(await ensureAccessToken())) {
-        router.replace('/login');
+        setGuest(true);
+        setLoading(false);
         return;
       }
 
@@ -408,7 +411,7 @@ export default function CarePage() {
 
         if (characterRes.status === 401) {
           tokenStorage.clear();
-          router.replace('/login');
+          setGuest(true);
           return;
         }
         if (characterRes.status === 404) {
@@ -474,7 +477,7 @@ export default function CarePage() {
   }, []);
 
   useEffect(() => {
-    if (!loading) void loadPendingSteps();
+    if (!loading && !guest) void loadPendingSteps();
   }, [loading, loadPendingSteps]);
 
   const recordActivity = useCallback(
@@ -863,6 +866,19 @@ export default function CarePage() {
   if (loading) {
     return (
       <PageSkeleton variant="grid" />
+    );
+  }
+
+  if (guest) {
+    return (
+      <GuestPreview
+        activeRoute="mood"
+        title={t('guestPreview.care.title')}
+        copy={t('guestPreview.care.copy')}
+        muted={t('guestPreview.care.muted')}
+        top={<MiEspacioNav active="care" />}
+        returnTo="/cuidarme"
+      />
     );
   }
 

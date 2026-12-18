@@ -7,6 +7,7 @@ import { ensureAccessToken, authFetch, logout as endSession, tokenStorage } from
 import type { CharacterSummary } from '@/components/feed/types';
 import Icon from '@/components/wy/Icon';
 import RightRail from '@/components/wy/RightRail';
+import GuestPreview from '@/components/wy/GuestPreview';
 import WyFrame, { type WyRoute } from '@/components/wy/Shell';
 import { Sheet, type SheetRow } from '@/components/wy/Overlays';
 import PageSkeleton, { SkeletonList } from '@/components/wy/PageSkeleton';
@@ -34,6 +35,7 @@ export default function NotificationsPage() {
   const { t, language } = useI18n();
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [guest, setGuest] = useState(false);
   const [authorized, setAuthorized] = useState(false);
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -69,7 +71,8 @@ export default function NotificationsPage() {
   useEffect(() => {
     const verify = async () => {
       if (!(await ensureAccessToken())) {
-        router.replace('/login');
+        setGuest(true);
+        setLoading(false);
         return;
       }
 
@@ -77,7 +80,7 @@ export default function NotificationsPage() {
         const res = await authFetch(`${API_URL}/characters/me`);
         if (res.status === 401) {
           tokenStorage.clear();
-          router.replace('/login');
+          setGuest(true);
           return;
         }
         if (res.status === 404) {
@@ -296,6 +299,18 @@ export default function NotificationsPage() {
   const hasImportant = items.some((item) => IMPORTANT_NOTIFICATION_TYPES.has(item.type));
   const hasActivity = items.some((item) => !IMPORTANT_NOTIFICATION_TYPES.has(item.type));
   const showEmpty = !listLoading && !listError && items.length === 0;
+
+  if (guest) {
+    return (
+      <GuestPreview
+        activeRoute="notifications"
+        title={t('guestPreview.notifications.title')}
+        copy={t('guestPreview.notifications.copy')}
+        muted={t('guestPreview.notifications.muted')}
+        returnTo="/notificaciones"
+      />
+    );
+  }
 
   if (loading || !authorized) {
     return (

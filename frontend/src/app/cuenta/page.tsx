@@ -9,6 +9,7 @@ import type { CharacterSummary } from '@/components/feed/types';
 import Avatar from '@/components/wy/Avatar';
 import Icon from '@/components/wy/Icon';
 import RightRail from '@/components/wy/RightRail';
+import GuestPreview from '@/components/wy/GuestPreview';
 import WyFrame, { type WyRoute } from '@/components/wy/Shell';
 import { Sheet, type SheetRow } from '@/components/wy/Overlays';
 import { fetchPublicProfile } from '@/lib/characters';
@@ -62,6 +63,7 @@ export default function ProfilePage() {
     },
   );
   const [loading, setLoading] = useState(true);
+  const [guest, setGuest] = useState(false);
   const [error, setError] = useState('');
 
   const [sheet, setSheet] = useState<{ title: string; rows: SheetRow[] } | null>(null);
@@ -82,7 +84,8 @@ export default function ProfilePage() {
   useEffect(() => {
     const load = async () => {
       if (!(await ensureAccessToken())) {
-        router.replace('/login');
+        setGuest(true);
+        setLoading(false);
         return;
       }
 
@@ -97,7 +100,7 @@ export default function ProfilePage() {
         const res = await authFetch(`${API_URL}/characters/me`);
         if (res.status === 401) {
           tokenStorage.clear();
-          router.replace('/login');
+          setGuest(true);
           return;
         }
         if (res.status === 404) {
@@ -229,6 +232,18 @@ export default function ProfilePage() {
   if (loading) {
     return (
       <PageSkeleton variant="detail" />
+    );
+  }
+
+  if (guest) {
+    return (
+      <GuestPreview
+        activeRoute="profile"
+        title={t('guestPreview.profile.title')}
+        copy={t('guestPreview.profile.copy')}
+        muted={t('guestPreview.profile.muted')}
+        returnTo="/cuenta"
+      />
     );
   }
 

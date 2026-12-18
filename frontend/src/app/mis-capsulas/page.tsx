@@ -9,6 +9,7 @@ import Icon from '@/components/wy/Icon';
 import MiEspacioNav from '@/components/wy/MiEspacioNav';
 import Guide58Modal from '@/components/wy/Guide58Modal';
 import RightRail from '@/components/wy/RightRail';
+import GuestPreview from '@/components/wy/GuestPreview';
 import WyFrame, { type WyRoute } from '@/components/wy/Shell';
 import { Sheet, type SheetRow } from '@/components/wy/Overlays';
 import { MOODS, MOOD_EMOJI } from '@/components/wy/MoodModal';
@@ -86,6 +87,7 @@ export default function CapsulesPage() {
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
   const [capsules, setCapsules] = useState<Capsule[]>([]);
   const [loading, setLoading] = useState(true);
+  const [guest, setGuest] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [listLoading, setListLoading] = useState(true);
   const [error, setError] = useState('');
@@ -135,14 +137,15 @@ export default function CapsulesPage() {
   useEffect(() => {
     const verify = async () => {
       if (!(await ensureAccessToken())) {
-        router.replace('/login');
+        setGuest(true);
+        setLoading(false);
         return;
       }
       try {
         const res = await authFetch(`${API_URL}/characters/me`);
         if (res.status === 401) {
           tokenStorage.clear();
-          router.replace('/login');
+          setGuest(true);
           return;
         }
         if (res.status === 404) {
@@ -160,8 +163,8 @@ export default function CapsulesPage() {
   }, [router]);
 
   useEffect(() => {
-    if (!loading) void load();
-  }, [loading, load]);
+    if (!loading && !guest) void load();
+  }, [loading, guest, load]);
 
   const logout = useCallback(async () => {
     if (await endSession()) {
@@ -331,6 +334,19 @@ export default function CapsulesPage() {
   if (loading) {
     return (
       <PageSkeleton variant="form" />
+    );
+  }
+
+  if (guest) {
+    return (
+      <GuestPreview
+        activeRoute="mood"
+        title={t('guestPreview.capsules.title')}
+        copy={t('guestPreview.capsules.copy')}
+        muted={t('guestPreview.capsules.muted')}
+        top={<MiEspacioNav active="capsules" />}
+        returnTo="/mis-capsulas"
+      />
     );
   }
 

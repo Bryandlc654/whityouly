@@ -10,6 +10,7 @@ import MiEspacioNav from '@/components/wy/MiEspacioNav';
 import Guide58Modal from '@/components/wy/Guide58Modal';
 import MoodModal, { MOOD_EMOJI } from '@/components/wy/MoodModal';
 import RightRail from '@/components/wy/RightRail';
+import GuestPreview from '@/components/wy/GuestPreview';
 import WyFrame, { type WyRoute } from '@/components/wy/Shell';
 import { Sheet, type SheetRow } from '@/components/wy/Overlays';
 import {
@@ -109,6 +110,7 @@ export default function DiaryPage() {
   const { t, language } = useI18n();
 
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
+  const [guest, setGuest] = useState(false);
   const [loading, setLoading] = useState(true);
   const [guideOpen, setGuideOpen] = useState(false);
   const [entries, setEntries] = useState<DiaryEntry[]>([]);
@@ -208,7 +210,8 @@ export default function DiaryPage() {
   useEffect(() => {
     const verify = async () => {
       if (!(await ensureAccessToken())) {
-        router.replace('/login');
+        setGuest(true);
+        setLoading(false);
         return;
       }
 
@@ -216,7 +219,7 @@ export default function DiaryPage() {
         const res = await authFetch(`${API_URL}/characters/me`);
         if (res.status === 401) {
           tokenStorage.clear();
-          router.replace('/login');
+          setGuest(true);
           return;
         }
         if (res.status === 404) {
@@ -235,8 +238,8 @@ export default function DiaryPage() {
   }, [router]);
 
   useEffect(() => {
-    if (!loading) void load();
-  }, [loading, load]);
+    if (!loading && !guest) void load();
+  }, [loading, guest, load]);
 
   const logout = useCallback(async () => {
     if (await endSession()) {
@@ -668,6 +671,19 @@ export default function DiaryPage() {
   if (loading) {
     return (
       <PageSkeleton variant="form" />
+    );
+  }
+
+  if (guest) {
+    return (
+      <GuestPreview
+        activeRoute="mood"
+        title={t('guestPreview.diary.title')}
+        copy={t('guestPreview.diary.copy')}
+        muted={t('guestPreview.diary.muted')}
+        top={<MiEspacioNav active="diary" />}
+        returnTo="/mi-diario"
+      />
     );
   }
 

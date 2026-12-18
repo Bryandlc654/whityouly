@@ -7,6 +7,7 @@ import { ensureAccessToken, authFetch, logout as endSession, tokenStorage } from
 import type { CharacterSummary } from '@/components/feed/types';
 import WyFrame, { type WyRoute } from '@/components/wy/Shell';
 import RightRail from '@/components/wy/RightRail';
+import GuestPreview from '@/components/wy/GuestPreview';
 import Icon from '@/components/wy/Icon';
 import MiEspacioNav from '@/components/wy/MiEspacioNav';
 import Guide58Modal from '@/components/wy/Guide58Modal';
@@ -98,6 +99,7 @@ export default function MiArbolPage() {
   const router = useRouter();
   const { t } = useI18n();
   const [character, setCharacter] = useState<CharacterSummary | null>(null);
+  const [guest, setGuest] = useState(false);
   const [loading, setLoading] = useState(true);
   const [guideOpen, setGuideOpen] = useState(false);
   const [tree, setTree] = useState<TreeView | null>(null);
@@ -129,14 +131,15 @@ export default function MiArbolPage() {
   useEffect(() => {
     const verify = async () => {
       if (!(await ensureAccessToken())) {
-        router.replace('/login');
+        setGuest(true);
+        setLoading(false);
         return;
       }
       try {
         const res = await authFetch(`${API_URL}/characters/me`);
         if (res.status === 401) {
           tokenStorage.clear();
-          router.replace('/login');
+          setGuest(true);
           return;
         }
         if (res.ok) setCharacter(await res.json());
@@ -150,8 +153,8 @@ export default function MiArbolPage() {
   }, [router]);
 
   useEffect(() => {
-    if (!loading) void loadTree();
-  }, [loading, loadTree]);
+    if (!loading && !guest) void loadTree();
+  }, [loading, guest, loadTree]);
 
   useEffect(() => {
     if (!tree) return;
@@ -323,6 +326,19 @@ export default function MiArbolPage() {
       </button>
     </div>
   ) : null;
+
+  if (guest) {
+    return (
+      <GuestPreview
+        activeRoute="mood"
+        title={t('guestPreview.tree.title')}
+        copy={t('guestPreview.tree.copy')}
+        muted={t('guestPreview.tree.muted')}
+        top={<MiEspacioNav active="tree" />}
+        returnTo="/mi-arbol"
+      />
+    );
+  }
 
   return (
     <WyFrame

@@ -421,6 +421,13 @@ export default function ExplorePage() {
       if (route === 'home') router.push('/feed');
       else if (route === 'explore') window.scrollTo({ top: 0, behavior: 'smooth' });
       else if (route === 'help') router.push('/ayuda');
+      else if (route === 'my-stories') router.push('/mis-relatos');
+      else if (route === 'following') router.push('/siguiendo');
+      else if (route === 'mood') router.push('/mi-diario');
+      else if (route === 'profile') router.push('/cuenta');
+      else if (route === 'notifications') router.push('/notificaciones');
+      else if (route === 'tree') router.push('/mi-arbol');
+      else if (route === 'pulso') router.push('/pulso');
       else setJoinReason(t('join.generalTitle'));
       return;
     }

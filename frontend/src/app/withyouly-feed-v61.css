@@ -741,13 +741,20 @@ html[data-theme="dark"] .wy.feed-home .my-stories-page .story-row p {
   }
 }
 
-/* Vista de visitante de Mis relatos. */
-.wy.feed-home .my-stories-page.guest-preview {
+/* Vista de visitante de Mis relatos y del resto de páginas privadas. */
+.wy.feed-home .my-stories-page.guest-preview,
+.wy.feed-home .screen.guest-preview {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   margin: 0;
   padding: 0;
+}
+
+.wy.feed-home .screen.guest-preview > * {
+  min-width: 0;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
 }
 
 .wy.feed-home .guest-preview-heading {
@@ -1134,9 +1141,16 @@ html[data-theme="dark"] .wy.feed-home .following-page > .empty-state .secondary 
     margin-right: 12px !important;
   }
 
-  .wy.feed-home .my-stories-page.guest-preview {
+  .wy.feed-home .my-stories-page.guest-preview,
+  .wy.feed-home .screen.guest-preview {
     gap: 13px;
     padding: 0 16px 10px !important;
+  }
+
+  .wy.feed-home .screen.guest-preview > * {
+    min-width: 0;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
   }
 
   .wy.feed-home .guest-preview-heading {
