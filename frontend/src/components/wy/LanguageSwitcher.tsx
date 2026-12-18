@@ -12,16 +12,19 @@ export default function LanguageSwitcher({
   short?: boolean;
 }) {
   const { language, setLanguage, t } = useI18n();
+  const currentLabel = language === 'es' ? t('language.spanish') : t('language.english');
 
   return (
-    <label className={`lang-switch${compact ? ' compact' : ''}${short ? ' short' : ''}`}>
-      {short ? (
-        <span className="lang-short" aria-hidden="true">
-          {language === 'es' ? 'ES' : 'EN'}
-        </span>
-      ) : (
+    <label className={`lang-switch${compact ? ' compact' : ''}${short ? ' short' : ' full'}`}>
+      <span className="lang-icon" aria-hidden="true">
         <Icon name="globe" />
-      )}
+      </span>
+      <span className={short ? 'lang-short' : 'lang-full'} aria-hidden="true">
+        {short ? (language === 'es' ? 'ES' : 'EN') : currentLabel}
+      </span>
+      <span className="lang-chevron" aria-hidden="true">
+        <Icon name="chevron" />
+      </span>
       <select
         value={language}
         onChange={(event) => setLanguage(event.target.value as Language)}

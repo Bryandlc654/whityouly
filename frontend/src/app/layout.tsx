@@ -12,6 +12,8 @@ import "./withyouly-e2e-fixes.css";
 import "./palettes.css";
 // Inicio/feed alineado con la demo live v61 (geometría, composer y tarjetas).
 import "./withyouly-feed-v61.css";
+// Selector de idioma: control propio con globo, valor y chevron.
+import "./withyouly-language.css";
 import ReadingSizeSync from "@/components/ReadingSizeSync";
 import SessionExpiredGuard from "@/components/providers/SessionExpiredGuard";
 import LogoutFailedGuard from "@/components/providers/LogoutFailedGuard";

@@ -1,0 +1,270 @@
+/* ==========================================================================
+   Selector de idioma: control propio, claro y accesible.
+   Mantiene el <select> nativo superpuesto para teclado y lectores de pantalla.
+   ========================================================================== */
+
+.wy .lang-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 42px;
+  padding: 0 11px;
+  overflow: hidden;
+  border: 1px solid var(--line) !important;
+  border-radius: 999px;
+  background: var(--field) !important;
+  color: var(--ink) !important;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(24, 20, 50, 0.05);
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.wy .lang-switch::after {
+  display: none !important;
+  content: none !important;
+}
+
+.wy .lang-switch:hover {
+  border-color: var(--purple) !important;
+  background: var(--purple-3) !important;
+  color: var(--purple) !important;
+  box-shadow: none;
+}
+
+.wy .lang-switch .lang-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  color: var(--purple);
+  transition: color 0.16s ease, transform 0.16s ease;
+}
+
+.wy .lang-switch:hover .lang-icon {
+  color: var(--purple);
+  transform: rotate(-8deg);
+}
+
+.wy .lang-switch .lang-icon svg {
+  width: 16px !important;
+  height: 16px !important;
+  color: currentColor !important;
+}
+
+.wy .lang-switch .lang-short,
+.wy .lang-switch .lang-full {
+  color: inherit !important;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.wy .lang-switch .lang-short {
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em;
+}
+
+.wy .lang-switch .lang-full {
+  font-size: 13px !important;
+  font-weight: 750 !important;
+  letter-spacing: 0;
+}
+
+.wy .lang-switch .lang-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 11px;
+  width: 11px;
+  height: 11px;
+  color: currentColor;
+  opacity: 0.52;
+  transform: rotate(90deg);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.wy .lang-switch .lang-chevron svg {
+  width: 11px !important;
+  height: 11px !important;
+  color: currentColor !important;
+}
+
+.wy .lang-switch:hover .lang-chevron {
+  opacity: 0.9;
+  transform: rotate(90deg) scale(1.08);
+}
+
+.wy .lang-switch select {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 2;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: inherit;
+  background: transparent !important;
+  opacity: 0 !important;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.wy .lang-switch select:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.wy .lang-switch:has(select:focus-visible),
+.wy .lang-switch:focus-within {
+  outline: 2px solid var(--purple) !important;
+  outline-offset: 2px;
+  border-color: var(--purple) !important;
+  background: var(--purple-3) !important;
+  color: var(--purple) !important;
+}
+
+/* Cabecera: píldora compacta con globo + código. */
+.wy .lang-switch.short {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 42px !important;
+  padding: 0 10px !important;
+  gap: 5px;
+  border-radius: 999px !important;
+  background: var(--field) !important;
+  border-color: var(--line) !important;
+  color: var(--ink) !important;
+}
+
+.wy .lang-switch.short:hover,
+.wy .lang-switch.short:has(select:focus-visible),
+.wy .lang-switch.short:focus-within {
+  background: var(--purple-3) !important;
+  border-color: var(--purple) !important;
+  color: var(--purple) !important;
+}
+
+.wy .lang-switch.short .lang-short {
+  color: inherit !important;
+}
+
+/* Acceso, onboarding y administración: píldora con nombre completo. */
+.wy .lang-switch.compact {
+  height: 40px;
+  padding: 0 10px;
+  gap: 6px;
+}
+
+@media (max-width: 520px) {
+  .wy .topbar .lang-switch.short,
+  .wy .guest-story .lang-switch.short,
+  .wy .landing-top .lang-switch.short {
+    width: auto !important;
+    min-width: 0 !important;
+    flex-basis: auto !important;
+    height: 38px !important;
+    padding: 0 9px !important;
+    gap: 4px;
+  }
+
+  .wy .lang-switch.short .lang-chevron {
+    display: none;
+  }
+
+  .wy .topbar .lang-switch.short .lang-icon svg,
+  .wy .guest-story .lang-switch.short .lang-icon svg,
+  .wy .landing-top .lang-switch.short .lang-icon svg {
+    display: block !important;
+  }
+
+  .wy .lang-switch.short .lang-icon {
+    flex-basis: 14px;
+    width: 14px;
+    height: 14px;
+  }
+
+  .wy .lang-switch.short .lang-icon svg {
+    width: 14px !important;
+    height: 14px !important;
+  }
+
+  .wy .lang-switch.short .lang-short {
+    font-size: 12px !important;
+  }
+}
+
+@media (max-width: 430px) {
+  .wy .topbar .lang-switch.short,
+  .wy .guest-story .lang-switch.short,
+  .wy .landing-top .lang-switch.short {
+    width: auto !important;
+    min-width: 0 !important;
+    flex-basis: auto !important;
+    height: 36px !important;
+    padding: 0 8px !important;
+    gap: 4px;
+  }
+
+  .wy .lang-switch.short .lang-icon {
+    flex-basis: 13px;
+    width: 13px;
+    height: 13px;
+  }
+
+  .wy .lang-switch.short .lang-icon svg {
+    width: 13px !important;
+    height: 13px !important;
+  }
+
+  .wy .lang-switch.compact {
+    height: 38px;
+    padding: 0 9px;
+  }
+}
+
+html[data-theme="dark"] .wy .lang-switch {
+  border-color: var(--line) !important;
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .wy .lang-switch:hover,
+html[data-theme="dark"] .wy .lang-switch:has(select:focus-visible),
+html[data-theme="dark"] .wy .lang-switch:focus-within {
+  border-color: var(--purple) !important;
+  background: var(--purple-3) !important;
+  color: var(--purple) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .wy .lang-switch {
+    border-color: var(--line) !important;
+    box-shadow: none;
+  }
+
+  html:not([data-theme="light"]) .wy .lang-switch:hover,
+  html:not([data-theme="light"]) .wy .lang-switch:has(select:focus-visible),
+  html:not([data-theme="light"]) .wy .lang-switch:focus-within {
+    border-color: var(--purple) !important;
+    background: var(--purple-3) !important;
+    color: var(--purple) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wy .lang-switch,
+  .wy .lang-switch .lang-icon,
+  .wy .lang-switch .lang-chevron {
+    transition: none;
+  }
+}
