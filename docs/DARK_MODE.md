@@ -164,7 +164,9 @@ público de invitado.
   y rails, barra inferior en móvil con `--top: 64px`, controles segmentados
   (claro `#EEEAF8` con activo blanco; oscuro `surface` con activo
   `--purple-3`), enlaces de acción de cabecera sin fondo residual y el mismo
-  ancho central de 680 px.
+  ancho central de 680 px. Como en la demo, las rutas privadas muestran una
+  vista de visitante con «Vista de visitante» y «Crear cuenta» cuando no hay
+  sesión, sin redirigir al login.
 - **Verificación en producción**:
   - Capturas claro/oscuro en escritorio 1440×900 y móvil 390×844 para invitado
     y cuenta autenticada (Inicio y Explorar); métricas de retícula, cabecera,
@@ -175,7 +177,7 @@ público de invitado.
     accesibilidad). La cuenta temporal se eliminó y se verificó
     `users_remaining=0`, `characters_remaining=0`, `sessions_remaining=0`.
   - `i18n:check`, `tsc --noEmit`, `next build` y revisión ESLint sin errores.
-  - Build activo: `.next-65da080-1797547131` (commit `65da080`); API y web
+  - Build activo: `.next-38c5d56-1797559562` (commit `38c5d56`); API y web
     responden 200.
 
 ## Pulido menor pendiente

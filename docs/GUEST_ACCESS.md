@@ -40,6 +40,10 @@
   etiqueta «Vista de visitante», explicación, candado y «Crear cuenta», con raíl
   izquierdo activo, raíl derecho de invitado y barra inferior en móvil. No se
   consultan datos privados ni se muestran relatos propios.
+- La misma vista de visitante está disponible en `/siguiendo`, `/mi-diario`,
+  `/mi-estado`, `/cuenta`, `/notificaciones`, `/mi-arbol`, `/mis-capsulas`,
+  `/cuidarme` y `/crear`; el raíl izquierdo de invitado navega entre ellas sin
+  redirigir al login y sin cargar datos privados.
 - La cabecera pública muestra logo, buscador, `ES`, tema, ayuda y `Unirme`.
   En móvil se compacta a logo, `ES`, tema y `Unirme`, con barra inferior.
 - Publicar, comentar, apoyar, guardar, seguir, reportar, «Siguiendo», el
@@ -65,4 +69,4 @@
   móvil 390×844, comparadas contra la demo live v61 en Inicio, Explorar y Mis
   relatos.
 - 0 respuestas 5xx; único 401 esperado del sondeo de sesión de invitado.
-- Build activo `.next-65da080-1797547131` (commit `65da080`).
+- Build activo `.next-38c5d56-1797559562` (commit `38c5d56`).
